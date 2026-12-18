@@ -1,0 +1,85 @@
+package com.gytv.tv;
+
+import android.content.Context;
+import android.graphics.Bitmap;
+import android.os.Handler;
+import android.os.Looper;
+import android.widget.ImageView;
+
+import java.io.File;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+/**
+ * TV 端海报加载器：先查 PosterCache 磁盘缓存，未命中再经服务器下载；
+ * 下载完成后写入缓存并按容量上限淘汰旧海报，然后回主线程设置到 ImageView。
+ */
+final class ImageLoader {
+
+    private static final ExecutorService POOL = Executors.newFixedThreadPool(3);
+    private static final Handler MAIN = new Handler(Looper.getMainLooper());
+
+    private ImageLoader() {
+    }
+
+    static void load(final Context context, final ServerClient client, final String url,
+                     final ImageView target, final int reqWidth, final int reqHeight) {
+        final Context app = context.getApplicationContext();
+        if (target == null) {
+            return;
+        }
+        final String normalized = PosterCache.normalizeUrl(client, url);
+        target.setTag(normalized);
+        if (normalized.length() == 0) {
+            target.setImageDrawable(null);
+            return;
+        }
+        target.setImageDrawable(null);
+        POOL.execute(new Runnable() {
+            @Override
+            public void run() {
+                File file = PosterCache.getCached(app, normalized);
+                if (file == null) {
+                    try {
+                        file = PosterCache.fetch(app, client, normalized);
+                    } catch (Exception e) {
+                        file = null;
+                    }
+                }
+                final Bitmap bitmap = PosterCache.decode(file, reqWidth, reqHeight);
+                if (bitmap == null) {
+                    return;
+                }
+                MAIN.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        Object tag = target.getTag();
+                        if (normalized.equals(tag)) {
+                            target.setImageBitmap(bitmap);
+                        }
+                    }
+                });
+            }
+        });
+    }
+
+    static void prefetch(Context context, ServerClient client, String url) {
+        final Context app = context.getApplicationContext();
+        final String normalized = PosterCache.normalizeUrl(client, url);
+        if (normalized.length() == 0) {
+            return;
+        }
+        POOL.execute(new Runnable() {
+            @Override
+            public void run() {
+                if (PosterCache.getCached(app, normalized) != null) {
+                    return;
+                }
+                try {
+                    PosterCache.fetch(app, client, normalized);
+                } catch (Exception ignored) {
+                }
+            }
+        });
+    }
+}

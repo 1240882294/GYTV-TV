@@ -4,10 +4,10 @@
     android:layout_height="match_parent"
     android:background="#05070A"
     android:orientation="vertical"
-    android:paddingLeft="64dp"
-    android:paddingTop="28dp"
-    android:paddingRight="64dp"
-    android:paddingBottom="20dp">
+    android:paddingLeft="56dp"
+    android:paddingTop="24dp"
+    android:paddingRight="56dp"
+    android:paddingBottom="16dp">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -49,6 +49,27 @@
         android:layout_marginTop="10dp"
         android:textColor="#B0B8C8"
         android:textSize="16sp" />
+
+    <TextView
+        android:id="@+id/tv_suggest_title"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:text="@string/title_search_suggestions"
+        android:textColor="#60A5FA"
+        android:textSize="15sp"
+        android:visibility="gone" />
+
+    <ListView
+        android:id="@+id/lv_suggestions"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_marginTop="4dp"
+        android:layout_weight="1"
+        android:divider="#1F2937"
+        android:dividerHeight="1dp"
+        android:listSelector="#1D4ED8"
+        android:visibility="gone" />
 
     <ListView
         android:id="@+id/lv_results"

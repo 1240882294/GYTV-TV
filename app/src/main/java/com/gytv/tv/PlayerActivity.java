@@ -174,8 +174,9 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback {
 
     private void loadRoutes() {
         tvStatus.setText("正在优选播放线路…");
+        final int probeTimeoutMs = AppSettings.probeTimeoutMs(this);
         RouteFinder.find(client, source, id, fallbackTitle, fallbackYear, episodeIndex, searchTitle,
-                new RouteFinder.Callback() {
+                probeTimeoutMs, new RouteFinder.Callback() {
                     @Override
                     public void onProgress(String message) {
                         tvStatus.setText(message);
@@ -193,6 +194,10 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback {
                         detailTitle = result.title;
                         detailYear = result.year;
                         detailCover = result.cover;
+                        if (detailCover != null && detailCover.length() > 0) {
+                            // 播放页海报同步落盘缓存（LRU 上限由「设置」控制），便于首页最近观看海报直接命中
+                            ImageLoader.prefetch(getApplicationContext(), client, detailCover);
+                        }
                         totalEpisodes = Math.max(1, result.totalEpisodes);
                         routes.clear();
                         routes.addAll(result.routes);
@@ -344,7 +349,7 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback {
                         public void run() {
                             tryNextRoute();
                         }
-                    }, 400L);
+                    }, AppSettings.failoverDelayMs(PlayerActivity.this));
                     return true;
                 }
             });
@@ -356,7 +361,7 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback {
                 public void run() {
                     tryNextRoute();
                 }
-            }, 400L);
+            }, AppSettings.failoverDelayMs(this));
         }
     }
 

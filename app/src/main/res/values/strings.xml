@@ -4,7 +4,7 @@
     <string name="hint_server">服务器地址，例如 http://192.168.1.100:3030</string>
     <string name="hint_username">用户名（数据库模式必填）</string>
     <string name="hint_password">密码</string>
-    <string name="hint_search">输入片名搜索…</string>
+    <string name="hint_search">输入片名搜索（支持联想）…</string>
     <string name="label_server">服务器地址</string>
     <string name="label_username">用户名</string>
     <string name="label_password">密码</string>
@@ -12,11 +12,20 @@
     <string name="action_search">搜索</string>
     <string name="action_refresh">刷新</string>
     <string name="action_settings">设置</string>
+    <string name="action_user_manage">用户管理</string>
     <string name="action_back">返回</string>
     <string name="action_check_update">检查更新</string>
     <string name="action_play_best">从第 1 集择优播放</string>
+    <string name="action_choose_episode">选集播放</string>
     <string name="action_pause">暂停</string>
     <string name="action_switch_source">换源</string>
     <string name="title_recent_history">最近观看（云端记录）</string>
+    <string name="title_hot_movies">热门电影</string>
+    <string name="title_hot_tv">热门剧集</string>
+    <string name="title_hot_variety">热门综艺</string>
+    <string name="title_bangumi">新番放送</string>
+    <string name="title_cast">演职员</string>
+    <string name="title_reviews">精彩短评</string>
+    <string name="title_search_suggestions">联想搜索（按确定或点击搜索，按返回键关闭联想）</string>
     <string name="status_idle">请先登录服务器</string>
 </resources>

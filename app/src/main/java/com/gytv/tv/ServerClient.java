@@ -278,6 +278,50 @@ final class ServerClient {
         }
     }
 
+    /** 下载图片等二进制内容（自动带 Cookie 与 UA，支持相对路径与绝对地址）。 */
+    byte[] getBytes(String pathOrUrl, int timeoutMs) throws Exception {
+        String path = pathOrUrl == null ? "" : pathOrUrl.trim();
+        String url = (path.startsWith("http://") || path.startsWith("https://"))
+                ? path : normalizeBaseUrl(baseUrl) + path;
+        HttpURLConnection conn = (HttpURLConnection) new URL(url).openConnection();
+        try {
+            conn.setRequestMethod("GET");
+            conn.setConnectTimeout(Math.min(timeoutMs, 10000));
+            conn.setReadTimeout(timeoutMs);
+            conn.setInstanceFollowRedirects(true);
+            conn.setRequestProperty("User-Agent", userAgent);
+            conn.setRequestProperty("Accept", "image/*,*/*;q=0.8");
+            if (cookie != null && cookie.length() > 0) {
+                conn.setRequestProperty("Cookie", "auth=" + cookie);
+            }
+            int code = conn.getResponseCode();
+            captureCookie(conn);
+            if (code < 200 || code >= 300) {
+                throw new ApiException(code, "下载失败 HTTP " + code);
+            }
+            InputStream is = conn.getInputStream();
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            byte[] buf = new byte[16384];
+            int n;
+            int total = 0;
+            int limit = 8 * 1024 * 1024;
+            try {
+                while ((n = is.read(buf)) != -1) {
+                    total += n;
+                    if (total > limit) {
+                        throw new IllegalStateException("文件过大");
+                    }
+                    out.write(buf, 0, n);
+                }
+            } finally {
+                try { is.close(); } catch (Exception ignored) { }
+            }
+            return out.toByteArray();
+        } finally {
+            conn.disconnect();
+        }
+    }
+
     private static String readText(InputStream is, int limit) throws Exception {
         if (is == null) {
             return "";
