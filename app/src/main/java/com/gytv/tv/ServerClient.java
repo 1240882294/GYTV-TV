@@ -1,79 +1,302 @@
 package com.gytv.tv;
 
+import android.content.Context;
+import android.content.SharedPreferences;
+import android.content.pm.PackageInfo;
+
 import org.json.JSONObject;
 
 import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileOutputStream;
 import java.io.InputStream;
+import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
-import java.nio.charset.Charset;
+import java.net.URLEncoder;
+import java.util.List;
+import java.util.Map;
 
 /**
- * GYTV-TV 独立网络客户端。
- * 仅依赖 Android 框架自带的 HttpURLConnection / org.json，可在 Android 4.0 (API 14) 上运行。
- * 本文件不与其他仓库共享，TV 端与手机端各自维护。
+ * GYTV-TV 独立网络层：Cookie 会话、JSON 请求、OTA 安装包下载。
+ * 只依赖 Android 平台自带 API，兼容 Android 4.0 (API 14) 及以上。
  */
 final class ServerClient {
 
-    private static final int CONNECT_TIMEOUT_MS = 8000;
-    private static final int READ_TIMEOUT_MS = 12000;
-    private static final int MAX_BODY_BYTES = 512 * 1024;
+    static final String PREFS = "gytv_tv_prefs";
+    static final String KEY_SERVER = "server_url";
+    static final String KEY_USERNAME = "username";
+    static final String KEY_COOKIE = "auth_cookie";
 
-    private ServerClient() {
+    private final Context context;
+    private final SharedPreferences prefs;
+    private String baseUrl;
+    private String cookie;
+    private final String userAgent;
+
+    static final class ApiException extends Exception {
+        final int code;
+
+        ApiException(int code, String message) {
+            super(message);
+            this.code = code;
+        }
+    }
+
+    static final class ApiResponse {
+        final int code;
+        final String body;
+
+        ApiResponse(int code, String body) {
+            this.code = code;
+            this.body = body;
+        }
+    }
+
+    interface ProgressListener {
+        void onProgress(long done, long total);
+    }
+
+    interface CancelFlag {
+        boolean isCancelled();
+    }
+
+    ServerClient(Context context) {
+        this.context = context.getApplicationContext();
+        this.prefs = this.context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        this.baseUrl = prefs.getString(KEY_SERVER, "");
+        this.cookie = prefs.getString(KEY_COOKIE, "");
+        this.userAgent = "GYTV-TV/" + versionName(this.context) + " (Android TV)";
+    }
+
+    static String versionName(Context context) {
+        try {
+            PackageInfo info = context.getPackageManager().getPackageInfo(context.getPackageName(), 0);
+            return info.versionName == null ? "1.1.0" : info.versionName;
+        } catch (Exception e) {
+            return "1.1.0";
+        }
     }
 
     static String normalizeBaseUrl(String raw) {
-        String value = raw == null ? "" : raw.trim();
-        while (value.endsWith("/")) {
-            value = value.substring(0, value.length() - 1);
+        String v = raw == null ? "" : raw.trim();
+        while (v.endsWith("/")) {
+            v = v.substring(0, v.length() - 1);
         }
-        if (value.length() > 0 && !value.startsWith("http://") && !value.startsWith("https://")) {
-            value = "http://" + value;
+        if (v.length() > 0 && !v.startsWith("http://") && !v.startsWith("https://")) {
+            v = "http://" + v;
         }
-        return value;
+        return v;
     }
 
-    static JSONObject getJson(String baseUrl, String path) throws Exception {
-        String url = normalizeBaseUrl(baseUrl) + path;
-        HttpURLConnection connection = (HttpURLConnection) new URL(url).openConnection();
-        connection.setRequestMethod("GET");
-        connection.setConnectTimeout(CONNECT_TIMEOUT_MS);
-        connection.setReadTimeout(READ_TIMEOUT_MS);
-        connection.setRequestProperty("Accept", "application/json");
-        connection.setRequestProperty("User-Agent", "GYTV-TV/1.0");
-
+    static String enc(String value) {
         try {
-            int status = connection.getResponseCode();
-            InputStream stream = status >= 400 ? connection.getErrorStream() : connection.getInputStream();
-            String body = readAll(stream, MAX_BODY_BYTES);
-            if (status < 200 || status >= 300) {
-                throw new IllegalStateException("HTTP " + status + ": " + body);
-            }
-            return new JSONObject(body);
-        } finally {
-            connection.disconnect();
-        }
-    }
-
-    private static String readAll(InputStream stream, int limit) throws Exception {
-        if (stream == null) {
+            return URLEncoder.encode(value == null ? "" : value, "UTF-8");
+        } catch (Exception e) {
             return "";
         }
-        try {
-            ByteArrayOutputStream buffer = new ByteArrayOutputStream();
-            byte[] chunk = new byte[4096];
-            int total = 0;
-            int read;
-            while ((read = stream.read(chunk)) != -1) {
-                total += read;
-                if (total > limit) {
-                    throw new IllegalStateException("响应体过大");
-                }
-                buffer.write(chunk, 0, read);
-            }
-            return new String(buffer.toByteArray(), Charset.forName("UTF-8"));
-        } finally {
-            stream.close();
+    }
+
+    String getBaseUrl() {
+        return baseUrl;
+    }
+
+    String getSavedUsername() {
+        return prefs.getString(KEY_USERNAME, "");
+    }
+
+    boolean hasSession() {
+        return cookie != null && cookie.length() > 0;
+    }
+
+    void configure(String server, String username) {
+        baseUrl = normalizeBaseUrl(server);
+        prefs.edit()
+                .putString(KEY_SERVER, baseUrl)
+                .putString(KEY_USERNAME, username == null ? "" : username)
+                .commit();
+    }
+
+    void clearSession() {
+        cookie = "";
+        prefs.edit().remove(KEY_COOKIE).commit();
+    }
+
+    void login(String username, String password) throws Exception {
+        JSONObject body = new JSONObject();
+        body.put("username", username == null ? "" : username);
+        body.put("password", password == null ? "" : password);
+        ApiResponse r = request("POST", "/api/login", body, 15000);
+        if (r.code < 200 || r.code >= 300) {
+            throw new ApiException(r.code, extractError(r.body, "登录失败"));
         }
+    }
+
+    JSONObject getJson(String path) throws Exception {
+        ApiResponse r = request("GET", path, null, 15000);
+        if (r.code == 401) {
+            throw new ApiException(401, "登录已过期，请重新登录");
+        }
+        if (r.code < 200 || r.code >= 300) {
+            throw new ApiException(r.code, extractError(r.body, "请求失败(" + r.code + ")"));
+        }
+        return new JSONObject(r.body);
+    }
+
+    JSONObject postJson(String path, JSONObject body) throws Exception {
+        ApiResponse r = request("POST", path, body, 15000);
+        if (r.code == 401) {
+            throw new ApiException(401, "登录已过期，请重新登录");
+        }
+        if (r.code < 200 || r.code >= 300) {
+            throw new ApiException(r.code, extractError(r.body, "请求失败(" + r.code + ")"));
+        }
+        return new JSONObject(r.body);
+    }
+
+    private static String extractError(String body, String fallback) {
+        try {
+            JSONObject j = new JSONObject(body);
+            if (j.has("error")) {
+                return j.optString("error", fallback);
+            }
+            if (j.optJSONObject("error") != null) {
+                return j.optJSONObject("error").optString("message", fallback);
+            }
+        } catch (Exception ignored) {
+        }
+        return fallback;
+    }
+
+    ApiResponse request(String method, String path, JSONObject body, int timeoutMs) throws Exception {
+        String url = normalizeBaseUrl(baseUrl) + path;
+        HttpURLConnection conn = (HttpURLConnection) new URL(url).openConnection();
+        try {
+            conn.setRequestMethod(method);
+            conn.setConnectTimeout(Math.min(timeoutMs, 10000));
+            conn.setReadTimeout(timeoutMs);
+            conn.setInstanceFollowRedirects(true);
+            conn.setRequestProperty("User-Agent", userAgent);
+            conn.setRequestProperty("Accept", "application/json");
+            if (cookie != null && cookie.length() > 0) {
+                conn.setRequestProperty("Cookie", "auth=" + cookie);
+            }
+            if (body != null) {
+                conn.setDoOutput(true);
+                conn.setRequestProperty("Content-Type", "application/json; charset=utf-8");
+                byte[] payload = body.toString().getBytes("UTF-8");
+                conn.setFixedLengthStreamingMode(payload.length);
+                OutputStream os = conn.getOutputStream();
+                os.write(payload);
+                os.flush();
+                os.close();
+            }
+            int code = conn.getResponseCode();
+            captureCookie(conn);
+            InputStream is = code >= 400 ? conn.getErrorStream() : conn.getInputStream();
+            String text = readText(is, 2 * 1024 * 1024);
+            return new ApiResponse(code, text);
+        } finally {
+            conn.disconnect();
+        }
+    }
+
+    private void captureCookie(HttpURLConnection conn) {
+        try {
+            Map<String, List<String>> headers = conn.getHeaderFields();
+            for (Map.Entry<String, List<String>> entry : headers.entrySet()) {
+                String name = entry.getKey();
+                if (name == null || !name.equalsIgnoreCase("Set-Cookie")) {
+                    continue;
+                }
+                List<String> values = entry.getValue();
+                if (values == null) {
+                    continue;
+                }
+                for (String value : values) {
+                    if (value == null || !value.startsWith("auth=")) {
+                        continue;
+                    }
+                    int end = value.indexOf(';');
+                    String v = end > 0 ? value.substring(5, end) : value.substring(5);
+                    if (v.length() > 0) {
+                        cookie = v;
+                        prefs.edit().putString(KEY_COOKIE, v).commit();
+                    }
+                }
+            }
+        } catch (Exception ignored) {
+        }
+    }
+
+    void download(String path, File target, ProgressListener listener, CancelFlag cancel) throws Exception {
+        String url = (path.startsWith("http://") || path.startsWith("https://"))
+                ? path : normalizeBaseUrl(baseUrl) + path;
+        HttpURLConnection conn = (HttpURLConnection) new URL(url).openConnection();
+        conn.setRequestMethod("GET");
+        conn.setConnectTimeout(15000);
+        conn.setReadTimeout(30000);
+        conn.setInstanceFollowRedirects(true);
+        conn.setRequestProperty("User-Agent", userAgent);
+        conn.setRequestProperty("Accept", "*/*");
+        if (cookie != null && cookie.length() > 0) {
+            conn.setRequestProperty("Cookie", "auth=" + cookie);
+        }
+        int code = conn.getResponseCode();
+        captureCookie(conn);
+        if (code < 200 || code >= 300) {
+            String err = readText(conn.getErrorStream(), 4096);
+            conn.disconnect();
+            throw new ApiException(code, extractError(err, "下载失败 HTTP " + code));
+        }
+        long total = conn.getContentLength();
+        InputStream is = conn.getInputStream();
+        File parent = target.getParentFile();
+        if (parent != null) {
+            parent.mkdirs();
+        }
+        FileOutputStream fos = new FileOutputStream(target);
+        byte[] buf = new byte[32768];
+        long done = 0;
+        int n;
+        try {
+            while ((n = is.read(buf)) != -1) {
+                if (cancel != null && cancel.isCancelled()) {
+                    throw new IllegalStateException("已取消下载");
+                }
+                fos.write(buf, 0, n);
+                done += n;
+                if (listener != null) {
+                    listener.onProgress(done, total);
+                }
+            }
+            fos.flush();
+        } finally {
+            try { fos.close(); } catch (Exception ignored) { }
+            try { is.close(); } catch (Exception ignored) { }
+            conn.disconnect();
+        }
+    }
+
+    private static String readText(InputStream is, int limit) throws Exception {
+        if (is == null) {
+            return "";
+        }
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        byte[] buf = new byte[8192];
+        int n;
+        int total = 0;
+        try {
+            while ((n = is.read(buf)) != -1) {
+                total += n;
+                if (total > limit) {
+                    break;
+                }
+                out.write(buf, 0, n);
+            }
+        } finally {
+            try { is.close(); } catch (Exception ignored) { }
+        }
+        return new String(out.toByteArray(), "UTF-8");
     }
 }

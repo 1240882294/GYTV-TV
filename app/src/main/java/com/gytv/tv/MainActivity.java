@@ -1,107 +1,190 @@
 package com.gytv.tv;
 
 import android.app.Activity;
-import android.content.SharedPreferences;
+import android.content.Intent;
 import android.os.Bundle;
+import android.view.LayoutInflater;
 import android.view.View;
+import android.view.ViewGroup;
+import android.widget.BaseAdapter;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.ListView;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import org.json.JSONObject;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+
 /**
- * GYTV Android TV 客户端入口骨架（兼容 Android 4.0 ~ 最新 Android TV）。
- *
- * 当前里程碑：验证与服务器的连通性，并调用 /api/ota/check 检查 TV 端远程更新。
- * 后续播放页、搜索页等均在 GYTV-TV 仓库内独立迭代，与手机端零共享。
+ * GYTV Android TV 客户端 v1.1.0
+ * - 原生登录 + 云端最近观看记录（/api/playrecords）
+ * - 启动自动检查远程更新（/api/ota/check），以后全部通过服务器 OTA 推送
+ * - 点击记录进入原生播放页，从云端进度起步并自动择优线路
  */
 public class MainActivity extends Activity {
 
-    private static final String PREFS = "gytv_tv_prefs";
-    private static final String KEY_SERVER = "server_url";
+    private ServerClient client;
+    private View setupPanel;
+    private View mainPanel;
+    private EditText etServer;
+    private EditText etUsername;
+    private EditText etPassword;
+    private TextView tvSetupMessage;
+    private TextView tvVersion;
+    private TextView tvAccount;
+    private TextView tvStatus;
+    private ListView lvRecords;
 
-    private EditText serverInput;
-    private TextView statusView;
-    private String currentVersion;
+    private final List<HistoryRecord> records = new ArrayList<HistoryRecord>();
+    private RecordAdapter adapter;
+    private boolean otaChecked = false;
+    private boolean loading = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        client = new ServerClient(this);
         setContentView(R.layout.activity_main);
 
-        currentVersion = readVersionName();
+        setupPanel = findViewById(R.id.setup_panel);
+        mainPanel = findViewById(R.id.main_panel);
+        etServer = (EditText) findViewById(R.id.et_server);
+        etUsername = (EditText) findViewById(R.id.et_username);
+        etPassword = (EditText) findViewById(R.id.et_password);
+        tvSetupMessage = (TextView) findViewById(R.id.tv_setup_message);
+        tvVersion = (TextView) findViewById(R.id.tv_version);
+        tvAccount = (TextView) findViewById(R.id.tv_account);
+        tvStatus = (TextView) findViewById(R.id.tv_status);
+        lvRecords = (ListView) findViewById(R.id.lv_records);
 
-        serverInput = (EditText) findViewById(R.id.et_server);
-        statusView = (TextView) findViewById(R.id.tv_status);
-        TextView versionView = (TextView) findViewById(R.id.tv_version);
-        Button connectButton = (Button) findViewById(R.id.btn_connect);
-        Button updateButton = (Button) findViewById(R.id.btn_update);
-
-        versionView.setText("Android TV 客户端  v" + currentVersion);
-
-        SharedPreferences prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
-        serverInput.setText(prefs.getString(KEY_SERVER, "http://192.168.1.100:3030"));
-
-        connectButton.setOnClickListener(new View.OnClickListener() {
+        tvVersion.setText("Android TV 客户端 v" + ServerClient.versionName(this));
+        adapter = new RecordAdapter();
+        lvRecords.setAdapter(adapter);
+        lvRecords.setOnItemClickListener(new android.widget.AdapterView.OnItemClickListener() {
             @Override
-            public void onClick(View v) {
-                connectToServer();
+            public void onItemClick(android.widget.AdapterView<?> parent, View view, int position, long id) {
+                if (position < 0 || position >= records.size()) {
+                    return;
+                }
+                openRecord(records.get(position));
             }
         });
 
-        updateButton.setOnClickListener(new View.OnClickListener() {
+        String savedServer = client.getBaseUrl();
+        etServer.setText(savedServer.length() > 0 ? savedServer : "http://192.168.1.100:3030");
+        etUsername.setText(client.getSavedUsername());
+
+        findViewById(R.id.btn_login).setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                checkUpdate();
+                doLogin();
             }
         });
-    }
+        findViewById(R.id.btn_search).setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                startActivity(new Intent(MainActivity.this, SearchActivity.class));
+            }
+        });
+        findViewById(R.id.btn_refresh).setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                loadRecords(false);
+            }
+        });
+        findViewById(R.id.btn_update).setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                checkUpdate(true);
+            }
+        });
+        findViewById(R.id.btn_settings).setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                showSetup("修改服务器地址或重新登录");
+            }
+        });
 
-    private String readVersionName() {
-        try {
-            return getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
-        } catch (Exception e) {
-            return "1.0.0";
+        if (client.hasSession()) {
+            showMain();
+            loadRecords(true);
+            checkUpdate(false);
+            otaChecked = true;
+        } else {
+            showSetup("请先登录 GYTV 服务器");
         }
     }
 
-    private String serverUrl() {
-        return ServerClient.normalizeBaseUrl(serverInput.getText().toString());
+    @Override
+    protected void onResume() {
+        super.onResume();
+        OtaUpdater.retryPendingInstall(this);
+        if (client.hasSession() && mainPanel.getVisibility() == View.VISIBLE) {
+            loadRecords(true);
+        }
+        if (!otaChecked) {
+            checkUpdate(false);
+            otaChecked = true;
+        }
     }
 
-    private void rememberServer(String url) {
-        getSharedPreferences(PREFS, MODE_PRIVATE).edit().putString(KEY_SERVER, url).commit();
+    private void showSetup(String message) {
+        setupPanel.setVisibility(View.VISIBLE);
+        mainPanel.setVisibility(View.GONE);
+        tvSetupMessage.setText(message);
+        etServer.setText(client.getBaseUrl());
+        etUsername.setText(client.getSavedUsername().length() > 0 ? client.getSavedUsername() : etUsername.getText().toString());
+        etPassword.setText("");
+        etServer.requestFocus();
+        if (tvVersion != null) {
+            tvVersion.setText("Android TV 客户端 v" + ServerClient.versionName(this));
+        }
     }
 
-    private void connectToServer() {
-        final String baseUrl = serverUrl();
-        if (baseUrl.length() == 0) {
-            statusView.setText("请先填写服务器地址");
+    private void showMain() {
+        setupPanel.setVisibility(View.GONE);
+        mainPanel.setVisibility(View.VISIBLE);
+        tvAccount.setText("服务器：" + client.getBaseUrl() + "  ·  账号：" + client.getSavedUsername());
+        lvRecords.requestFocus();
+    }
+
+    private void doLogin() {
+        final String server = ServerClient.normalizeBaseUrl(etServer.getText().toString());
+        final String username = etUsername.getText().toString().trim();
+        final String password = etPassword.getText().toString();
+        if (server.length() == 0) {
+            tvSetupMessage.setText("请填写服务器地址");
             return;
         }
-        rememberServer(baseUrl);
-        statusView.setText("正在连接 " + baseUrl + " ...");
+        if (password.length() == 0) {
+            tvSetupMessage.setText("请填写密码");
+            return;
+        }
+        client.configure(server, username);
+        tvSetupMessage.setText("正在登录 " + server + " …");
         new Thread(new Runnable() {
             @Override
             public void run() {
                 try {
-                    final JSONObject info = ServerClient.getJson(baseUrl, "/api");
+                    client.login(username, password);
                     runOnUiThread(new Runnable() {
                         @Override
                         public void run() {
-                            statusView.setText(
-                                    "服务器: " + info.optString("siteName", "-") + "\n" +
-                                    "服务端版本: " + info.optString("version", "-") + "\n" +
-                                    "状态: " + info.optString("status", "-") + "\n" +
-                                    "当前账号: " + info.optString("user", "guest"));
+                            showMain();
+                            loadRecords(false);
+                            checkUpdate(false);
+                            otaChecked = true;
                         }
                     });
                 } catch (final Exception e) {
                     runOnUiThread(new Runnable() {
                         @Override
                         public void run() {
-                            statusView.setText("连接失败: " + e.getMessage());
+                            tvSetupMessage.setText("登录失败：" + (e.getMessage() == null ? "网络错误" : e.getMessage()));
                         }
                     });
                 }
@@ -109,50 +192,154 @@ public class MainActivity extends Activity {
         }).start();
     }
 
-    private void checkUpdate() {
-        final String baseUrl = serverUrl();
-        if (baseUrl.length() == 0) {
-            statusView.setText("请先填写服务器地址");
+    private void loadRecords(final boolean silent) {
+        if (!client.hasSession() || loading) {
             return;
         }
-        rememberServer(baseUrl);
-        statusView.setText("正在检查 TV 端更新 ...");
+        loading = true;
+        if (!silent) {
+            tvStatus.setText("正在加载云端观看记录…");
+        }
         new Thread(new Runnable() {
             @Override
             public void run() {
                 try {
-                    JSONObject result = ServerClient.getJson(baseUrl,
-                            "/api/ota/check?platform=tv&current=" + currentVersion);
-                    if (!result.optBoolean("ok", false)) {
-                        throw new IllegalStateException(result.optJSONObject("error") != null
-                                ? result.optJSONObject("error").optString("message", "请求失败")
-                                : "请求失败");
-                    }
-                    final String latest = result.optString("latestVersion", "");
-                    final boolean hasUpdate = result.optBoolean("updateAvailable", false);
-                    final StringBuilder message = new StringBuilder();
-                    if (latest.length() == 0) {
-                        message.append("服务器上还没有可用的 TV 端安装包");
-                    } else if (hasUpdate) {
-                        message.append("发现新版本 v").append(latest).append("，可在电视端下载安装");
-                    } else {
-                        message.append("当前已是最新版本 v").append(latest);
-                    }
+                    final JSONObject root = client.getJson("/api/playrecords");
+                    final List<HistoryRecord> parsed = HistoryRecord.parseAll(root);
                     runOnUiThread(new Runnable() {
                         @Override
                         public void run() {
-                            statusView.setText(message.toString());
+                            loading = false;
+                            records.clear();
+                            records.addAll(parsed);
+                            adapter.notifyDataSetChanged();
+                            tvStatus.setText(records.isEmpty()
+                                    ? "云端暂无观看记录，可按「搜索」找片"
+                                    : "共 " + records.size() + " 条云端观看记录（同一内容只保留一条，切换源自动覆盖）");
                         }
                     });
                 } catch (final Exception e) {
                     runOnUiThread(new Runnable() {
                         @Override
                         public void run() {
-                            statusView.setText("检查更新失败: " + e.getMessage());
+                            loading = false;
+                            if (e instanceof ServerClient.ApiException && ((ServerClient.ApiException) e).code == 401) {
+                                client.clearSession();
+                                showSetup("登录已过期，请重新登录");
+                            } else if (!silent) {
+                                tvStatus.setText("加载失败：" + (e.getMessage() == null ? "网络错误" : e.getMessage()));
+                            }
                         }
                     });
                 }
             }
         }).start();
+    }
+
+    private void checkUpdate(final boolean interactive) {
+        final String current = ServerClient.versionName(this);
+        OtaUpdater.check(client, current, new OtaUpdater.CheckCallback() {
+            @Override
+            public void onResult(final OtaUpdater.UpdateInfo info, final String latestVersion) {
+                runOnUiThread(new Runnable() {
+                    @Override
+                    public void run() {
+                        if (isFinishing()) {
+                            return;
+                        }
+                        if (info != null) {
+                            OtaUpdater.showUpdateDialog(MainActivity.this, client, info);
+                        } else if (interactive) {
+                            Toast.makeText(MainActivity.this,
+                                    latestVersion.length() == 0 ? "服务器上还没有 TV 端安装包"
+                                            : "当前已是最新版本 v" + latestVersion,
+                                    Toast.LENGTH_LONG).show();
+                        }
+                    }
+                });
+            }
+
+            @Override
+            public void onError(final String message) {
+                if (interactive) {
+                    runOnUiThread(new Runnable() {
+                        @Override
+                        public void run() {
+                            Toast.makeText(MainActivity.this, "检查更新失败：" + message, Toast.LENGTH_LONG).show();
+                        }
+                    });
+                }
+            }
+        });
+    }
+
+    private void openRecord(HistoryRecord record) {
+        Intent intent = new Intent(this, PlayerActivity.class);
+        intent.putExtra("source", record.source);
+        intent.putExtra("id", record.id);
+        intent.putExtra("title", record.title);
+        intent.putExtra("year", record.year);
+        intent.putExtra("episode_index", record.index);
+        intent.putExtra("play_time", record.playTime);
+        intent.putExtra("search_title", record.searchTitle);
+        startActivity(intent);
+    }
+
+    private class RecordAdapter extends BaseAdapter {
+        @Override
+        public int getCount() {
+            return records.size();
+        }
+
+        @Override
+        public Object getItem(int position) {
+            return records.get(position);
+        }
+
+        @Override
+        public long getItemId(int position) {
+            return position;
+        }
+
+        @Override
+        public View getView(int position, View convertView, ViewGroup parent) {
+            View v = convertView;
+            if (v == null) {
+                v = LayoutInflater.from(MainActivity.this).inflate(R.layout.item_record, parent, false);
+            }
+            HistoryRecord r = records.get(position);
+            TextView title = (TextView) v.findViewById(R.id.tv_item_title);
+            TextView meta = (TextView) v.findViewById(R.id.tv_item_meta);
+            title.setText(r.title);
+            StringBuilder sb = new StringBuilder();
+            sb.append("第 ").append(r.index).append(" 集");
+            if (r.totalEpisodes > 1) {
+                sb.append(" / 共 ").append(r.totalEpisodes).append(" 集");
+            }
+            if (r.totalTime > 0) {
+                sb.append("  ·  进度 ").append(formatTime(r.playTime)).append(" / ").append(formatTime(r.totalTime));
+                int percent = (int) Math.min(100, r.playTime * 100 / Math.max(1, r.totalTime));
+                sb.append(" (").append(percent).append("%)");
+            }
+            sb.append("  ·  ").append(r.sourceName);
+            if (r.year != null && r.year.length() > 0 && !"unknown".equals(r.year)) {
+                sb.append("  ·  ").append(r.year);
+            }
+            meta.setText(sb.toString());
+            return v;
+        }
+    }
+
+    private static String formatTime(int seconds) {
+        if (seconds < 0) {
+            seconds = 0;
+        }
+        int h = seconds / 3600;
+        int m = (seconds % 3600) / 60;
+        int s = seconds % 60;
+        if (h > 0) {
+            return String.format(Locale.ROOT, "%d:%02d:%02d", h, m, s);
+        }
+        return String.format(Locale.ROOT, "%02d:%02d", m, s);
     }
 }

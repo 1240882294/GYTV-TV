@@ -2,7 +2,21 @@
 <resources>
     <string name="app_name">GYTV</string>
     <string name="hint_server">服务器地址，例如 http://192.168.1.100:3030</string>
-    <string name="action_connect">连接服务器</string>
+    <string name="hint_username">用户名（数据库模式必填）</string>
+    <string name="hint_password">密码</string>
+    <string name="hint_search">输入片名搜索…</string>
+    <string name="label_server">服务器地址</string>
+    <string name="label_username">用户名</string>
+    <string name="label_password">密码</string>
+    <string name="action_login">登录</string>
+    <string name="action_search">搜索</string>
+    <string name="action_refresh">刷新</string>
+    <string name="action_settings">设置</string>
+    <string name="action_back">返回</string>
     <string name="action_check_update">检查更新</string>
-    <string name="status_idle">按「连接服务器」开始</string>
+    <string name="action_play_best">从第 1 集择优播放</string>
+    <string name="action_pause">暂停</string>
+    <string name="action_switch_source">换源</string>
+    <string name="title_recent_history">最近观看（云端记录）</string>
+    <string name="status_idle">请先登录服务器</string>
 </resources>
