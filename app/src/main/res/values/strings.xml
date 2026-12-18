@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">GYTV</string>
+    <string name="hint_server">服务器地址，例如 http://192.168.1.100:3030</string>
+    <string name="action_connect">连接服务器</string>
+    <string name="action_check_update">检查更新</string>
+    <string name="status_idle">按「连接服务器」开始</string>
+</resources>
