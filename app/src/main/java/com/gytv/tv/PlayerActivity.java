@@ -1,18 +1,35 @@
 package com.gytv.tv;
 
+import android.animation.Animator;
+import android.animation.AnimatorListenerAdapter;
 import android.app.Activity;
-import android.app.AlertDialog;
-import android.content.DialogInterface;
+import android.content.Context;
 import android.media.AudioManager;
 import android.media.MediaPlayer;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
+import android.os.Looper;
 import android.os.SystemClock;
+import android.util.TypedValue;
+import android.view.Gravity;
+import android.view.KeyEvent;
 import android.view.SurfaceHolder;
 import android.view.SurfaceView;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.WindowManager;
-import android.widget.Button;
+import android.view.animation.Animation;
+import android.view.animation.DecelerateInterpolator;
+import android.view.animation.LinearInterpolator;
+import android.view.animation.RotateAnimation;
+import android.widget.AdapterView;
+import android.widget.BaseAdapter;
+import android.widget.FrameLayout;
+import android.widget.GridView;
+import android.widget.LinearLayout;
+import android.widget.ProgressBar;
+import android.widget.ScrollView;
 import android.widget.TextView;
 
 import org.json.JSONObject;
@@ -24,25 +41,83 @@ import java.util.Locale;
 import java.util.Set;
 
 /**
- * TV 端原生播放页（Java + 系统 MediaPlayer，零第三方依赖）：
- *  - 从云端记录/详情进入：自动聚合其它源并测速择优，起播最佳线路，按云端进度续播；
- *  - 支持换源，换源后重置 15 秒防呆计时，旧记录保持不变直到新源满 15 秒才覆盖。
- *  - 观看记录防呆：画面渲染后累计观看满 15 秒才首次写入；秒开秒退不写入、不丢旧记录。
+ * TV 端 T2.1.0 播放页（Java + 系统 MediaPlayer，零第三方依赖，兼容 API 14）：
+ *  - UI 对齐 Web 端播放器：进入加载动画（Logo/圆环/进度条/「准备就绪，即将开始播放…」）、
+ *    顶部标题 + 「播放中：线路」，底部玻璃拟态 dock（进度条 + 播放/暂停/上一集/下一集/音量/时间/倍速/选集/线路/设置），
+ *    缓冲提示「视频加载中…」、底部上滑面板（选集按 50 集分组网格 / 换源 / 播放设置）。
+ *  - 遥控器控制：
+ *    · 确认键：播放 / 暂停（控制栏显示且焦点在按钮上时执行对应按钮）
+ *    · 播放中左右键：直接快退 / 快进 10 秒（HUD 提示，不打断全屏）
+ *    · 上 / 下键：呼出控制栏并聚焦播放按钮；控制栏内左右键切换按钮；
+ *      聚焦进度条时左右键快退 / 快进 10 秒，上键回返回按钮，下键回到控制栏，再按下键收起控制栏
+ *    · 播放结束后左右键 / 确认键：重新起播（并自动播放下一集）
+ *    · 菜单 / 信息键：打开播放设置；返回键：收起面板 / 控制栏，再按退出
+ *    · 媒体键（播放暂停 / 快进快退 / 上一曲下一曲）与数字键（输入集数跳转，1 秒后生效）
+ *  - 保留观看记录 15 秒防呆：画面渲染后累计观看满 15 秒才写入；秒开秒退不写入、不丢旧记录；换源重置计时。
  */
 public class PlayerActivity extends Activity implements SurfaceHolder.Callback {
 
     private static final long MIN_WATCH_MS = 15000L;
     private static final long COMMIT_INTERVAL_MS = 15000L;
+    private static final long AUTO_HIDE_MS = 4000L;
+    private static final int SEEK_STEP_SEC = 10;
+
+    private static final int PANEL_NONE = 0;
+    private static final int PANEL_EPISODES = 1;
+    private static final int PANEL_ROUTES = 2;
+    private static final int PANEL_SETTINGS = 3;
+
+    private static final float[] SPEED_VALUES = new float[] { 0.5f, 0.75f, 1.0f, 1.25f, 1.5f, 2.0f, 3.0f };
 
     private ServerClient client;
+    private AudioManager audioManager;
+
+    // 视图
+    private FrameLayout rootView;
     private SurfaceView surfaceView;
     private SurfaceHolder surfaceHolder;
     private boolean surfaceReady = false;
+    private LinearLayout loadingOverlay;
+    private ProgressBar loadingBar;
+    private TextView loadingText;
+    private TextView loadingSub;
+    private TvGlyphView loadingSpinner;
+    private LinearLayout bufferingBox;
+    private TvGlyphView bufferingSpinner;
+    private LinearLayout topBar;
+    private LinearLayout bottomDock;
+    private TvGlyphView btnBack;
+    private TvGlyphView btnPlay;
+    private TvGlyphView btnPrev;
+    private TvGlyphView btnNext;
+    private TvGlyphView btnVolume;
+    private TvGlyphView btnSettings;
+    private TvGlyphView btnPanelClose;
+    private TvGlyphView hudIcon;
+    private TextView tvTitle;
+    private TextView tvMeta;
+    private TextView tvTime;
+    private TextView btnSpeed;
+    private TextView btnEpisodes;
+    private TextView btnSource;
+    private TextView btnPanelEpisodes;
+    private TextView btnPanelSource;
+    private TvSeekBar seekBar;
+    private LinearLayout hudBox;
+    private TextView hudText;
+    private TextView hudSub;
+    private View panelScrim;
+    private LinearLayout panelSheet;
+    private TextView tvPanelTitle;
+    private LinearLayout panelEpisodesBox;
+    private LinearLayout panelSettingsBox;
+    private LinearLayout llEpisodeGroups;
+    private LinearLayout llSpeeds;
+    private LinearLayout llRoutes;
+    private ScrollView panelRoutesBox;
+    private GridView gvEpisodes;
 
-    private MediaPlayer player;
-    private boolean prepared = false;
-    private boolean renderingStarted = false;
-
+    // 播放参数
     private String source = "";
     private String id = "";
     private String fallbackTitle = "";
@@ -58,59 +133,129 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback {
 
     private final List<RouteFinder.Route> routes = new ArrayList<RouteFinder.Route>();
     private RouteFinder.Route currentRoute;
+    private RouteFinder.Route pendingRoute;
+    private int pendingStartPos = 0;
     private boolean routeLoaded = false;
     private boolean initialStarted = false;
     private boolean restartAfterSurface = false;
     private int restartPosSec = 0;
     private final Set<String> triedSources = new HashSet<String>();
 
+    // 播放器
+    private MediaPlayer player;
+    private boolean prepared = false;
+    private boolean renderingStarted = false;
+
+    // 防呆计时
     private long watchedMs = 0L;
     private long lastTickElapsed = 0L;
     private long lastCommitElapsed = 0L;
     private long playStartedElapsed = 0L;
     private int lastPosSec = 0;
     private int lastDurSec = 0;
+    private long seekGraceUntil = 0L;
 
-    private TextView tvTitle;
-    private TextView tvStatus;
-    private TextView tvProgress;
-    private Button btnPause;
-    private Button btnSwitch;
-    private Button btnBack;
-    private final Handler handler = new Handler();
+    // UI 状态
+    private boolean controlsVisible = false;
+    private int panelMode = PANEL_NONE;
+    private boolean loadingVisible = true;
+    private boolean bufferingWanted = false;
+    private boolean pausedByLifecycle = false;
+    private float currentSpeed = 1.0f;
+    private int muteSavedVolume = -1;
+
+    // 面板初始焦点
+    private View routeFocusTarget;
+    private View speedFocusTarget;
+
+    // 数字键选集
+    private final StringBuilder digitBuffer = new StringBuilder();
+    private int digitDraft = 0;
+
+    private final Handler handler = new Handler(Looper.getMainLooper());
+
+    private final Runnable autoHideRunnable = new Runnable() {
+        @Override
+        public void run() {
+            if (controlsVisible && panelMode == PANEL_NONE) {
+                boolean playing = false;
+                try {
+                    playing = player != null && prepared && player.isPlaying();
+                } catch (Exception ignored) {
+                }
+                if (playing) {
+                    hideControls(true);
+                }
+            }
+        }
+    };
+
+    private final Runnable digitCommitRunnable = new Runnable() {
+        @Override
+        public void run() {
+            if (digitBuffer.length() == 0) {
+                return;
+            }
+            int ep = digitDraft;
+            digitBuffer.setLength(0);
+            digitDraft = 0;
+            if (ep >= 1 && ep <= totalEpisodes) {
+                selectEpisode(ep);
+            } else {
+                showHud(TvGlyphView.ICON_LIST, "没有第 " + ep + " 集", "当前共 " + totalEpisodes + " 集");
+            }
+        }
+    };
+
+    private final Runnable hudHideRunnable = new Runnable() {
+        @Override
+        public void run() {
+            if (hudBox == null || hudBox.getVisibility() != View.VISIBLE) {
+                return;
+            }
+            hudBox.animate().setListener(null).alpha(0f).setDuration(180).setListener(new AnimatorListenerAdapter() {
+                @Override
+                public void onAnimationEnd(Animator animation) {
+                    hudBox.setVisibility(View.GONE);
+                    hudBox.setAlpha(1f);
+                }
+            }).start();
+        }
+    };
 
     private final Runnable ticker = new Runnable() {
         @Override
         public void run() {
-            handler.postDelayed(this, 1000L);
+            handler.postDelayed(this, 500L);
             try {
-                if (player != null && prepared) {
-                    boolean playing = false;
-                    try {
-                        playing = player.isPlaying();
-                    } catch (Exception ignored) {
-                    }
-                    long now = SystemClock.elapsedRealtime();
-                    if (playing) {
-                        if (!renderingStarted && playStartedElapsed > 0 && now - playStartedElapsed >= 1500L) {
-                            markRenderingStarted();
-                        }
-                        if (renderingStarted) {
-                            if (lastTickElapsed > 0) {
-                                watchedMs += Math.min(now - lastTickElapsed, 2500L);
-                            }
-                            lastTickElapsed = now;
-                            if (watchedMs >= MIN_WATCH_MS
-                                    && (lastCommitElapsed == 0 || now - lastCommitElapsed >= COMMIT_INTERVAL_MS)) {
-                                lastCommitElapsed = now;
-                                saveProgress(false);
-                            }
-                        }
-                        updateProgress();
-                    } else {
-                        lastTickElapsed = 0;
-                    }
+                if (player == null || !prepared) {
+                    return;
                 }
+                boolean playing = false;
+                try {
+                    playing = player.isPlaying();
+                } catch (Exception ignored) {
+                }
+                long now = SystemClock.elapsedRealtime();
+                if (playing) {
+                    if (!renderingStarted && playStartedElapsed > 0 && now - playStartedElapsed >= 1500L) {
+                        markRenderingStarted();
+                    }
+                    if (renderingStarted) {
+                        if (lastTickElapsed > 0) {
+                            watchedMs += Math.min(now - lastTickElapsed, 2500L);
+                        }
+                        lastTickElapsed = now;
+                        if (watchedMs >= MIN_WATCH_MS
+                                && (lastCommitElapsed == 0 || now - lastCommitElapsed >= COMMIT_INTERVAL_MS)) {
+                            lastCommitElapsed = now;
+                            saveProgress(false);
+                        }
+                    }
+                } else {
+                    lastTickElapsed = 0;
+                }
+                updateProgressUi();
             } catch (Exception ignored) {
             }
         }
@@ -121,6 +266,8 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback {
         super.onCreate(savedInstanceState);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         client = new ServerClient(this);
+        audioManager = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+
         source = safe(getIntent().getStringExtra("source"));
         id = safe(getIntent().getStringExtra("id"));
         fallbackTitle = safe(getIntent().getStringExtra("title"));
@@ -133,53 +280,485 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback {
         initialPlayTime = Math.max(0, getIntent().getIntExtra("play_time", 0));
 
         setContentView(R.layout.activity_player);
-        surfaceView = (SurfaceView) findViewById(R.id.surface);
-        tvTitle = (TextView) findViewById(R.id.tv_title);
-        tvStatus = (TextView) findViewById(R.id.tv_status);
-        tvProgress = (TextView) findViewById(R.id.tv_progress);
-        btnPause = (Button) findViewById(R.id.btn_pause);
-        btnSwitch = (Button) findViewById(R.id.btn_switch);
-        btnBack = (Button) findViewById(R.id.btn_back);
-
-        surfaceHolder = surfaceView.getHolder();
-        surfaceHolder.addCallback(this);
-        tvTitle.setText(fallbackTitle + (episodeIndex > 1 ? "  第" + episodeIndex + "集" : ""));
-
-        btnPause.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                togglePause();
-            }
-        });
-        btnSwitch.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                showSwitchDialog();
-            }
-        });
-        btnBack.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                finish();
-            }
-        });
+        bindViews();
+        setupUi();
+        updateTitleText();
+        updateEpisodeButtons();
 
         handler.post(ticker);
-        loadRoutes();
+        loadRoutesForEpisode(episodeIndex, initialPlayTime, true);
     }
 
     private static String safe(String v) {
         return v == null ? "" : v;
     }
 
-    private void loadRoutes() {
-        tvStatus.setText("正在优选播放线路…");
-        final int probeTimeoutMs = AppSettings.probeTimeoutMs(this);
+    private int dp(int value) {
+        return (int) (value * getResources().getDisplayMetrics().density + 0.5f);
+    }
+
+    private void bindViews() {
+        rootView = (FrameLayout) findViewById(R.id.root_player);
+        surfaceView = (SurfaceView) findViewById(R.id.surface);
+        surfaceHolder = surfaceView.getHolder();
+        surfaceHolder.addCallback(this);
+        loadingOverlay = (LinearLayout) findViewById(R.id.loading_overlay);
+        loadingBar = (ProgressBar) findViewById(R.id.loading_bar);
+        loadingText = (TextView) findViewById(R.id.loading_text);
+        loadingSub = (TextView) findViewById(R.id.loading_sub);
+        loadingSpinner = (TvGlyphView) findViewById(R.id.loading_spinner);
+        bufferingBox = (LinearLayout) findViewById(R.id.buffering_box);
+        bufferingSpinner = (TvGlyphView) findViewById(R.id.buffering_spinner);
+        topBar = (LinearLayout) findViewById(R.id.top_bar);
+        bottomDock = (LinearLayout) findViewById(R.id.bottom_dock);
+        tvTitle = (TextView) findViewById(R.id.tv_title);
+        tvMeta = (TextView) findViewById(R.id.tv_meta);
+        tvTime = (TextView) findViewById(R.id.tv_time);
+        btnBack = (TvGlyphView) findViewById(R.id.btn_back);
+        btnPlay = (TvGlyphView) findViewById(R.id.btn_play);
+        btnPrev = (TvGlyphView) findViewById(R.id.btn_prev);
+        btnNext = (TvGlyphView) findViewById(R.id.btn_next);
+        btnVolume = (TvGlyphView) findViewById(R.id.btn_volume);
+        btnSettings = (TvGlyphView) findViewById(R.id.btn_settings);
+        btnSpeed = (TextView) findViewById(R.id.btn_speed);
+        btnEpisodes = (TextView) findViewById(R.id.btn_episodes);
+        btnSource = (TextView) findViewById(R.id.btn_source);
+        seekBar = (TvSeekBar) findViewById(R.id.seek_bar);
+        hudBox = (LinearLayout) findViewById(R.id.hud_box);
+        hudIcon = (TvGlyphView) findViewById(R.id.hud_icon);
+        hudText = (TextView) findViewById(R.id.hud_text);
+        hudSub = (TextView) findViewById(R.id.hud_sub);
+        panelScrim = findViewById(R.id.panel_scrim);
+        panelSheet = (LinearLayout) findViewById(R.id.panel_sheet);
+        tvPanelTitle = (TextView) findViewById(R.id.tv_panel_title);
+        btnPanelClose = (TvGlyphView) findViewById(R.id.btn_panel_close);
+        panelEpisodesBox = (LinearLayout) findViewById(R.id.panel_episodes_box);
+        panelRoutesBox = (ScrollView) findViewById(R.id.panel_routes_box);
+        panelSettingsBox = (LinearLayout) findViewById(R.id.panel_settings_box);
+        llEpisodeGroups = (LinearLayout) findViewById(R.id.ll_episode_groups);
+        gvEpisodes = (GridView) findViewById(R.id.gv_episodes);
+        llRoutes = (LinearLayout) findViewById(R.id.ll_routes);
+        llSpeeds = (LinearLayout) findViewById(R.id.ll_speeds);
+        btnPanelEpisodes = (TextView) findViewById(R.id.btn_panel_episodes);
+        btnPanelSource = (TextView) findViewById(R.id.btn_panel_source);
+    }
+
+    // ==================== 初始化 ====================
+
+    private void setupUi() {
+        btnBack.setIcon(TvGlyphView.ICON_BACK);
+        btnPlay.setIcon(TvGlyphView.ICON_PAUSE);
+        btnPrev.setIcon(TvGlyphView.ICON_PREV);
+        btnNext.setIcon(TvGlyphView.ICON_NEXT);
+        btnVolume.setIcon(TvGlyphView.ICON_VOLUME);
+        btnSettings.setIcon(TvGlyphView.ICON_GEAR);
+        btnPanelClose.setIcon(TvGlyphView.ICON_CLOSE);
+        loadingSpinner.setIcon(TvGlyphView.ICON_LOADING);
+        loadingSpinner.setIconColor(0xFF22C55E);
+        bufferingSpinner.setIcon(TvGlyphView.ICON_LOADING);
+        bufferingSpinner.setIconColor(0xFF06B6D4);
+        hudIcon.setIcon(TvGlyphView.ICON_PLAY);
+        startRotate(loadingSpinner);
+        startRotate(bufferingSpinner);
+
+        btnBack.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                finish();
+            }
+        });
+        btnPlay.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                togglePause();
+                scheduleAutoHide();
+            }
+        });
+        btnPrev.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                onPrevEpisode();
+            }
+        });
+        btnNext.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                onNextEpisode();
+            }
+        });
+        btnVolume.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                toggleMute();
+            }
+        });
+        btnSpeed.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                showPanel(PANEL_SETTINGS);
+            }
+        });
+        btnEpisodes.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                showPanel(PANEL_EPISODES);
+            }
+        });
+        btnSource.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                showPanel(PANEL_ROUTES);
+            }
+        });
+        btnSettings.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                showPanel(PANEL_SETTINGS);
+            }
+        });
+        btnPanelClose.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                hidePanel();
+            }
+        });
+        btnPanelEpisodes.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                showPanel(PANEL_EPISODES);
+            }
+        });
+        btnPanelSource.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                showPanel(PANEL_ROUTES);
+            }
+        });
+        // 遥控器在 GridView 上按确认键时由 GridView 触发条目点击（子项点击仅用于触屏）
+        gvEpisodes.setOnItemClickListener(new AdapterView.OnItemClickListener() {
+            @Override
+            public void onItemClick(AdapterView<?> parent, View view, int position, long id) {
+                selectEpisode(position + 1);
+            }
+        });
+
+        // 控制栏左右焦点链：播放 → 上一集 → 下一集 → 音量 → 倍速 → 选集 → 线路 → 设置（两端夹紧）
+        btnPlay.setNextFocusLeftId(R.id.btn_play);
+        btnPlay.setNextFocusRightId(R.id.btn_prev);
+        btnPrev.setNextFocusLeftId(R.id.btn_play);
+        btnPrev.setNextFocusRightId(R.id.btn_next);
+        btnNext.setNextFocusLeftId(R.id.btn_prev);
+        btnNext.setNextFocusRightId(R.id.btn_volume);
+        btnVolume.setNextFocusLeftId(R.id.btn_next);
+        btnVolume.setNextFocusRightId(R.id.btn_speed);
+        btnSpeed.setNextFocusLeftId(R.id.btn_volume);
+        btnSpeed.setNextFocusRightId(R.id.btn_episodes);
+        btnEpisodes.setNextFocusLeftId(R.id.btn_speed);
+        btnEpisodes.setNextFocusRightId(R.id.btn_source);
+        btnSource.setNextFocusLeftId(R.id.btn_episodes);
+        btnSource.setNextFocusRightId(R.id.btn_settings);
+        btnSettings.setNextFocusLeftId(R.id.btn_source);
+        btnSettings.setNextFocusRightId(R.id.btn_settings);
+
+        TvAnim.focusScale(btnBack);
+        TvAnim.focusScale(btnPlay);
+        TvAnim.focusScale(btnPrev);
+        TvAnim.focusScale(btnNext);
+        TvAnim.focusScale(btnVolume);
+        TvAnim.focusScale(btnSettings);
+        TvAnim.focusScale(btnSpeed);
+        TvAnim.focusScale(btnEpisodes);
+        TvAnim.focusScale(btnSource);
+        TvAnim.focusScale(btnPanelClose);
+        TvAnim.focusScale(btnPanelEpisodes);
+        TvAnim.focusScale(btnPanelSource);
+
+        buildSpeedChips();
+        refreshSpeedChips();
+        updatePlayButtonIcon();
+        updateVolumeButton();
+    }
+
+    private void startRotate(View v) {
+        if (v == null) {
+            return;
+        }
+        RotateAnimation anim = new RotateAnimation(0f, 360f, Animation.RELATIVE_TO_SELF, 0.5f,
+                Animation.RELATIVE_TO_SELF, 0.5f);
+        anim.setDuration(900);
+        anim.setRepeatCount(Animation.INFINITE);
+        anim.setInterpolator(new LinearInterpolator());
+        v.startAnimation(anim);
+    }
+
+    /** 让指定控件拿到遥控器焦点（兼容触屏模式下的模拟器/触屏电视）。 */
+    private void focusView(View target) {
+        if (target == null) {
+            return;
+        }
+        target.setFocusableInTouchMode(true);
+        target.requestFocus();
+    }
+
+    // ==================== 遥控器按键 ====================
+
+    @Override
+    public boolean dispatchKeyEvent(KeyEvent event) {
+        if (event.getAction() == KeyEvent.ACTION_DOWN && controlsVisible && panelMode == PANEL_NONE) {
+            scheduleAutoHide();
+        }
+        // 选集面板打开且焦点在 GridView：确认键会被 GridView 自身消费而不触发条目点击，
+        // 在分发前直接拦截并播放当前选中格（遥控器确认键 / 回车 / 小键盘回车）。
+        if (panelMode == PANEL_EPISODES && isConfirmKey(event.getKeyCode()) && gvEpisodes != null
+                && gvEpisodes.isFocused()) {
+            if (event.getAction() == KeyEvent.ACTION_DOWN) {
+                int pos = gvEpisodes.getSelectedItemPosition();
+                if (pos < 0) {
+                    pos = episodeIndex - 1;
+                }
+                selectEpisode(pos + 1);
+            }
+            return true;
+        }
+        return super.dispatchKeyEvent(event);
+    }
+
+    @Override
+    public boolean onKeyDown(int keyCode, KeyEvent event) {
+        // 媒体键 / 菜单键：任何状态下都可用
+        switch (keyCode) {
+            case KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE:
+                if (player != null && prepared) {
+                    togglePause();
+                    return true;
+                }
+                break;
+            case KeyEvent.KEYCODE_MEDIA_PLAY:
+                if (player != null && prepared) {
+                    resumePlayback();
+                    return true;
+                }
+                break;
+            case KeyEvent.KEYCODE_MEDIA_PAUSE:
+                if (player != null && prepared) {
+                    pausePlayback();
+                    return true;
+                }
+                break;
+            case KeyEvent.KEYCODE_MEDIA_NEXT:
+                onNextEpisode();
+                return true;
+            case KeyEvent.KEYCODE_MEDIA_PREVIOUS:
+                onPrevEpisode();
+                return true;
+            case KeyEvent.KEYCODE_MEDIA_FAST_FORWARD:
+                seekBy(SEEK_STEP_SEC);
+                return true;
+            case KeyEvent.KEYCODE_MEDIA_REWIND:
+                seekBy(-SEEK_STEP_SEC);
+                return true;
+            case KeyEvent.KEYCODE_MENU:
+            case KeyEvent.KEYCODE_INFO:
+            case KeyEvent.KEYCODE_SETTINGS:
+                if (loadingVisible && (player == null || !prepared)) {
+                    return true;
+                }
+                if (panelMode == PANEL_SETTINGS) {
+                    hidePanel();
+                } else {
+                    showPanel(PANEL_SETTINGS);
+                }
+                return true;
+            default:
+                break;
+        }
+
+        if (keyCode == KeyEvent.KEYCODE_BACK) {
+            // 返回键统一交给 onBackPressed（Activity 在按键抬起时触发一次），避免按下/抬起重复执行
+            return super.onKeyDown(keyCode, event);
+        }
+
+        // 面板打开时：方向键 / 确认键交给系统焦点导航（选集网格、线路行、倍速按钮）
+        if (panelMode != PANEL_NONE) {
+            // 选集网格：遥控器确认键直接播放 GridView 当前选中集数（兼容触屏模式下 GridView 不触发条目点击的情况）
+            if (panelMode == PANEL_EPISODES && isConfirmKey(keyCode)) {
+                View gf = getCurrentFocus();
+                if (gf == gvEpisodes || (gf != null && gf.getParent() == gvEpisodes)) {
+                    int pos = gvEpisodes.getSelectedItemPosition();
+                    if (pos < 0) {
+                        pos = episodeIndex - 1;
+                    }
+                    selectEpisode(pos + 1);
+                    return true;
+                }
+            }
+            return super.onKeyDown(keyCode, event);
+        }
+
+        // 加载遮罩显示中（尚未起播）：除返回键外不响应
+        if (loadingVisible && (player == null || !prepared)) {
+            return true;
+        }
+
+        View focused = getCurrentFocus();
+        boolean seekFocused = focused != null && focused.getId() == R.id.seek_bar;
+        switch (keyCode) {
+            case KeyEvent.KEYCODE_DPAD_LEFT:
+                if (!controlsVisible || seekFocused) {
+                    seekBy(-SEEK_STEP_SEC);
+                    return true;
+                }
+                return super.onKeyDown(keyCode, event);
+            case KeyEvent.KEYCODE_DPAD_RIGHT:
+                if (!controlsVisible || seekFocused) {
+                    seekBy(SEEK_STEP_SEC);
+                    return true;
+                }
+                return super.onKeyDown(keyCode, event);
+            case KeyEvent.KEYCODE_DPAD_CENTER:
+            case KeyEvent.KEYCODE_ENTER:
+            case KeyEvent.KEYCODE_NUMPAD_ENTER:
+            case KeyEvent.KEYCODE_SPACE:
+                if (!controlsVisible || focused == null || seekFocused) {
+                    if (player != null && prepared) {
+                        togglePause();
+                        if (!controlsVisible) {
+                            showControls(true, true);
+                        }
+                    }
+                    return true;
+                }
+                return super.onKeyDown(keyCode, event);
+            case KeyEvent.KEYCODE_DPAD_UP:
+                if (!controlsVisible) {
+                    showControls(true, true);
+                    return true;
+                }
+                if (focused != null && focused.getId() == R.id.btn_back) {
+                    hideControls(true);
+                    return true;
+                }
+                return super.onKeyDown(keyCode, event);
+            case KeyEvent.KEYCODE_DPAD_DOWN:
+                if (!controlsVisible) {
+                    showControls(true, true);
+                    return true;
+                }
+                if (isDockRowFocused(focused)) {
+                    hideControls(true);
+                    return true;
+                }
+                return super.onKeyDown(keyCode, event);
+            default:
+                break;
+        }
+
+        // 数字键：输入集数后 1 秒自动跳转（遥控器选集）
+        int digit = digitForKeyCode(keyCode);
+        if (digit >= 0 && totalEpisodes > 1) {
+            handleDigit(digit);
+            return true;
+        }
+        return super.onKeyDown(keyCode, event);
+    }
+
+    private static boolean isConfirmKey(int keyCode) {
+        return keyCode == KeyEvent.KEYCODE_DPAD_CENTER || keyCode == KeyEvent.KEYCODE_ENTER
+                || keyCode == KeyEvent.KEYCODE_NUMPAD_ENTER;
+    }
+
+    private boolean isDockRowFocused(View v) {
+        if (v == null) {
+            return false;
+        }
+        int id = v.getId();
+        return id == R.id.btn_play || id == R.id.btn_prev || id == R.id.btn_next || id == R.id.btn_volume
+                || id == R.id.btn_speed || id == R.id.btn_episodes || id == R.id.btn_source
+                || id == R.id.btn_settings;
+    }
+
+    private static int digitForKeyCode(int keyCode) {
+        if (keyCode >= KeyEvent.KEYCODE_0 && keyCode <= KeyEvent.KEYCODE_9) {
+            return keyCode - KeyEvent.KEYCODE_0;
+        }
+        if (keyCode >= KeyEvent.KEYCODE_NUMPAD_0 && keyCode <= KeyEvent.KEYCODE_NUMPAD_9) {
+            return keyCode - KeyEvent.KEYCODE_NUMPAD_0;
+        }
+        return -1;
+    }
+
+    private void handleDigit(int digit) {
+        if (digitBuffer.length() >= 4) {
+            digitBuffer.setLength(0);
+            digitDraft = 0;
+        }
+        digitBuffer.append(digit);
+        digitDraft = digitDraft * 10 + digit;
+        handler.removeCallbacks(digitCommitRunnable);
+        if (digitDraft > totalEpisodes) {
+            handler.post(digitCommitRunnable);
+            return;
+        }
+        showHud(TvGlyphView.ICON_LIST, "第 " + digitDraft + " 集",
+                "共 " + totalEpisodes + " 集 · 1 秒后自动跳转", 1000L);
+        handler.postDelayed(digitCommitRunnable, 1000L);
+    }
+
+    // ==================== 线路加载 ====================
+
+    private void updateTitleText() {
+        if (tvTitle == null) {
+            return;
+        }
+        String t = detailTitle.length() > 0 ? detailTitle : fallbackTitle;
+        if (t.length() == 0) {
+            t = "正在播放";
+        }
+        boolean multi = totalEpisodes > 1 || episodeIndex > 1;
+        tvTitle.setText(multi ? t + "  第" + episodeIndex + "集" : t);
+    }
+
+    private void updateEpisodeButtons() {
+        if (btnPrev != null) {
+            btnPrev.setAlpha(episodeIndex > 1 ? 1f : 0.35f);
+        }
+        if (btnNext != null) {
+            btnNext.setAlpha(episodeIndex < totalEpisodes ? 1f : 0.35f);
+        }
+        if (btnEpisodes != null) {
+            btnEpisodes.setText("选集" + (totalEpisodes > 1 ? "·" + episodeIndex : ""));
+        }
+    }
+
+    private void loadRoutesForEpisode(final int epIndex, final int startPosSec, boolean showSplash) {
+        episodeIndex = Math.max(1, epIndex);
+        initialStarted = false;
+        routeLoaded = false;
+        pendingRoute = null;
+        routes.clear();
+        triedSources.clear();
+        currentRoute = null;
+        releasePlayer();
+        resetGate();
+        if (showSplash) {
+            showLoading("正在准备第 " + episodeIndex + " 集…", "正在优选播放线路…");
+        }
+        updateTitleText();
+        updateEpisodeButtons();
+        if (tvMeta != null) {
+            tvMeta.setText("正在优选播放线路…");
+        }
+        final int timeout = AppSettings.probeTimeoutMs(this);
         RouteFinder.find(client, source, id, fallbackTitle, fallbackYear, episodeIndex, searchTitle,
-                probeTimeoutMs, new RouteFinder.Callback() {
+                timeout, new RouteFinder.Callback() {
                     @Override
-                    public void onProgress(String message) {
-                        tvStatus.setText(message);
+                    public void onProgress(final String message) {
+                        if (loadingSub != null && loadingVisible) {
+                            loadingSub.setText(message);
+                        }
+                        if (tvMeta != null) {
+                            tvMeta.setText(message);
+                        }
                     }
 
                     @Override
@@ -188,7 +767,10 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback {
                             return;
                         }
                         if (result.error != null && result.error.length() > 0) {
-                            tvStatus.setText("加载失败：" + result.error);
+                            loadingText.setText("加载失败");
+                            loadingSub.setText(result.error);
+                            tvMeta.setText("加载失败：" + result.error);
+                            showControls(false, false);
                             return;
                         }
                         detailTitle = result.title;
@@ -205,23 +787,36 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback {
                         if (episodeIndex > totalEpisodes) {
                             episodeIndex = totalEpisodes;
                         }
-                        tvTitle.setText(detailTitle + (episodeIndex > 1 ? "  第" + episodeIndex + "集" : ""));
+                        updateTitleText();
+                        updateEpisodeButtons();
+                        if (panelMode == PANEL_EPISODES) {
+                            rebuildEpisodePanels();
+                        }
                         if (result.best == null) {
-                            tvStatus.setText("没有找到可用播放线路");
+                            loadingText.setText("没有找到可用播放线路");
+                            loadingSub.setText("请返回重试或切换其它片源");
+                            tvMeta.setText("没有找到可用播放线路");
+                            showControls(false, false);
                             return;
                         }
-                        tvStatus.setText("已优选线路：" + result.best.label());
-                        maybeStartInitial(result.best);
+                        loadingBar.setProgress(72);
+                        pendingRoute = result.best;
+                        pendingStartPos = startPosSec;
+                        tvMeta.setText("已优选线路：" + result.best.label());
+                        maybeStartInitial();
                     }
                 });
     }
 
-    private void maybeStartInitial(RouteFinder.Route best) {
-        if (initialStarted || !surfaceReady || best == null) {
+    private void maybeStartInitial() {
+        if (initialStarted || !surfaceReady || pendingRoute == null) {
             return;
         }
         initialStarted = true;
-        startPlayback(best, initialPlayTime, true);
+        RouteFinder.Route route = pendingRoute;
+        int pos = pendingStartPos;
+        pendingRoute = null;
+        startPlayback(route, pos, true);
     }
 
     private void resetGate() {
@@ -262,7 +857,7 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback {
             url = route.episodeUrl;
         }
         if (url == null || url.length() == 0) {
-            tvStatus.setText("该线路没有可用播放地址");
+            tvMeta.setText("该线路没有可用播放地址");
             return;
         }
         // 切换源：重置防呆计时（旧记录保留在服务端，直到新源看满 15 秒才覆盖）
@@ -271,10 +866,14 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback {
         currentRoute = route;
         restartAfterSurface = false;
         triedSources.add(route.source == null ? "" : route.source);
-        tvStatus.setText("加载中：" + route.label());
+        currentSpeed = currentSpeed <= 0f ? 1.0f : currentSpeed;
+        tvMeta.setText("正在加载：" + route.label());
+        showBuffering(true);
         if (!surfaceReady || surfaceHolder == null) {
             restartAfterSurface = true;
             restartPosSec = startPosSec;
+            pendingRoute = route;
+            initialStarted = false;
             return;
         }
         try {
@@ -290,8 +889,12 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback {
                         return;
                     }
                     prepared = true;
+                    int dur = 0;
                     try {
-                        int dur = m.getDuration();
+                        dur = m.getDuration();
+                    } catch (Exception ignored) {
+                    }
+                    try {
                         if (startPosSec > 0 && dur > 0 && startPosSec * 1000 < dur - 3000) {
                             m.seekTo(startPosSec * 1000);
                         }
@@ -300,15 +903,32 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback {
                     try {
                         m.start();
                     } catch (Exception e) {
-                        tvStatus.setText("起播失败：" + e.getMessage());
+                        tvMeta.setText("起播失败：" + e.getMessage());
+                        showBuffering(false);
                         return;
+                    }
+                    if (supportsSpeedControl() && Math.abs(currentSpeed - 1.0f) > 0.01f) {
+                        try {
+                            applyPlayerSpeed(m, currentSpeed);
+                        } catch (Exception ignored) {
+                        }
                     }
                     playStartedElapsed = SystemClock.elapsedRealtime();
                     renderingStarted = false;
                     watchedMs = 0L;
                     lastTickElapsed = 0L;
                     lastCommitElapsed = 0L;
-                    tvStatus.setText("缓冲画面中：" + route.label() + "（画面出现并观看满15秒才写入记录）");
+                    if (dur > 0) {
+                        lastDurSec = dur / 1000;
+                        seekBar.setMaxValue(dur);
+                        seekBar.setProgressValue(startPosSec > 0 ? startPosSec * 1000 : 0);
+                    }
+                    tvMeta.setText("缓冲画面中：" + route.label());
+                    updatePlayButtonIcon();
+                    updateVolumeButton();
+                    hideLoading();
+                    showBuffering(false);
+                    showControls(true, true);
                 }
             });
             mp.setOnInfoListener(new MediaPlayer.OnInfoListener() {
@@ -319,6 +939,12 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback {
                     }
                     if (what == MediaPlayer.MEDIA_INFO_VIDEO_RENDERING_START) {
                         markRenderingStarted();
+                    } else if (what == MediaPlayer.MEDIA_INFO_BUFFERING_START) {
+                        if (prepared) {
+                            showBuffering(true);
+                        }
+                    } else if (what == MediaPlayer.MEDIA_INFO_BUFFERING_END) {
+                        showBuffering(false);
                     }
                     return false;
                 }
@@ -333,7 +959,18 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback {
                     if (watchedMs >= MIN_WATCH_MS) {
                         saveProgress(true);
                     }
-                    tvStatus.setText("播放结束");
+                    showBuffering(false);
+                    if (episodeIndex < totalEpisodes) {
+                        showHud(TvGlyphView.ICON_NEXT, "播放结束 · 自动播放下一集",
+                                "第 " + (episodeIndex + 1) + " / " + totalEpisodes + " 集");
+                        loadRoutesForEpisode(episodeIndex + 1, 0, true);
+                    } else {
+                        tvMeta.setText("播放结束 · " + (currentRoute == null ? "" : currentRoute.label()));
+                        showHud(TvGlyphView.ICON_REPLAY, "播放结束",
+                                totalEpisodes > 1 ? "已播放到最后一集 · 按确认键重新播放" : null);
+                        updatePlayButtonIcon();
+                        showControls(true, true);
+                    }
                 }
             });
             mp.setOnErrorListener(new MediaPlayer.OnErrorListener() {
@@ -343,7 +980,8 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback {
                         return true;
                     }
                     releasePlayer();
-                    tvStatus.setText("当前线路播放失败（" + what + "），尝试备用线路…");
+                    showBuffering(false);
+                    tvMeta.setText("当前线路播放失败（" + what + "），尝试备用线路…");
                     handler.postDelayed(new Runnable() {
                         @Override
                         public void run() {
@@ -355,7 +993,7 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback {
             });
             mp.prepareAsync();
         } catch (Exception e) {
-            tvStatus.setText("播放初始化失败：" + (e.getMessage() == null ? "未知错误" : e.getMessage()));
+            tvMeta.setText("播放初始化失败：" + (e.getMessage() == null ? "未知错误" : e.getMessage()));
             handler.postDelayed(new Runnable() {
                 @Override
                 public void run() {
@@ -373,7 +1011,9 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback {
         watchedMs = 0L;
         lastTickElapsed = SystemClock.elapsedRealtime();
         lastCommitElapsed = 0L;
-        tvStatus.setText("播放中：" + (currentRoute == null ? "" : currentRoute.label()));
+        showBuffering(false);
+        hideLoading();
+        tvMeta.setText("播放中：" + (currentRoute == null ? "" : currentRoute.label()));
     }
 
     private void tryNextRoute() {
@@ -390,60 +1030,793 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback {
                 return;
             }
         }
-        tvStatus.setText("所有线路均不可用，请返回重试");
+        tvMeta.setText("所有线路均不可用，请返回重试");
+        showBuffering(false);
+    }
+
+    // ==================== 播放控制 ====================
+
+    private boolean supportsSpeedControl() {
+        return Build.VERSION.SDK_INT >= 23;
+    }
+
+    private void updatePlayButtonIcon() {
+        boolean playing = false;
+        try {
+            playing = player != null && prepared && player.isPlaying();
+        } catch (Exception ignored) {
+        }
+        if (btnPlay != null) {
+            btnPlay.setIcon(playing ? TvGlyphView.ICON_PAUSE : TvGlyphView.ICON_PLAY);
+        }
+    }
+
+    private void updateVolumeButton() {
+        if (btnVolume == null || audioManager == null) {
+            return;
+        }
+        try {
+            boolean muted = audioManager.getStreamVolume(AudioManager.STREAM_MUSIC) == 0;
+            btnVolume.setIcon(muted ? TvGlyphView.ICON_MUTE : TvGlyphView.ICON_VOLUME);
+        } catch (Exception ignored) {
+        }
     }
 
     private void togglePause() {
+        boolean playing = false;
+        try {
+            playing = player != null && prepared && player.isPlaying();
+        } catch (Exception ignored) {
+        }
+        if (playing) {
+            pausePlayback();
+        } else {
+            resumePlayback();
+        }
+    }
+
+    private void pausePlayback() {
         if (player == null || !prepared) {
             return;
         }
         try {
             if (player.isPlaying()) {
                 player.pause();
-                btnPause.setText("继续");
                 lastTickElapsed = 0L;
-            } else {
-                player.start();
-                btnPause.setText("暂停");
+                updatePlayButtonIcon();
+                showHud(TvGlyphView.ICON_PAUSE, "已暂停", "按确认键继续播放");
+                handler.removeCallbacks(autoHideRunnable);
+                if (!controlsVisible) {
+                    showControls(true, true);
+                }
             }
         } catch (Exception ignored) {
         }
     }
 
-    private void showSwitchDialog() {
-        if (routes.isEmpty()) {
-            tvStatus.setText("线路列表尚未加载完成");
-            return;
-        }
-        final String[] labels = new String[routes.size()];
-        for (int i = 0; i < routes.size(); i++) {
-            RouteFinder.Route r = routes.get(i);
-            labels[i] = (r == currentRoute ? "● " : "○ ") + r.label();
-        }
-        new AlertDialog.Builder(this)
-                .setTitle("换源（新源观看满15秒后覆盖旧观看记录）")
-                .setItems(labels, new DialogInterface.OnClickListener() {
-                    @Override
-                    public void onClick(DialogInterface dialog, int which) {
-                        RouteFinder.Route chosen = routes.get(which);
-                        startPlayback(chosen, lastPosSec, false);
-                    }
-                })
-                .setNegativeButton("取消", null)
-                .show();
-    }
-
-    private void updateProgress() {
-        if (player == null) {
+    private void resumePlayback() {
+        if (player == null || !prepared) {
             return;
         }
         try {
-            lastPosSec = Math.max(0, player.getCurrentPosition() / 1000);
-            lastDurSec = Math.max(0, player.getDuration() / 1000);
+            if (!player.isPlaying()) {
+                player.start();
+                updatePlayButtonIcon();
+                showHud(TvGlyphView.ICON_PLAY, "继续播放", null);
+                scheduleAutoHide();
+            }
         } catch (Exception ignored) {
         }
-        // 播放页底部仅显示进度，不再展示观看记录防呆提示（15 秒防呆逻辑在后台保持不变）
-        tvProgress.setText(formatTime(lastPosSec) + " / " + formatTime(lastDurSec));
+    }
+
+    private void seekBy(int deltaSec) {
+        if (player == null || !prepared) {
+            return;
+        }
+        long now = SystemClock.elapsedRealtime();
+        int cur = lastPosSec;
+        int dur = lastDurSec;
+        try {
+            // 连续按键时播放器位置尚未更新，沿用上一次跳转目标，避免连按只生效一次
+            if (now >= seekGraceUntil) {
+                cur = player.getCurrentPosition() / 1000;
+            }
+            dur = player.getDuration() / 1000;
+        } catch (Exception ignored) {
+        }
+        if (dur <= 0) {
+            return;
+        }
+        int target = Math.max(0, Math.min(dur, cur + deltaSec));
+        seekTo(target);
+        showHud(deltaSec >= 0 ? TvGlyphView.ICON_FF : TvGlyphView.ICON_REW,
+                (deltaSec >= 0 ? "快进 +" : "快退 -") + Math.abs(deltaSec) + " 秒",
+                formatTime(target) + " / " + formatTime(dur));
+    }
+
+    private void seekTo(int sec) {
+        if (player == null || !prepared) {
+            return;
+        }
+        int dur = lastDurSec;
+        try {
+            dur = player.getDuration() / 1000;
+        } catch (Exception ignored) {
+        }
+        int target = Math.max(0, Math.min(Math.max(0, dur), sec));
+        try {
+            player.seekTo(target * 1000);
+        } catch (Exception ignored) {
+        }
+        seekGraceUntil = SystemClock.elapsedRealtime() + 900L;
+        lastPosSec = target;
+        if (seekBar != null) {
+            seekBar.setProgressValue(target * 1000);
+        }
+        if (tvTime != null) {
+            tvTime.setText(formatTime(target) + " / " + formatTime(dur));
+        }
+        if (controlsVisible && panelMode == PANEL_NONE) {
+            scheduleAutoHide();
+        }
+    }
+
+    private void toggleMute() {
+        if (audioManager == null) {
+            return;
+        }
+        try {
+            int cur = audioManager.getStreamVolume(AudioManager.STREAM_MUSIC);
+            int max = Math.max(1, audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC));
+            if (cur > 0) {
+                muteSavedVolume = cur;
+                audioManager.setStreamVolume(AudioManager.STREAM_MUSIC, 0, 0);
+                updateVolumeButton();
+                showHud(TvGlyphView.ICON_MUTE, "已静音", "再次点击恢复音量");
+            } else {
+                int target = muteSavedVolume > 0 ? muteSavedVolume : Math.max(1, max / 3);
+                audioManager.setStreamVolume(AudioManager.STREAM_MUSIC, target, 0);
+                updateVolumeButton();
+                showHud(TvGlyphView.ICON_VOLUME, "音量 " + Math.round(target * 100f / max) + "%", null);
+            }
+        } catch (Exception ignored) {
+        }
+        scheduleAutoHide();
+    }
+
+    private void onNextEpisode() {
+        if (episodeIndex >= totalEpisodes || totalEpisodes <= 1) {
+            showHud(TvGlyphView.ICON_NEXT, "已是最后一集", null);
+            return;
+        }
+        if (watchedMs >= MIN_WATCH_MS) {
+            saveProgress(true);
+        }
+        loadRoutesForEpisode(episodeIndex + 1, 0, true);
+    }
+
+    private void onPrevEpisode() {
+        if (episodeIndex <= 1) {
+            showHud(TvGlyphView.ICON_PREV, "已是第一集", null);
+            return;
+        }
+        if (watchedMs >= MIN_WATCH_MS) {
+            saveProgress(true);
+        }
+        loadRoutesForEpisode(episodeIndex - 1, 0, true);
+    }
+
+    private void selectEpisode(int ep) {
+        if (ep < 1 || ep > totalEpisodes) {
+            return;
+        }
+        hidePanel();
+        if (ep == episodeIndex && currentRoute != null) {
+            return;
+        }
+        if (watchedMs >= MIN_WATCH_MS) {
+            saveProgress(true);
+        }
+        loadRoutesForEpisode(ep, 0, true);
+    }
+
+    // ==================== 倍速 ====================
+
+    private static String formatSpeedLabel(float s) {
+        String t = String.format(Locale.ROOT, "%.2f", s);
+        while (t.endsWith("0") && !t.endsWith(".0")) {
+            t = t.substring(0, t.length() - 1);
+        }
+        if (t.endsWith(".")) {
+            t = t + "0";
+        }
+        return t + "x";
+    }
+
+    private void applySpeed(float speed) {
+        currentSpeed = speed;
+        if (btnSpeed != null) {
+            btnSpeed.setText(formatSpeedLabel(speed));
+        }
+        if (player != null && prepared && supportsSpeedControl()) {
+            try {
+                applyPlayerSpeed(player, speed);
+            } catch (Exception ignored) {
+            }
+        }
+    }
+
+    private void buildSpeedChips() {
+        if (llSpeeds == null) {
+            return;
+        }
+        llSpeeds.removeAllViews();
+        for (int i = 0; i < SPEED_VALUES.length; i++) {
+            final float speed = SPEED_VALUES[i];
+            TextView tv = new TextView(this);
+            tv.setText(formatSpeedLabel(speed));
+            tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+            tv.setTextColor(0xFFFFFFFF);
+            tv.setGravity(Gravity.CENTER);
+            tv.setPadding(dp(14), dp(9), dp(14), dp(9));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+            lp.rightMargin = dp(8);
+            tv.setLayoutParams(lp);
+            tv.setClickable(true);
+            tv.setFocusable(true);
+            tv.setBackgroundResource(R.drawable.tv_player_pill_bg);
+            tv.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    if (!supportsSpeedControl()) {
+                        showHud(TvGlyphView.ICON_PLAY, "当前系统不支持倍速播放", "需要 Android 6.0 及以上系统");
+                        return;
+                    }
+                    applySpeed(speed);
+                    refreshSpeedChips();
+                    showHud(TvGlyphView.ICON_FF, formatSpeedLabel(speed) + " 倍速", null);
+                }
+            });
+            TvAnim.focusScale(tv);
+            llSpeeds.addView(tv);
+        }
+    }
+
+    private void refreshSpeedChips() {
+        if (btnSpeed != null) {
+            btnSpeed.setText(formatSpeedLabel(currentSpeed));
+        }
+        if (llSpeeds == null) {
+            return;
+        }
+        for (int i = 0; i < llSpeeds.getChildCount() && i < SPEED_VALUES.length; i++) {
+            View child = llSpeeds.getChildAt(i);
+            boolean active = Math.abs(SPEED_VALUES[i] - currentSpeed) < 0.01f;
+            child.setBackgroundResource(active ? R.drawable.tv_player_pill_active_bg : R.drawable.tv_player_pill_bg);
+            if (active) {
+                speedFocusTarget = child;
+            }
+        }
+        if (speedFocusTarget == null && llSpeeds.getChildCount() > 0) {
+            speedFocusTarget = llSpeeds.getChildAt(0);
+        }
+    }
+
+    // ==================== 面板（选集 / 换源 / 设置） ====================
+
+    private void showPanel(int mode) {
+        if (panelSheet == null) {
+            return;
+        }
+        if (panelMode == mode && panelSheet.getVisibility() == View.VISIBLE) {
+            hidePanel();
+            return;
+        }
+        boolean wasOpen = panelMode != PANEL_NONE && panelSheet.getVisibility() == View.VISIBLE;
+        panelMode = mode;
+        panelEpisodesBox.setVisibility(mode == PANEL_EPISODES ? View.VISIBLE : View.GONE);
+        panelRoutesBox.setVisibility(mode == PANEL_ROUTES ? View.VISIBLE : View.GONE);
+        panelSettingsBox.setVisibility(mode == PANEL_SETTINGS ? View.VISIBLE : View.GONE);
+        View cf = getCurrentFocus();
+        if (cf != null) {
+            cf.clearFocus();
+        }
+        handler.removeCallbacks(autoHideRunnable);
+        if (controlsVisible) {
+            controlsVisible = false;
+            topBar.setVisibility(View.GONE);
+            bottomDock.setVisibility(View.GONE);
+            topBar.setAlpha(1f);
+            topBar.setTranslationY(0f);
+            bottomDock.setAlpha(1f);
+            bottomDock.setTranslationY(0f);
+        }
+        if (mode == PANEL_EPISODES) {
+            tvPanelTitle.setText("选集（第 " + episodeIndex + " / " + totalEpisodes + " 集）");
+            rebuildEpisodePanels();
+        } else if (mode == PANEL_ROUTES) {
+            tvPanelTitle.setText("换源（新源观看满 15 秒后覆盖旧记录）");
+            rebuildRoutesPanel();
+        } else {
+            tvPanelTitle.setText("播放设置");
+            refreshSpeedChips();
+        }
+        panelScrim.setVisibility(View.VISIBLE);
+        if (!wasOpen) {
+            panelScrim.setAlpha(0f);
+            panelScrim.animate().setListener(null).alpha(1f).setDuration(180).start();
+            panelSheet.setVisibility(View.VISIBLE);
+            panelSheet.setAlpha(0f);
+            panelSheet.setTranslationY(dp(260));
+            panelSheet.animate().setListener(null).alpha(1f).translationY(0f).setDuration(220)
+                    .setInterpolator(new DecelerateInterpolator()).start();
+        }
+        panelSheet.post(new Runnable() {
+            @Override
+            public void run() {
+                focusPanelInitial();
+            }
+        });
+    }
+
+    private void hidePanel() {
+        if (panelMode == PANEL_NONE && (panelSheet == null || panelSheet.getVisibility() != View.VISIBLE)) {
+            return;
+        }
+        panelMode = PANEL_NONE;
+        View cf = getCurrentFocus();
+        if (cf != null) {
+            cf.clearFocus();
+        }
+        if (panelSheet != null && panelSheet.getVisibility() == View.VISIBLE) {
+            panelSheet.animate().setListener(null)
+                    .alpha(0f)
+                    .translationY(dp(260))
+                    .setDuration(180)
+                    .setListener(new AnimatorListenerAdapter() {
+                        @Override
+                        public void onAnimationEnd(Animator animation) {
+                            if (panelMode == PANEL_NONE) {
+                                panelSheet.setVisibility(View.GONE);
+                            }
+                            panelSheet.setAlpha(1f);
+                            panelSheet.setTranslationY(0f);
+                        }
+                    }).start();
+        }
+        if (panelScrim != null && panelScrim.getVisibility() == View.VISIBLE) {
+            panelScrim.animate().setListener(null).alpha(0f).setDuration(150).setListener(new AnimatorListenerAdapter() {
+                @Override
+                public void onAnimationEnd(Animator animation) {
+                    if (panelMode == PANEL_NONE) {
+                        panelScrim.setVisibility(View.GONE);
+                    }
+                    panelScrim.setAlpha(1f);
+                }
+            }).start();
+        }
+        if (prepared) {
+            showControls(true, true);
+        }
+    }
+
+    /** 立即收起面板（加载新剧集时使用，不做收起动画，避免与加载遮罩叠加）。 */
+    private void closePanelImmediate() {
+        if (panelSheet == null) {
+            return;
+        }
+        if (panelMode == PANEL_NONE && panelSheet.getVisibility() != View.VISIBLE) {
+            return;
+        }
+        panelMode = PANEL_NONE;
+        View cf = getCurrentFocus();
+        if (cf != null) {
+            cf.clearFocus();
+        }
+        panelSheet.animate().setListener(null).cancel();
+        panelScrim.animate().setListener(null).cancel();
+        panelSheet.setVisibility(View.GONE);
+        panelSheet.setAlpha(1f);
+        panelSheet.setTranslationY(0f);
+        panelScrim.setVisibility(View.GONE);
+        panelScrim.setAlpha(1f);
+    }
+
+    private void focusPanelInitial() {
+        if (panelMode == PANEL_EPISODES) {
+            focusView(gvEpisodes);
+            gvEpisodes.requestFocus();
+        } else if (panelMode == PANEL_ROUTES) {
+            if (routeFocusTarget != null) {
+                focusView(routeFocusTarget);
+            } else if (llRoutes != null && llRoutes.getChildCount() > 0) {
+                focusView(llRoutes.getChildAt(0));
+            }
+        } else if (panelMode == PANEL_SETTINGS) {
+            if (speedFocusTarget != null) {
+                focusView(speedFocusTarget);
+            } else if (btnPanelEpisodes != null) {
+                focusView(btnPanelEpisodes);
+            }
+        }
+    }
+
+    private void rebuildEpisodePanels() {
+        if (llEpisodeGroups == null || gvEpisodes == null) {
+            return;
+        }
+        llEpisodeGroups.removeAllViews();
+        final int groups = Math.max(1, (totalEpisodes + 49) / 50);
+        final int activeGroup = Math.max(0, (episodeIndex - 1) / 50);
+        for (int i = 0; i < groups; i++) {
+            final int start = i * 50 + 1;
+            final int end = Math.min(totalEpisodes, (i + 1) * 50);
+            TextView tv = new TextView(this);
+            tv.setText(start + "-" + end);
+            tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+            tv.setTextColor(0xFFFFFFFF);
+            tv.setGravity(Gravity.CENTER);
+            tv.setPadding(dp(12), dp(6), dp(12), dp(6));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+            lp.rightMargin = dp(8);
+            tv.setLayoutParams(lp);
+            tv.setBackgroundResource(i == activeGroup ? R.drawable.tv_player_pill_active_bg : R.drawable.tv_player_pill_bg);
+            tv.setClickable(true);
+            tv.setFocusable(true);
+            final int groupIndex = i;
+            final int groupStart = start;
+            tv.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    highlightEpisodeGroup(groupIndex);
+                    gvEpisodes.setSelection(groupStart - 1);
+                }
+            });
+            TvAnim.focusScale(tv);
+            llEpisodeGroups.addView(tv);
+        }
+        gvEpisodes.setAdapter(new EpisodeAdapter());
+        gvEpisodes.post(new Runnable() {
+            @Override
+            public void run() {
+                gvEpisodes.setSelection(Math.max(0, episodeIndex - 1));
+            }
+        });
+    }
+
+    private void highlightEpisodeGroup(int activeGroup) {
+        if (llEpisodeGroups == null) {
+            return;
+        }
+        for (int i = 0; i < llEpisodeGroups.getChildCount(); i++) {
+            View child = llEpisodeGroups.getChildAt(i);
+            child.setBackgroundResource(i == activeGroup ? R.drawable.tv_player_pill_active_bg : R.drawable.tv_player_pill_bg);
+        }
+    }
+
+    private class EpisodeAdapter extends BaseAdapter {
+        @Override
+        public int getCount() {
+            return totalEpisodes;
+        }
+
+        @Override
+        public Object getItem(int position) {
+            return position + 1;
+        }
+
+        @Override
+        public long getItemId(int position) {
+            return position;
+        }
+
+        @Override
+        public View getView(int position, View convertView, ViewGroup parent) {
+            TextView tv;
+            if (convertView instanceof TextView) {
+                tv = (TextView) convertView;
+            } else {
+                tv = new TextView(PlayerActivity.this);
+                tv.setLayoutParams(new GridView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(40)));
+                tv.setGravity(Gravity.CENTER);
+                tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+                tv.setTextColor(0xFFFFFFFF);
+                tv.setClickable(true);
+                tv.setFocusable(true);
+            }
+            final int ep = position + 1;
+            tv.setText(String.valueOf(ep));
+            tv.setBackgroundResource(R.drawable.tv_player_ep_bg);
+            tv.setSelected(ep == episodeIndex);
+            tv.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    selectEpisode(ep);
+                }
+            });
+            return tv;
+        }
+    }
+
+    private void rebuildRoutesPanel() {
+        if (llRoutes == null) {
+            return;
+        }
+        llRoutes.removeAllViews();
+        routeFocusTarget = null;
+        if (routes.isEmpty()) {
+            TextView empty = new TextView(this);
+            empty.setText("线路列表尚未加载完成");
+            empty.setTextColor(0xFF94A3B8);
+            empty.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+            empty.setPadding(dp(4), dp(12), dp(4), dp(12));
+            llRoutes.addView(empty);
+            return;
+        }
+        for (int i = 0; i < routes.size(); i++) {
+            final RouteFinder.Route route = routes.get(i);
+            boolean current = route == currentRoute;
+            TextView tv = new TextView(this);
+            tv.setText((current ? "● 当前线路：" : "○ ") + route.label());
+            tv.setTextColor(current ? 0xFF06B6D4 : 0xFFFFFFFF);
+            tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+            tv.setBackgroundResource(R.drawable.tv_player_row_bg);
+            tv.setPadding(dp(16), dp(12), dp(16), dp(12));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+            lp.bottomMargin = dp(8);
+            tv.setLayoutParams(lp);
+            tv.setClickable(true);
+            tv.setFocusable(true);
+            tv.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    hidePanel();
+                    if (route == currentRoute) {
+                        return;
+                    }
+                    int resume = lastPosSec;
+                    startPlayback(route, resume, false);
+                    showHud(TvGlyphView.ICON_SOURCE, "已切换线路", route.label());
+                }
+            });
+            TvAnim.focusScale(tv);
+            llRoutes.addView(tv);
+            if (current) {
+                routeFocusTarget = tv;
+            }
+        }
+        if (routeFocusTarget == null && llRoutes.getChildCount() > 0) {
+            routeFocusTarget = llRoutes.getChildAt(0);
+        }
+    }
+
+    // ==================== 控制栏显示/隐藏 ====================
+
+    private void showControls(boolean animated, boolean focusDock) {
+        if (topBar == null || bottomDock == null) {
+            return;
+        }
+        if (controlsVisible && topBar.getVisibility() == View.VISIBLE) {
+            if (focusDock) {
+                focusView(btnPlay);
+            }
+            scheduleAutoHide();
+            return;
+        }
+        controlsVisible = true;
+        handler.removeCallbacks(autoHideRunnable);
+        topBar.setVisibility(View.VISIBLE);
+        bottomDock.setVisibility(View.VISIBLE);
+        if (animated) {
+            topBar.animate().setListener(null).cancel();
+            bottomDock.animate().setListener(null).cancel();
+            topBar.setAlpha(0f);
+            topBar.setTranslationY(-dp(16));
+            topBar.animate().alpha(1f).translationY(0f).setDuration(180).start();
+            bottomDock.setAlpha(0f);
+            bottomDock.setTranslationY(dp(32));
+            bottomDock.animate().alpha(1f).translationY(0f).setDuration(220)
+                    .setInterpolator(new DecelerateInterpolator()).start();
+        } else {
+            topBar.animate().setListener(null).cancel();
+            bottomDock.animate().setListener(null).cancel();
+            topBar.setAlpha(1f);
+            topBar.setTranslationY(0f);
+            bottomDock.setAlpha(1f);
+            bottomDock.setTranslationY(0f);
+        }
+        if (focusDock) {
+            focusView(btnPlay);
+        }
+        scheduleAutoHide();
+    }
+
+    private void hideControls(boolean animated) {
+        controlsVisible = false;
+        handler.removeCallbacks(autoHideRunnable);
+        View cf = getCurrentFocus();
+        if (cf != null) {
+            cf.clearFocus();
+        }
+        if (topBar == null || bottomDock == null) {
+            return;
+        }
+        if (!animated) {
+            topBar.animate().setListener(null).cancel();
+            bottomDock.animate().setListener(null).cancel();
+            topBar.setVisibility(View.GONE);
+            bottomDock.setVisibility(View.GONE);
+            topBar.setAlpha(1f);
+            topBar.setTranslationY(0f);
+            bottomDock.setAlpha(1f);
+            bottomDock.setTranslationY(0f);
+            return;
+        }
+        topBar.animate().setListener(null).alpha(0f).translationY(-dp(16)).setDuration(160)
+                .setListener(new AnimatorListenerAdapter() {
+                    @Override
+                    public void onAnimationEnd(Animator animation) {
+                        if (!controlsVisible && panelMode == PANEL_NONE) {
+                            topBar.setVisibility(View.GONE);
+                        }
+                        topBar.setAlpha(1f);
+                        topBar.setTranslationY(0f);
+                    }
+                }).start();
+        bottomDock.animate().setListener(null).alpha(0f).translationY(dp(32)).setDuration(160)
+                .setListener(new AnimatorListenerAdapter() {
+                    @Override
+                    public void onAnimationEnd(Animator animation) {
+                        if (!controlsVisible && panelMode == PANEL_NONE) {
+                            bottomDock.setVisibility(View.GONE);
+                        }
+                        bottomDock.setAlpha(1f);
+                        bottomDock.setTranslationY(0f);
+                    }
+                }).start();
+    }
+
+    private void scheduleAutoHide() {
+        handler.removeCallbacks(autoHideRunnable);
+        if (!controlsVisible || panelMode != PANEL_NONE || player == null || !prepared) {
+            return;
+        }
+        boolean playing = false;
+        try {
+            playing = player.isPlaying();
+        } catch (Exception ignored) {
+        }
+        if (!playing) {
+            return;
+        }
+        handler.postDelayed(autoHideRunnable, AUTO_HIDE_MS);
+    }
+
+    // ==================== HUD / 加载 / 缓冲 ====================
+
+    private void showHud(int icon, String text, String sub) {
+        showHud(icon, text, sub, 1100L);
+    }
+
+    private void showHud(int icon, String text, String sub, long durationMs) {
+        if (hudBox == null) {
+            return;
+        }
+        handler.removeCallbacks(hudHideRunnable);
+        hudIcon.setIcon(icon);
+        hudText.setText(text == null ? "" : text);
+        if (sub != null && sub.length() > 0) {
+            hudSub.setText(sub);
+            hudSub.setVisibility(View.VISIBLE);
+        } else {
+            hudSub.setVisibility(View.GONE);
+        }
+        hudBox.setVisibility(View.VISIBLE);
+        hudBox.animate().setListener(null).cancel();
+        hudBox.setAlpha(0f);
+        hudBox.setScaleX(0.92f);
+        hudBox.setScaleY(0.92f);
+        hudBox.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(120).start();
+        handler.postDelayed(hudHideRunnable, durationMs);
+    }
+
+    private void showLoading(String title, String sub) {
+        loadingVisible = true;
+        handler.removeCallbacks(autoHideRunnable);
+        closePanelImmediate();
+        if (controlsVisible) {
+            hideControls(false);
+        }
+        if (loadingText != null) {
+            loadingText.setText(title);
+        }
+        if (loadingSub != null) {
+            loadingSub.setText(sub);
+        }
+        if (loadingBar != null) {
+            loadingBar.setProgress(35);
+        }
+        if (loadingOverlay != null) {
+            loadingOverlay.animate().setListener(null).cancel();
+            loadingOverlay.setVisibility(View.VISIBLE);
+            loadingOverlay.setAlpha(1f);
+        }
+    }
+
+    private void hideLoading() {
+        if (!loadingVisible) {
+            return;
+        }
+        loadingVisible = false;
+        if (loadingOverlay == null) {
+            return;
+        }
+        loadingOverlay.animate().setListener(null).alpha(0f).setDuration(220)
+                .setListener(new AnimatorListenerAdapter() {
+                    @Override
+                    public void onAnimationEnd(Animator animation) {
+                        if (!loadingVisible) {
+                            loadingOverlay.setVisibility(View.GONE);
+                        }
+                        loadingOverlay.setAlpha(1f);
+                    }
+                }).start();
+    }
+
+    private void showBuffering(boolean show) {
+        if (bufferingBox == null) {
+            return;
+        }
+        bufferingWanted = show;
+        if (show) {
+            if (bufferingBox.getVisibility() != View.VISIBLE) {
+                bufferingBox.setVisibility(View.VISIBLE);
+                bufferingBox.setAlpha(0f);
+                bufferingBox.animate().setListener(null).alpha(1f).setDuration(160).start();
+            }
+        } else {
+            if (bufferingBox.getVisibility() == View.VISIBLE) {
+                bufferingBox.animate().setListener(null).alpha(0f).setDuration(140)
+                        .setListener(new AnimatorListenerAdapter() {
+                            @Override
+                            public void onAnimationEnd(Animator animation) {
+                                if (!bufferingWanted) {
+                                    bufferingBox.setVisibility(View.GONE);
+                                    bufferingBox.setAlpha(1f);
+                                }
+                            }
+                        }).start();
+            }
+        }
+    }
+
+    // ==================== 进度 / 记录 ====================
+
+    private void updateProgressUi() {
+        if (player == null || !prepared) {
+            return;
+        }
+        if (SystemClock.elapsedRealtime() < seekGraceUntil) {
+            // 刚执行 seek 的短暂窗口内保持已设置的跳转进度，避免播放器尚未刷新位置时进度条与时间回到旧值
+            return;
+        }
+        try {
+            int posMs = player.getCurrentPosition();
+            int durMs = player.getDuration();
+            lastPosSec = Math.max(0, posMs / 1000);
+            lastDurSec = Math.max(0, durMs / 1000);
+            if (seekBar != null) {
+                seekBar.setMaxValue(Math.max(1, durMs));
+                seekBar.setProgressValue(posMs);
+            }
+        } catch (Exception ignored) {
+        }
+        if (tvTime != null) {
+            tvTime.setText(formatTime(lastPosSec) + " / " + formatTime(lastDurSec));
+        }
     }
 
     private void saveProgress(boolean blocking) {
@@ -499,6 +1872,27 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback {
         }
     }
 
+
+    /** 设置倍速（MediaPlayer.setPlaybackRate 为隐藏 API，公开 API 为 PlaybackParams，仅 Android 6.0+ 可用）。 */
+    private static void applyPlayerSpeed(MediaPlayer mp, float speed) {
+        if (mp == null || Build.VERSION.SDK_INT < 23) {
+            return;
+        }
+        try {
+            SpeedApi23.apply(mp, speed);
+        } catch (Exception ignored) {
+        }
+    }
+
+    /** 独立静态类，仅在 API 23+ 才加载，避免低版本 Dalvik 提前解析 PlaybackParams。 */
+    private static final class SpeedApi23 {
+        static void apply(MediaPlayer mp, float speed) {
+            android.media.PlaybackParams params = new android.media.PlaybackParams();
+            params.setSpeed(speed);
+            mp.setPlaybackParams(params);
+        }
+    }
+
     private static String formatTime(int seconds) {
         if (seconds < 0) {
             seconds = 0;
@@ -512,15 +1906,19 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback {
         return String.format(Locale.ROOT, "%02d:%02d", m, s);
     }
 
+    // ==================== 生命周期 ====================
+
     @Override
     public void surfaceCreated(SurfaceHolder holder) {
         surfaceReady = true;
         if (restartAfterSurface && currentRoute != null) {
             int resume = restartPosSec;
             restartAfterSurface = false;
+            pendingRoute = null;
+            initialStarted = true;
             startPlayback(currentRoute, resume, false);
-        } else if (routeLoaded && !initialStarted && !routes.isEmpty()) {
-            maybeStartInitial(routes.get(0));
+        } else {
+            maybeStartInitial();
         }
     }
 
@@ -536,6 +1934,10 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback {
                 lastPosSec = Math.max(0, player.getCurrentPosition() / 1000);
             } catch (Exception ignored) {
             }
+            if (currentRoute != null) {
+                pendingRoute = currentRoute;
+                initialStarted = false;
+            }
             releasePlayer();
             restartAfterSurface = true;
             restartPosSec = lastPosSec;
@@ -548,10 +1950,14 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback {
         if (watchedMs >= MIN_WATCH_MS) {
             saveProgress(true);
         }
+        handler.removeCallbacks(autoHideRunnable);
+        handler.removeCallbacks(digitCommitRunnable);
+        pausedByLifecycle = false;
         try {
             if (player != null && player.isPlaying()) {
                 player.pause();
-                btnPause.setText("继续");
+                pausedByLifecycle = true;
+                updatePlayButtonIcon();
             }
         } catch (Exception ignored) {
         }
@@ -561,17 +1967,35 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback {
     protected void onResume() {
         super.onResume();
         try {
-            if (player != null && prepared && renderingStarted && !player.isPlaying()) {
+            if (pausedByLifecycle && player != null && prepared && renderingStarted && !player.isPlaying()) {
                 player.start();
-                btnPause.setText("暂停");
+                updatePlayButtonIcon();
             }
         } catch (Exception ignored) {
         }
+        pausedByLifecycle = false;
+        updateVolumeButton();
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (panelMode != PANEL_NONE) {
+            hidePanel();
+            return;
+        }
+        if (controlsVisible) {
+            hideControls(true);
+            return;
+        }
+        super.onBackPressed();
     }
 
     @Override
     protected void onDestroy() {
         handler.removeCallbacks(ticker);
+        handler.removeCallbacks(autoHideRunnable);
+        handler.removeCallbacks(hudHideRunnable);
+        handler.removeCallbacks(digitCommitRunnable);
         if (watchedMs >= MIN_WATCH_MS) {
             saveProgress(true);
         }

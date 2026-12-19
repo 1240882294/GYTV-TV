@@ -32,4 +32,5 @@
     <string name="title_search_history">最近搜索</string>
     <string name="title_login">登录 GYTV</string>
     <string name="login_subtitle">欢迎回来，请登录您的账号</string>
+    <string name="tv_remote_tip">遥控器操作：\n· 确认键：播放 / 暂停（控制栏显示时执行当前焦点按钮）\n· 播放中左右键：直接快退 / 快进 10 秒\n· 上 / 下键：呼出控制栏，左右键切换按钮；聚焦进度条时左右键快退 / 快进 10 秒\n· 下键（焦点在控制栏按钮上）：收起控制栏\n· 菜单 / 信息键：打开播放设置\n· 数字键：输入集数后 1 秒自动跳转对应剧集\n· 返回键：收起面板 / 控制栏，再按退出播放</string>
 </resources>

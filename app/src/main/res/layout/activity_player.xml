@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/root_player"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="#000000">
@@ -9,82 +10,535 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent" />
 
+    <!-- 缓冲提示（Web 风格：圆环 + 视频加载中…） -->
     <LinearLayout
-        android:id="@+id/overlay_top"
+        android:id="@+id/buffering_box"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:background="@drawable/tv_player_hud_bg"
+        android:gravity="center"
+        android:orientation="vertical"
+        android:paddingLeft="30dp"
+        android:paddingTop="20dp"
+        android:paddingRight="30dp"
+        android:paddingBottom="20dp"
+        android:visibility="gone">
+
+        <com.gytv.tv.TvGlyphView
+            android:id="@+id/buffering_spinner"
+            android:layout_width="48dp"
+            android:layout_height="48dp" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="视频加载中…"
+            android:textColor="#E5E7EB"
+            android:textSize="17sp" />
+    </LinearLayout>
+
+    <!-- 顶部标题栏（Web 风格：返回 + 标题 + 播放中：线路 · 清晰度 · 速度 · 首片耗时） -->
+    <LinearLayout
+        android:id="@+id/top_bar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_gravity="top"
-        android:background="#99000000"
-        android:orientation="vertical"
-        android:paddingLeft="32dp"
-        android:paddingTop="18dp"
-        android:paddingRight="32dp"
-        android:paddingBottom="12dp">
+        android:background="@drawable/tv_player_top_scrim"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingLeft="28dp"
+        android:paddingTop="16dp"
+        android:paddingRight="28dp"
+        android:paddingBottom="24dp"
+        android:visibility="gone">
 
-        <TextView
-            android:id="@+id/tv_title"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:ellipsize="end"
-            android:singleLine="true"
-            android:textColor="#FFFFFF"
-            android:textSize="24sp"
-            android:textStyle="bold" />
+        <com.gytv.tv.TvGlyphView
+            android:id="@+id/btn_back"
+            android:layout_width="56dp"
+            android:layout_height="56dp"
+            android:background="@drawable/tv_player_icon_bg"
+            android:clickable="true"
+            android:focusable="true"
+            android:nextFocusDown="@id/btn_play" />
 
-        <TextView
-            android:id="@+id/tv_status"
-            android:layout_width="match_parent"
+        <LinearLayout
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:textColor="#CBD5E1"
-            android:textSize="16sp" />
+            android:layout_marginLeft="14dp"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/tv_title"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:singleLine="true"
+                android:textColor="#FFFFFF"
+                android:textSize="24sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tv_meta"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:ellipsize="end"
+                android:singleLine="true"
+                android:textColor="#CBD5E1"
+                android:textSize="15sp" />
+        </LinearLayout>
     </LinearLayout>
 
+    <!-- 底部控制栏：Web 风格玻璃拟态 dock（进度条 + 遥控器可聚焦按钮） -->
     <LinearLayout
-        android:id="@+id/overlay_bottom"
+        android:id="@+id/bottom_dock"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_gravity="bottom"
-        android:background="#99000000"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:paddingLeft="32dp"
-        android:paddingTop="12dp"
-        android:paddingRight="32dp"
-        android:paddingBottom="18dp">
+        android:background="@drawable/tv_player_bottom_scrim"
+        android:orientation="vertical"
+        android:paddingLeft="28dp"
+        android:paddingTop="40dp"
+        android:paddingRight="28dp"
+        android:paddingBottom="20dp"
+        android:visibility="gone">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@drawable/tv_player_dock_bg"
+            android:orientation="vertical"
+            android:paddingLeft="12dp"
+            android:paddingTop="8dp"
+            android:paddingRight="12dp"
+            android:paddingBottom="10dp">
+
+            <com.gytv.tv.TvSeekBar
+                android:id="@+id/seek_bar"
+                android:layout_width="match_parent"
+                android:layout_height="40dp"
+                android:background="@android:color/transparent"
+                android:clickable="true"
+                android:focusable="true"
+                android:nextFocusDown="@id/btn_play"
+                android:nextFocusUp="@id/btn_back" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <com.gytv.tv.TvGlyphView
+                    android:id="@+id/btn_play"
+                    android:layout_width="60dp"
+                    android:layout_height="60dp"
+                    android:background="@drawable/tv_player_icon_bg"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:nextFocusUp="@id/seek_bar" />
+
+                <com.gytv.tv.TvGlyphView
+                    android:id="@+id/btn_prev"
+                    android:layout_width="50dp"
+                    android:layout_height="50dp"
+                    android:background="@drawable/tv_player_icon_bg"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:nextFocusUp="@id/seek_bar" />
+
+                <com.gytv.tv.TvGlyphView
+                    android:id="@+id/btn_next"
+                    android:layout_width="50dp"
+                    android:layout_height="50dp"
+                    android:background="@drawable/tv_player_icon_bg"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:nextFocusUp="@id/seek_bar" />
+
+                <com.gytv.tv.TvGlyphView
+                    android:id="@+id/btn_volume"
+                    android:layout_width="50dp"
+                    android:layout_height="50dp"
+                    android:background="@drawable/tv_player_icon_bg"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:nextFocusUp="@id/seek_bar" />
+
+                <TextView
+                    android:id="@+id/tv_time"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginLeft="10dp"
+                    android:singleLine="true"
+                    android:text="00:00 / 00:00"
+                    android:textColor="#F1F5F9"
+                    android:textSize="17sp" />
+
+                <View
+                    android:layout_width="0dp"
+                    android:layout_height="1dp"
+                    android:layout_weight="1" />
+
+                <TextView
+                    android:id="@+id/btn_speed"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/tv_player_pill_bg"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center"
+                    android:nextFocusUp="@id/seek_bar"
+                    android:paddingLeft="14dp"
+                    android:paddingTop="8dp"
+                    android:paddingRight="14dp"
+                    android:paddingBottom="8dp"
+                    android:singleLine="true"
+                    android:text="1.0x"
+                    android:textColor="#FFFFFF"
+                    android:textSize="15sp" />
+
+                <TextView
+                    android:id="@+id/btn_episodes"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginLeft="10dp"
+                    android:background="@drawable/tv_player_pill_bg"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center"
+                    android:nextFocusUp="@id/seek_bar"
+                    android:paddingLeft="14dp"
+                    android:paddingTop="8dp"
+                    android:paddingRight="14dp"
+                    android:paddingBottom="8dp"
+                    android:singleLine="true"
+                    android:text="选集"
+                    android:textColor="#FFFFFF"
+                    android:textSize="15sp" />
+
+                <TextView
+                    android:id="@+id/btn_source"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginLeft="10dp"
+                    android:background="@drawable/tv_player_pill_bg"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center"
+                    android:nextFocusUp="@id/seek_bar"
+                    android:paddingLeft="14dp"
+                    android:paddingTop="8dp"
+                    android:paddingRight="14dp"
+                    android:paddingBottom="8dp"
+                    android:singleLine="true"
+                    android:text="线路"
+                    android:textColor="#FFFFFF"
+                    android:textSize="15sp" />
+
+                <com.gytv.tv.TvGlyphView
+                    android:id="@+id/btn_settings"
+                    android:layout_width="56dp"
+                    android:layout_height="56dp"
+                    android:layout_marginLeft="6dp"
+                    android:background="@drawable/tv_player_icon_bg"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:nextFocusUp="@id/seek_bar" />
+            </LinearLayout>
+        </LinearLayout>
+    </LinearLayout>
+
+    <!-- 遥控器操作 HUD 提示 -->
+    <LinearLayout
+        android:id="@+id/hud_box"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:background="@drawable/tv_player_hud_bg"
+        android:gravity="center"
+        android:minWidth="200dp"
+        android:orientation="vertical"
+        android:paddingLeft="28dp"
+        android:paddingTop="22dp"
+        android:paddingRight="28dp"
+        android:paddingBottom="22dp"
+        android:visibility="gone">
+
+        <com.gytv.tv.TvGlyphView
+            android:id="@+id/hud_icon"
+            android:layout_width="46dp"
+            android:layout_height="46dp" />
 
         <TextView
-            android:id="@+id/tv_progress"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:textColor="#E2E8F0"
-            android:textSize="18sp" />
-
-        <Button
-            android:id="@+id/btn_pause"
+            android:id="@+id/hud_text"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:background="@drawable/player_btn_bg"
-                android:text="@string/action_pause"
-                android:textColor="#FFFFFF" />
+            android:layout_marginTop="8dp"
+            android:gravity="center"
+            android:textColor="#FFFFFF"
+            android:textSize="20sp"
+            android:textStyle="bold" />
 
-        <Button
-            android:id="@+id/btn_switch"
+        <TextView
+            android:id="@+id/hud_sub"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginLeft="12dp"
-            android:background="@drawable/player_btn_bg"
-                android:text="@string/action_switch_source"
-                android:textColor="#FFFFFF" />
+            android:layout_marginTop="4dp"
+            android:gravity="center"
+            android:textColor="#CBD5E1"
+            android:textSize="15sp"
+            android:visibility="gone" />
+    </LinearLayout>
 
-        <Button
-            android:id="@+id/btn_back"
+    <!-- 底部面板（选集 / 换源 / 播放设置） -->
+    <View
+        android:id="@+id/panel_scrim"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="#99000000"
+        android:visibility="gone" />
+
+    <LinearLayout
+        android:id="@+id/panel_sheet"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom"
+        android:background="@drawable/tv_player_panel_bg"
+        android:orientation="vertical"
+        android:paddingLeft="28dp"
+        android:paddingTop="16dp"
+        android:paddingRight="28dp"
+        android:paddingBottom="20dp"
+        android:visibility="gone">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/tv_panel_title"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="选集"
+                android:textColor="#FFFFFF"
+                android:textSize="22sp"
+                android:textStyle="bold" />
+
+            <com.gytv.tv.TvGlyphView
+                android:id="@+id/btn_panel_close"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:background="@drawable/tv_player_icon_bg"
+                android:clickable="true"
+                android:focusable="true" />
+        </LinearLayout>
+
+        <!-- 选集：分组快捷条 + 集数网格 -->
+        <LinearLayout
+            android:id="@+id/panel_episodes_box"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <HorizontalScrollView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:scrollbars="none">
+
+                <LinearLayout
+                    android:id="@+id/ll_episode_groups"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal" />
+            </HorizontalScrollView>
+
+            <GridView
+                android:id="@+id/gv_episodes"
+                android:layout_width="match_parent"
+                android:layout_height="300dp"
+                android:layout_marginTop="12dp"
+                android:horizontalSpacing="10dp"
+                android:listSelector="@android:color/transparent"
+                android:numColumns="8"
+                android:scrollbars="none"
+                android:stretchMode="columnWidth"
+                android:verticalSpacing="10dp" />
+        </LinearLayout>
+
+        <!-- 换源：线路列表 -->
+        <ScrollView
+            android:id="@+id/panel_routes_box"
+            android:layout_width="match_parent"
+            android:layout_height="300dp"
+            android:layout_marginTop="12dp"
+            android:scrollbars="none"
+            android:visibility="gone">
+
+            <LinearLayout
+                android:id="@+id/ll_routes"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical" />
+        </ScrollView>
+
+        <!-- 播放设置：倍速 + 快捷入口 + 遥控器说明 -->
+        <LinearLayout
+            android:id="@+id/panel_settings_box"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="播放倍速"
+                android:textColor="#94A3B8"
+                android:textSize="15sp" />
+
+            <HorizontalScrollView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:scrollbars="none">
+
+                <LinearLayout
+                    android:id="@+id/ll_speeds"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal" />
+            </HorizontalScrollView>
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="18dp"
+                android:text="快捷操作"
+                android:textColor="#94A3B8"
+                android:textSize="15sp" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/btn_panel_episodes"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:background="@drawable/tv_player_row_bg"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center"
+                    android:paddingTop="14dp"
+                    android:paddingBottom="14dp"
+                    android:text="选集"
+                    android:textColor="#FFFFFF"
+                    android:textSize="17sp" />
+
+                <TextView
+                    android:id="@+id/btn_panel_source"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginLeft="14dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/tv_player_row_bg"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center"
+                    android:paddingTop="14dp"
+                    android:paddingBottom="14dp"
+                    android:text="换源"
+                    android:textColor="#FFFFFF"
+                    android:textSize="17sp" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/tv_remote_tip"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:lineSpacingExtra="4dp"
+                android:text="@string/tv_remote_tip"
+                android:textColor="#94A3B8"
+                android:textSize="14sp" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <!-- 进入播放页加载动画（Web 同款：Logo + 圆环 + 进度条 + 准备就绪文案），位于最上层 -->
+    <LinearLayout
+        android:id="@+id/loading_overlay"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="#0B1118"
+        android:clickable="true"
+        android:gravity="center"
+        android:orientation="vertical">
+
+        <FrameLayout
+            android:layout_width="120dp"
+            android:layout_height="120dp">
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="@drawable/tv_player_logo_bg" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:text="GYTV"
+                android:textColor="#FFFFFF"
+                android:textSize="26sp"
+                android:textStyle="bold" />
+        </FrameLayout>
+
+        <com.gytv.tv.TvGlyphView
+            android:id="@+id/loading_spinner"
+            android:layout_width="52dp"
+            android:layout_height="52dp"
+            android:layout_marginTop="24dp" />
+
+        <ProgressBar
+            android:id="@+id/loading_bar"
+            style="?android:attr/progressBarStyleHorizontal"
+            android:layout_width="300dp"
+            android:layout_height="18dp"
+            android:layout_marginTop="12dp"
+            android:indeterminate="false"
+            android:max="100"
+            android:progress="35"
+            android:progressDrawable="@drawable/tv_player_loading_bar" />
+
+        <TextView
+            android:id="@+id/loading_text"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginLeft="12dp"
-            android:background="@drawable/player_btn_bg"
-                android:text="@string/action_back"
-                android:textColor="#FFFFFF" />
+            android:layout_marginTop="12dp"
+            android:text="准备就绪，即将开始播放…"
+            android:textColor="#E5E7EB"
+            android:textSize="20sp" />
+
+        <TextView
+            android:id="@+id/loading_sub"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:text="正在优选播放线路…"
+            android:textColor="#7C8BA1"
+            android:textSize="15sp" />
     </LinearLayout>
 </FrameLayout>

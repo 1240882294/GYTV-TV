@@ -77,6 +77,7 @@ public class SearchActivity extends Activity {
         super.onCreate(savedInstanceState);
         client = new ServerClient(this);
         setContentView(R.layout.activity_search);
+        TvAnim.fadeIn(findViewById(R.id.root_search), 0L, 240L);
 
         etQuery = (EditText) findViewById(R.id.et_query);
         tvStatus = (TextView) findViewById(R.id.tv_status);
@@ -89,6 +90,8 @@ public class SearchActivity extends Activity {
         suggestAdapter = new SuggestAdapter();
         lvSuggestions.setAdapter(suggestAdapter);
 
+        TvAnim.focusScale(btnSearch);
+        TvAnim.focusScale(findViewById(R.id.btn_back));
         btnSearch.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -430,6 +433,8 @@ public class SearchActivity extends Activity {
                 tv.setTextColor(0xFFFFFFFF);
             }
             tv.setText("›  " + suggestions.get(position));
+            TvAnim.focusScale(tv);
+            TvAnim.pressScale(tv);
             return tv;
         }
     }
@@ -473,6 +478,8 @@ public class SearchActivity extends Activity {
             }
             sb.append(" · ").append(item.episodesCount).append(" 集");
             meta.setText(sb.toString());
+            TvAnim.focusScale(v);
+            TvAnim.pressScale(v);
             return v;
         }
     }

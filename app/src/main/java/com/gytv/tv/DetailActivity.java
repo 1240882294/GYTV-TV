@@ -74,6 +74,7 @@ public class DetailActivity extends Activity {
         fallbackPoster = safe(getIntent().getStringExtra("poster"));
 
         setContentView(R.layout.activity_detail);
+        TvAnim.fadeIn(findViewById(R.id.root_detail), 0L, 240L);
         tvTitle = (TextView) findViewById(R.id.tv_title);
         tvMeta = (TextView) findViewById(R.id.tv_meta);
         tvRating = (TextView) findViewById(R.id.tv_rating);
@@ -100,6 +101,9 @@ public class DetailActivity extends Activity {
                 finish();
             }
         });
+        TvAnim.focusScale(findViewById(R.id.btn_back));
+        TvAnim.focusScale(btnBest);
+        TvAnim.focusScale(btnEpisodes);
         btnBest.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -337,6 +341,8 @@ public class DetailActivity extends Activity {
             title.setText(rec.title);
             meta.setText(rec.year == null ? "" : rec.year);
             ImageLoader.load(this, client, rec.poster, poster, dp(112), dp(158));
+            TvAnim.focusScale(card);
+            TvAnim.pressScale(card);
             card.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {
@@ -354,6 +360,7 @@ public class DetailActivity extends Activity {
             card.setLayoutParams(lp);
             llRecs.addView(card);
         }
+        TvAnim.stagger(llRecs);
         tvRecTitle.setVisibility(View.VISIBLE);
         hsRecs.setVisibility(View.VISIBLE);
     }
