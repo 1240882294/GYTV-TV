@@ -2,25 +2,43 @@
 
 GYTV 的 **Android TV 独立客户端**。与手机端仓库 `GYTV-Mobile` 完全隔离：独立仓库、独立版本线、独立包名（`com.gytv.tv`）、独立签名密钥、零共享代码、零共享依赖。
 
-> **命名与版本线规范（防远端推送 / 安装包混淆）**：TV 端应用名 `GYTV-T`，版本线固定为 **`T2.x.y`**（自 `T2.0.0` 起），版本号、tag、安装包一律以 **T** 开头（如 `T2.2.0`、tag `T2.2.0`、`gytv-tv-T2.2.0.apk`）；手机端版本线固定为 **`V1.x.y`**（如 `V1.5.0`、`gytv-mobile-V1.5.0.apk`）。**两端数字段不重叠**（TV `2.x` / 手机 `1.x`），服务端 OTA 强制只认本端前缀 `T*`/`V*`，资产必须精确为 `gytv-tv-<tag>.apk` / `gytv-mobile-<tag>.apk`，历史 `v1.x` 旧调试签名 Release 不参与 OTA。
+> **命名与版本线规范（防远端推送 / 安装包混淆）**：TV 端应用名 `GYTV-T`，版本线固定为 **`T2.x.y`**（自 `T2.0.0` 起），版本号、tag、安装包一律以 **T** 开头（如 `T2.3.0`、tag `T2.3.0`、`gytv-tv-T2.3.0.apk`）；手机端版本线固定为 **`V1.x.y`**（如 `V1.5.0`、`gytv-mobile-V1.5.0.apk`）。**两端数字段不重叠**（TV `2.x` / 手机 `1.x`），服务端 OTA 强制只认本端前缀 `T*`/`V*`，资产必须精确为 `gytv-tv-<tag>.apk` / `gytv-mobile-<tag>.apk`，历史 `v1.x` 旧调试签名 Release 不参与 OTA。
 
 ## ⬇️ 下载安装包（Android TV 端）
 
 > 直接点击下方链接即可下载安装包（进入 GitHub Release 后点击 Assets 里的 `.apk`）：
 >
-> ### 👉 [下载最新 TV 端 `gytv-tv-T2.2.0.apk`（117,895 字节）](https://github.com/1240882294/GYTV-TV/releases/download/T2.2.0/gytv-tv-T2.2.0.apk)
+> ### 👉 [下载最新 TV 端 `gytv-tv-T2.3.0.apk`（137,416 字节）](https://github.com/1240882294/GYTV-TV/releases/download/T2.3.0/gytv-tv-T2.3.0.apk)
 >
 > 全部版本列表：[Releases 页面](https://github.com/1240882294/GYTV-TV/releases)
 
 | 版本 | 安装包 | 说明 |
 | --- | --- | --- |
-| **T2.2.0（最新）** | [gytv-tv-T2.2.0.apk](https://github.com/1240882294/GYTV-TV/releases/download/T2.2.0/gytv-tv-T2.2.0.apk) | 首页对齐手机端（一行功能区 + 4×2 海报网格）+ 焦点放大不遮挡 + 播放择优/起播超时兜底与重试；固定发布签名 `CN=GYTV TV` |
+| **T2.3.0（最新）** | [gytv-tv-T2.3.0.apk](https://github.com/1240882294/GYTV-TV/releases/download/T2.3.0/gytv-tv-T2.3.0.apk) | 功能对齐手机端 V1.5.4（起播提速 / 线路气泡面板 + 全源测速 / 15 秒防呆修复 / 右上角网速 / 设置精简）+ 首页竖版圆角海报 + 搜索页微信扫码投屏输入；固定发布签名 `CN=GYTV TV` |
+| T2.2.0 | [gytv-tv-T2.2.0.apk](https://github.com/1240882294/GYTV-TV/releases/download/T2.2.0/gytv-tv-T2.2.0.apk) | 首页对齐手机端（一行功能区 + 4×2 海报网格）+ 焦点放大不遮挡 + 播放择优/起播超时兜底与重试；固定发布签名 `CN=GYTV TV` |
 | T2.1.0 | [gytv-tv-T2.1.0.apk](https://github.com/1240882294/GYTV-TV/releases/download/T2.1.0/gytv-tv-T2.1.0.apk) | Web 风格播放页 + 遥控器控制 + 本机账号管理 + 全局动效 |
 | T2.0.0 | [gytv-tv-T2.0.0.apk](https://github.com/1240882294/GYTV-TV/releases/download/T2.0.0/gytv-tv-T2.0.0.apk) | TV 端独立 2.x 版本线 + OTA 防串端加固 |
-| T1.3.1 | [gytv-tv-T1.3.1.apk](https://github.com/1240882294/GYTV-TV/releases/download/T1.3.1/gytv-tv-T1.3.1.apk) | 更早版本（固定签名）；可直接覆盖升级到 `T2.2.0` |
+| T1.3.1 | [gytv-tv-T1.3.1.apk](https://github.com/1240882294/GYTV-TV/releases/download/T1.3.1/gytv-tv-T1.3.1.apk) | 更早版本（固定签名）；可直接覆盖升级到 `T2.3.0` |
 | v1.0.0 ~ v1.3.0 | 历史归档（旧调试签名，请勿安装） | 与手机端历史 tag 重号，已标记预发布不再参与 OTA，仅仓库留档 |
 
-> ⚠️ 已装 `T1.3.1` / `T2.0.0` / `T2.1.0`（固定签名 `CN=GYTV TV`）可直接 OTA 或覆盖安装 `T2.2.0`；已装 v1.3.0 及更早（旧调试签名）的电视盒子，请先**卸载旧版**再安装 `T2.2.0`。
+> ⚠️ 已装 `T1.3.1` / `T2.0.0` / `T2.1.0` / `T2.2.0`（固定签名 `CN=GYTV TV`）可直接 OTA 或覆盖安装 `T2.3.0`；已装 v1.3.0 及更早（旧调试签名）的电视盒子，请先**卸载旧版**再安装 `T2.3.0`。
+
+## 版本 T2.3.0（功能对齐手机端 V1.5.4 + 首页海报改版 + 搜索页微信扫码投屏输入）
+
+- **首页海报改版（参照 Web/手机端海报样式）**：海报由 16:9 横图卡片改为 **竖版海报（3:4、圆角 10dp、无卡片边框）**，左上角新增半透明深色 **评分角标（★ 黄色星标 + 白色加粗分数）**，剧名白色加粗居中显示在海报下方；最近播放仍保留集数/进度副信息。因竖版海报在 16:9 电视上 4 列放不下 2 行，网格调整为 **6 列 × 2 行 = 最多 12 张**（`item_poster_grid.xml` 重做），海报高度按电视屏幕宽高实时计算（`computePosterHeight`），保证两行完整显示不裁切；API 21+ 用 `clipToOutline` 将海报与评分角标一起裁成圆角；焦点放大（1.08x + 青色描边）沿用 T2.2.0 不遮挡方案。
+- **播放页功能对齐手机端 V1.5.4**：
+  - **起播提速（对齐 V1.5.3）**：`RouteFinder.find` 改为 `/api/detail` 与 `/api/search` 并行（搜索最多等 3 秒）、候选最多 6 条、3 线程并发探测 + 整体截止 `probeTimeoutMs+1500ms` + 已有可播线路后再等 0.7 秒早停，超时线路保留原始地址兜底；
+  - **线路气泡面板 + 手动「搜索所有源并测速」（对齐 V1.5.4）**：换源面板标题「换源（新源看满 15 秒后才覆盖旧记录）」，顶部新增「搜索所有源并测速」按钮（`RouteFinder.searchAllAndProbe`：搜索等待 8 秒、上限 30 条、4 线程并发、不早停、按测速结果排序），下方线路改为 **一行 4 个的圆角气泡网格**（`GridView numColumns=4` + `item_route_bubble.xml` / `tv_route_bubble_bg.xml`），气泡显示源名、速度（MB/s、KB/s）、清晰度/首片耗时/上次源，当前线路高亮并标注「· 当前」，不可用标红「不可用」；遥控器方向键选气泡、确认键切换，触摸可直接点击；测速只在点按钮时触发，不影响正常起播；
+  - **修复重试后播放记录被清零（对齐 V1.5.4）**：观看计时只在真正出首帧（`MEDIA_INFO_VIDEO_RENDERING_START`，或播放位置连续前进满 1 秒兜底）后才开始，移除原「`isPlaying()` 满 1.5 秒即视为已渲染」的伪判断；卡顿/缓冲/请求挂起时位置不前进不累计；`resetGate` 不再把续播位置 `lastPosSec` 清零，`onPrepared` 续播 seek 后加 3 秒宽限期并保持续播位置；`saveProgress` 增加「未出首帧/未满 15 秒不写」「未主动拖动时位置明显早于续播基准不写」两道保护；切备用源/点击重试均从原进度续播；
+  - **右上角常显实时网速（对齐 V1.5.1）**：播放页右上角新增纯文字网速（`tv_net_speed`，按 `TrafficStats` 每秒刷新，KB/s 或 MB/s），不显示胶囊、常显；
+  - **设置精简（对齐 V1.5.2）**：设置弹窗移除「切换账号 / 重新登录」「账号管理（本机账号）」两项，保留 切换缓冲模式 / 设置海报缓存上限 / 清理海报缓存 / 检查更新 / 退出登录；顶栏「用户管理」按钮保留（与手机端顶部用户入口一致）。
+- **搜索页微信扫码投屏输入（新增）**：
+  - 搜索框提示改为「输入片名搜索（使用微信扫描二维码可快速投屏文字）…」；
+  - **点击搜索框**后，在软键盘上方弹出二维码卡片（`activity_search.xml` 的 `qr_overlay`，顶部居中避开输入法），卡片显示二维码、说明与当前地址；按返回键或点击卡片关闭；
+  - 电视端启动固定端口 **8787** 的局域网极简 HTTP 服务（`RemoteInputServer`，零第三方依赖；**端口不显示在设置里**，仅二维码地址携带），二维码内容为 `http://<电视局域网IP>:8787/`（`LanAddress` 取 wlan/eth 等局域网 IPv4）；
+  - 手机微信扫码后打开电视内嵌页面（无外链），输入片名点击「发送到电视」→ `POST /send` → 电视搜索框自动填入并立即聚合搜索，Toast「已接收手机输入：xxx」，二维码自动收起；需手机与电视处于同一 Wi-Fi；
+  - 二维码编码为自研 `QrCode`（QR Model 2，Byte 模式 + 纠错等级 M，版本 1~5，最多 84 字节，固定掩码 0）+ `QrCodeView` 自绘，零第三方依赖、兼容 API 14。
+- 版本号升至 `T2.3.0`（`versionCode 9`，tag `T2.3.0`，安装包 `gytv-tv-T2.3.0.apk` 137,416 字节 / SHA256 `75d3330b62bec39d66a7176947157a09570f148a613441262ec0e7ad5a6e5781`，minSdk 14 / targetSdk 35 不变）。仅 TV 端升级，手机端保持 `V1.5.4`，服务端保持 `v2.3.4`。
 
 ## 版本 T2.2.0（首页对齐手机端 + 焦点放大不遮挡 + 播放择优/起播兜底）
 
@@ -117,10 +135,10 @@ GYTV 的 **Android TV 独立客户端**。与手机端仓库 `GYTV-Mobile` 完�
 | 位置 | 当前值 |
 | --- | --- |
 | 应用名 | `GYTV-T` |
-| `app/build.gradle` → `versionName` | `T2.2.0`（TV 端固定 `T2.x.y`） |
-| `app/build.gradle` → `versionCode` | `8` |
-| Git tag | `T2.2.0` |
-| 安装包命名 | `gytv-tv-T2.2.0.apk` |
+| `app/build.gradle` → `versionName` | `T2.3.0`（TV 端固定 `T2.x.y`） |
+| `app/build.gradle` → `versionCode` | `9` |
+| Git tag | `T2.3.0` |
+| 安装包命名 | `gytv-tv-T2.3.0.apk` |
 | 发布签名证书 | `CN=GYTV TV`（SHA-256 `79:6B:5E:22:D3:DE:05:D3:7C:A5:CB:CA:24:F4:D0:C3:FD:D1:BE:57:2B:2A:CD:77:3A:FF:8A:F3:57:D0:1F:4C`） |
 
 手机端在 `GYTV-Mobile` 仓库独立维护自己的应用名（`GYTV-V`）/ `versionName`（固定 `V1.x.y`）/ `versionCode` / tag / 签名密钥；**两端主版本数字段互斥（TV `2.x`、手机 `1.x`），任何一端升级都不得复用另一端的数字段或前缀**。
@@ -130,10 +148,10 @@ GYTV 的 **Android TV 独立客户端**。与手机端仓库 `GYTV-Mobile` 完�
 `.github/workflows/build.yml` 在 GitHub Actions 的 Ubuntu runner 上自动准备：JDK 17 + Android SDK（platform 35 / build-tools 35.0.0）+ Gradle 8.9，产出 `app-release.apk`：
 
 - push 到 `main` / `pull_request`：仅构建并上传 artifact
-- push tag `T*`（例如 `T2.2.0`）：构建后自动创建 GitHub Release，并上传资产 `gytv-tv-T<version>.apk`
+- push tag `T*`（例如 `T2.3.0`）：构建后自动创建 GitHub Release，并上传资产 `gytv-tv-T<version>.apk`
 - 发布签名：工作流从 Secrets 解码 TV 端固定发布密钥库后签名，并校验发布包证书为 `CN=GYTV TV`；未配置密钥的临时构建会回退调试签名（不会用于 tag 发布）
 
-发布步骤：修改 `app/build.gradle` 的 `versionName`/`versionCode`（TV 端保持在 `T2.x.y` 线内递增）→ 提交 → `git tag T2.2.0 && git push origin T2.2.0`（TV 端版本号只由 TV 端自己递增）。
+发布步骤：修改 `app/build.gradle` 的 `versionName`/`versionCode`（TV 端保持在 `T2.x.y` 线内递增）→ 提交 → `git tag T2.3.0 && git push origin T2.3.0`（TV 端版本号只由 TV 端自己递增）。
 
 ## 与服务端对接
 
@@ -153,8 +171,12 @@ gradle :app:assembleRelease
 
 ```
 app/src/main/java/com/gytv/tv/
-  MainActivity.java      登录 / 首页 5 功能按键 + 4×2 海报网格（最近播放/热门电影/剧集/综艺/新番）/ 设置 / 账号管理 / 更新入口
-  SearchActivity.java    聚合搜索 + 联想搜索（防抖下拉）
+  MainActivity.java      登录 / 首页 5 功能按键 + 竖版海报网格（6×2，圆角 + 评分角标）/ 设置 / 账号管理 / 更新入口
+  SearchActivity.java    聚合搜索 + 联想搜索 + 点击搜索框弹出微信扫码投屏输入二维码
+  RemoteInputServer.java 局域网远程文字投送服务（固定端口 8787，HTTP 页面 + /send）
+  QrCode.java            自研二维码编码器（Byte 模式 + 纠错 M + 版本 1~5）
+  QrCodeView.java        二维码绘制视图（白底圆角 + 黑色模块）
+  LanAddress.java        获取电视局域网 IPv4 地址
   DetailActivity.java    节目信息(演职员/短评) + 详情与剧集列表
   PlayerActivity.java    原生播放 + 择优起播 + 换源 + 15 秒记录防呆 + 缓冲模式
   AppSettings.java       本地设置（缓冲模式 / 海报缓存上限）
