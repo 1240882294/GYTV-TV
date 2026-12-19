@@ -8,7 +8,7 @@ GYTV 的 **Android TV 独立客户端**。与手机端仓库 `GYTV-Mobile` 完�
 
 > 直接点击下方链接即可下载安装包（进入 GitHub Release 后点击 Assets 里的 `.apk`）：
 >
-> ### 👉 [下载最新 TV 端 `gytv-tv-T2.1.0.apk`（待 Release 构建后校正字节数）](https://github.com/1240882294/GYTV-TV/releases/download/T2.1.0/gytv-tv-T2.1.0.apk)
+> ### 👉 [下载最新 TV 端 `gytv-tv-T2.1.0.apk`（111,768 字节）](https://github.com/1240882294/GYTV-TV/releases/download/T2.1.0/gytv-tv-T2.1.0.apk)
 >
 > 全部版本列表：[Releases 页面](https://github.com/1240882294/GYTV-TV/releases)
 
