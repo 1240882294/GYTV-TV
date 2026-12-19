@@ -8,7 +8,7 @@ GYTV 的 **Android TV 独立客户端**。与手机端仓库 `GYTV-Mobile` 完�
 
 > 直接点击下方链接即可下载安装包（进入 GitHub Release 后点击 Assets 里的 `.apk`）：
 >
-> ### 👉 [下载最新 TV 端 `gytv-tv-T2.2.0.apk`](https://github.com/1240882294/GYTV-TV/releases/download/T2.2.0/gytv-tv-T2.2.0.apk)
+> ### 👉 [下载最新 TV 端 `gytv-tv-T2.2.0.apk`（117,895 字节）](https://github.com/1240882294/GYTV-TV/releases/download/T2.2.0/gytv-tv-T2.2.0.apk)
 >
 > 全部版本列表：[Releases 页面](https://github.com/1240882294/GYTV-TV/releases)
 
@@ -32,7 +32,7 @@ GYTV 的 **Android TV 独立客户端**。与手机端仓库 `GYTV-Mobile` 完�
   - `PlayerActivity` 起播增加 12 秒 `prepareAsync` 超时（后续备用线路 7 秒），超时或 `MediaPlayer` 错误自动释放并切换下一条线路；新增 `loadGeneration` 代次防止切集后旧回调误触发；
   - 全部线路失败/超时后退出加载遮罩并展示错误 HUD「所有线路不可用 · 按确认键重试」（`dispatchKeyEvent` 在子控件消费前拦截确认键/空格），按确认键重新加载当前剧集线路；菜单键换源、返回键重选剧集；加载/缓冲/错误提示文案一致化。探测超时但成功起播的线路不再显示「不可用」误导文案。
 - **设置弹窗自绘可聚焦列表**：`AlertDialog.setView(ScrollView)` 替代系统 `setMessage + setItems`，7 个可聚焦行（切换缓冲模式 / 设置海报缓存上限 / 清理海报缓存 / 切换账号 / 重新登录 / 账号管理（本机账号）/ 检查更新 / 退出登录）在遥控器与小屏上完整可见、可选中（修复「检查更新」被挤出屏幕/无法选中）。
-- 版本号升至 `T2.2.0`（`versionCode 8`，tag `T2.2.0`，安装包 `gytv-tv-T2.2.0.apk`，minSdk 14 / targetSdk 35 不变）。仅 TV 端升级。
+- 版本号升至 `T2.2.0`（`versionCode 8`，tag `T2.2.0`，安装包 `gytv-tv-T2.2.0.apk` 117,895 字节 / SHA256 `0ce497827c90affc6e1e17b49de3f745ff6af29476ef2e9dd045be119876961f`，minSdk 14 / targetSdk 35 不变）。仅 TV 端升级。
 - **OTA 排查说明（未改服务端/未改手机端）**：GitHub `GYTV-TV` 的 `T2.1.0` Release（tag `T2.1.0`、资产 `gytv-tv-T2.1.0.apk`）非草稿非预发布，服务端 OTA 路由与 `semver`/`pickLatestRelease` 代码均正确；但排查时 `https://tv.jypp.top:6433/api/ota/check?platform=tv&current=T2.0.0` 被前置 Lucky 反代直接返回 `403 Forbidden`（未到达 Next.js `/api/ota/*`），TV 端自动检查 `checkUpdate(false)` 出错时静默不弹窗，因此表现为「远程更新未上线」。需要在服务器 / Lucky 侧放行 `/api/ota/*` 并确认线上镜像为 v2.3.4。
 
 ## 版本 T2.1.0（Web 风格播放页 + 遥控器控制 + 本机账号管理 + 全局动效）
