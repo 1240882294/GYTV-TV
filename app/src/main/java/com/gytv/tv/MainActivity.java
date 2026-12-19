@@ -34,7 +34,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * GYTV Android TV 客户端 T2.1.x
+ * GYTV Android TV 客户端 T2.3.x
  *  - 首页布局与手机端对齐：顶栏（应用名 + 搜索/刷新/设置/账号），下方一行功能按键
  *    「最近播放 / 热门电影 / 热门剧集 / 热门综艺 / 今日新番」，海报以 4 列 × 2 行网格展示（每页 8 张）
  *  - 登录页固定服务器 https://tv.jypp.top:6433，仅需输入用户名和密码
@@ -659,7 +659,6 @@ public class MainActivity extends Activity {
     private void showSettingsDialog() {
         final String bufferLabel = AppSettings.bufferModeLabel(AppSettings.bufferMode(this));
         String details = "版本：" + ServerClient.versionName(this)
-                + "\n服务器：" + client.getBaseUrl()
                 + "\n账号：" + (client.getSavedUsername().length() > 0 ? client.getSavedUsername() : "未登录")
                 + "\n海报缓存：" + cacheSummary()
                 + "\n缓冲模式：" + bufferLabel;
