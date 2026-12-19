@@ -410,7 +410,7 @@ public class MainActivity extends Activity {
 
     private void showSettingsDialog() {
         final String bufferLabel = AppSettings.bufferModeLabel(AppSettings.bufferMode(this));
-        String details = "版本：v" + ServerClient.versionName(this)
+        String details = "版本：" + ServerClient.versionName(this)
                 + "\n服务器：" + client.getBaseUrl()
                 + "\n账号：" + (client.getSavedUsername().length() > 0 ? client.getSavedUsername() : "未登录")
                 + "\n海报缓存：" + cacheSummary()
@@ -790,7 +790,7 @@ public class MainActivity extends Activity {
                         } else if (interactive) {
                             Toast.makeText(MainActivity.this,
                                     latestVersion.length() == 0 ? "服务器上还没有 TV 端安装包"
-                                            : "当前已是最新版本 v" + latestVersion,
+                                            : "当前已是最新版本 " + latestVersion,
                                     Toast.LENGTH_LONG).show();
                         }
                     }

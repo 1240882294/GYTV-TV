@@ -3,7 +3,7 @@ name: Build & Release GYTV-TV
 on:
   push:
     branches: [main]
-    tags: ['v*']
+    tags: ['T*']
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -45,13 +45,38 @@ jobs:
         with:
           gradle-version: '8.9'
 
+      - name: Decode fixed release keystore
+        env:
+          SIGNING_KEYSTORE_BASE64: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$SIGNING_KEYSTORE_BASE64" ]; then
+            echo "::warning::未配置 SIGNING_KEYSTORE_BASE64，本次构建回退调试签名（仅用于非发布验证）"
+            exit 0
+          fi
+          mkdir -p "$RUNNER_TEMP/signing"
+          printf '%s' "$SIGNING_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/signing/gytv-tv-release.p12"
+          echo "GYTV_KEYSTORE_FILE=$RUNNER_TEMP/signing/gytv-tv-release.p12" >> "$GITHUB_ENV"
+
       - name: Assemble release APK
+        env:
+          GYTV_KEYSTORE_PASSWORD: ${{ secrets.SIGNING_KEYSTORE_PASSWORD }}
+          GYTV_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
+          GYTV_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
         run: gradle :app:assembleRelease --no-daemon --stacktrace
+
+      - name: Verify release signature
+        run: |
+          APK=app/build/outputs/apk/release/app-release.apk
+          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -n 1)"
+          "$APKSIGNER" verify --verbose --print-certs "$APK" | tee apk-signature.txt
+          if [[ "$GITHUB_REF" == refs/tags/T* ]]; then
+            grep -q "CN=GYTV TV" apk-signature.txt || { echo "::error::发布包未使用 TV 端固定发布签名"; exit 1; }
+          fi
 
       - name: Prepare release asset
         id: asset
         run: |
-          VERSION="${GITHUB_REF_NAME#v}"
+          VERSION="${GITHUB_REF_NAME}"
           echo "apk=gytv-tv-${VERSION}.apk" >> "$GITHUB_OUTPUT"
           cp app/build/outputs/apk/release/app-release.apk "gytv-tv-${VERSION}.apk"
 
@@ -61,8 +86,14 @@ jobs:
           name: gytv-tv-apk
           path: app/build/outputs/apk/release/app-release.apk
 
+      - name: Upload signature report
+        uses: actions/upload-artifact@v4
+        with:
+          name: gytv-tv-signature
+          path: apk-signature.txt
+
       - name: Publish GitHub Release
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: startsWith(github.ref, 'refs/tags/T')
         uses: softprops/action-gh-release@v2
         with:
           name: GYTV TV ${{ github.ref_name }}

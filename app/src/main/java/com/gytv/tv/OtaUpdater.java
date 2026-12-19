@@ -118,8 +118,8 @@ final class OtaUpdater {
 
     static void showUpdateDialog(final Activity activity, final ServerClient client, final UpdateInfo info) {
         StringBuilder msg = new StringBuilder();
-        msg.append("当前版本：v").append(ServerClient.versionName(activity)).append("\n");
-        msg.append("最新版本：v").append(info.version).append("\n");
+        msg.append("当前版本：").append(ServerClient.versionName(activity)).append("\n");
+        msg.append("最新版本：").append(info.version).append("\n");
         if (info.assetSize > 0) {
             msg.append("安装包大小：").append(formatSize(info.assetSize)).append("\n");
         }
@@ -131,7 +131,7 @@ final class OtaUpdater {
             msg.append("\n").append(notes);
         }
         new AlertDialog.Builder(activity)
-                .setTitle("发现新版本 v" + info.version)
+                .setTitle("发现新版本 " + info.version)
                 .setMessage(msg.toString())
                 .setPositiveButton("立即更新", new DialogInterface.OnClickListener() {
                     @Override
@@ -157,7 +157,7 @@ final class OtaUpdater {
             return;
         }
         final ProgressDialog dialog = new ProgressDialog(activity);
-        dialog.setTitle("正在下载 v" + info.version);
+        dialog.setTitle("正在下载 " + info.version);
         dialog.setMessage("通过本机服务器拉取安装包…");
         dialog.setProgressStyle(ProgressDialog.STYLE_HORIZONTAL);
         dialog.setMax(100);

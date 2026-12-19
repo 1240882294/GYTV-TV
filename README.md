@@ -1,8 +1,17 @@
 # GYTV-TV
 
-GYTV 的 **Android TV 独立客户端**。与手机端仓库 `GYTV-Mobile` 完全隔离：独立仓库、独立版本线、独立包名（`com.gytv.tv`）、零共享代码、零共享依赖。
+GYTV 的 **Android TV 独立客户端**。与手机端仓库 `GYTV-Mobile` 完全隔离：独立仓库、独立版本线、独立包名（`com.gytv.tv`）、独立签名密钥、零共享代码、零共享依赖。
 
-## 版本 v1.3.0（本轮新增 / UI 优化）
+> **命名规范（防远端推送 / 安装包混淆）**：TV 端应用名 `GYTV-T`，版本号、tag、安装包一律以 **T** 开头（如 `T1.3.1`、tag `T1.3.1`、`gytv-tv-T1.3.1.apk`）；手机端一律以 **V** 开头（如 `V1.3.2`、`gytv-mobile-V1.3.2.apk`）。服务端 OTA 解析兼容 `T`/`V` 前缀。
+
+## 版本 T1.3.1（TV 端命名规范 + 固定发布签名）
+
+- **版本号 / 应用名以 T 开头**：`versionName` 由 `1.3.0` 调整为 `T1.3.1`（`versionCode 5`，tag `T1.3.1`），应用名改为 `GYTV-T`，安装包命名为 `gytv-tv-T1.3.1.apk`；版本提示文案去掉额外的 `v` 前缀，直接显示 `T1.3.1`。
+- **固定发布签名（解决 OTA「签名不一致」）**：新增 TV 端专用发布密钥（`CN=GYTV TV`，RSA 2048，有效期 30 年），密钥库存放在本仓库 Actions Secrets（`SIGNING_KEYSTORE_BASE64` / `SIGNING_KEYSTORE_PASSWORD` / `SIGNING_KEY_ALIAS` / `SIGNING_KEY_PASSWORD`），与手机端密钥完全独立。`app/build.gradle` 使用条件式 `signingConfigs.release`（v1 + v2），工作流构建前解码密钥、构建后 `apksigner` 校验证书，tag 发布包若非 `CN=GYTV TV` 直接失败。
+- **一次性处理**：已安装旧版（v1.3.0 及更早，旧调试签名）无法直接覆盖为固定签名包，需**卸载旧版后安装 T1.3.1**；此后 TV 端 OTA 更新共享同一签名，不再出现签名不一致。
+- 仅 TV 端升级为 T1.3.1；手机端独立版本线由 `GYTV-Mobile` 仓库单独维护（当前 `V1.3.2`），两端互不联动。
+
+## 版本 v1.3.0（新增 / UI 优化）
 
 - **首页精简**：主界面移除版本号、检查更新按钮、服务器账号、海报缓存信息以及底部「云端观看记录」小字；顶栏仅保留 搜索 / 刷新 / 设置 / 用户，底部不再显示调试性状态文字（加载失败改用 Toast 提示）。
 - **设置集中展示**：右上角「设置」弹窗顶部集中展示 版本号 / 服务器地址 / 当前账号 / 海报缓存占用与上限 / 当前缓冲模式，下方功能项：切换缓冲模式、设置海报缓存上限、清理海报缓存、切换账号 / 重新登录、检查更新。
@@ -26,7 +35,7 @@ GYTV 的 **Android TV 独立客户端**。与手机端仓库 `GYTV-Mobile` 完�
 
 ## 版本 v1.1.0（第 1 版功能）
 
-- **远程更新（OTA，必须）**：启动自动 + 手动检查 `/api/ota/check?platform=tv`，通过本机服务器 `/api/ota/download` 下载 `gytv-tv-<version>.apk`，校验大小后调起系统安装器（Android 7+ 通过内置 `ApkProvider` 授权 content:// URI，Android 8+ 引导开启未知来源安装权限）。以后版本推送全部走服务器 OTA。
+- **远程更新（OTA，必须）**：启动自动 + 手动检查 `/api/ota/check?platform=tv`，通过本机服务器 `/api/ota/download` 下载 `gytv-tv-T<version>.apk`，校验大小后调起系统安装器（Android 7+ 通过内置 `ApkProvider` 授权 content:// URI，Android 8+ 引导开启未知来源安装权限）。以后版本推送全部走服务器 OTA。
 - **云端最近观看起步**：登录后读取 `/api/playrecords`，按保存时间倒序展示；点击即可从云端记录的播放源、集数、进度续播。
 - **原生择优线路**：整合 `/api/detail` + `/api/search`（`adfilter=server` 去广告代理）+ 并发 `/api/playback/probe`，按服务端同款规则（证据等级 > 启动耗时 > 速率 > 延迟）选最佳线路起播；播放页可随时「换源」，展示各线路画质/速度/首片耗时。
 - **原生搜索与详情**：聚合搜索全部片源（服务端相关性排序），详情页选择剧集起播。
@@ -47,27 +56,31 @@ GYTV 的 **Android TV 独立客户端**。与手机端仓库 `GYTV-Mobile` 完�
 
 | 位置 | 当前值 |
 | --- | --- |
-| `app/build.gradle` → `versionName` | `1.3.0` |
-| `app/build.gradle` → `versionCode` | `4` |
-| Git tag | `v1.3.0` |
+| 应用名 | `GYTV-T` |
+| `app/build.gradle` → `versionName` | `T1.3.1` |
+| `app/build.gradle` → `versionCode` | `5` |
+| Git tag | `T1.3.1` |
+| 安装包命名 | `gytv-tv-T1.3.1.apk` |
+| 发布签名证书 | `CN=GYTV TV`（SHA-256 `79:6B:5E:22:D3:DE:05:D3:7C:A5:CB:CA:24:F4:D0:C3:FD:D1:BE:57:2B:2A:CD:77:3A:FF:8A:F3:57:D0:1F:4C`） |
 
-手机端在 `GYTV-Mobile` 仓库独立维护自己的 `versionName` / `versionCode` / tag，两端互不约束。
+手机端在 `GYTV-Mobile` 仓库独立维护自己的应用名（`GYTV-V`）/ `versionName`（`V` 开头）/ `versionCode` / tag / 签名密钥，两端互不约束、互不混用版本号。
 
 ## 云端构建环境
 
 `.github/workflows/build.yml` 在 GitHub Actions 的 Ubuntu runner 上自动准备：JDK 17 + Android SDK（platform 35 / build-tools 35.0.0）+ Gradle 8.9，产出 `app-release.apk`：
 
 - push 到 `main` / `pull_request`：仅构建并上传 artifact
-- push tag `v*`（例如 `v1.3.0`）：构建后自动创建 GitHub Release，并上传资产 `gytv-tv-<version>.apk`
+- push tag `T*`（例如 `T1.3.1`）：构建后自动创建 GitHub Release，并上传资产 `gytv-tv-T<version>.apk`
+- 发布签名：工作流从 Secrets 解码 TV 端固定发布密钥库后签名，并校验发布包证书为 `CN=GYTV TV`；未配置密钥的临时构建会回退调试签名（不会用于 tag 发布）
 
-发布步骤：修改 `app/build.gradle` 的 `versionName`/`versionCode` → 提交 → `git tag v1.3.0 && git push origin v1.3.0`。
+发布步骤：修改 `app/build.gradle` 的 `versionName`/`versionCode` → 提交 → `git tag T1.3.1 && git push origin T1.3.1`（TV 端版本号只由 TV 端自己递增）。
 
 ## 与服务端对接
 
 - 服务端仓库：`1240882294/GYTV`（API 参考见 `docs/API.md`，OTA 见 `docs/OTA.md`，播放链路见 `docs/PLAYBACK.md`）
 - 登录：`POST /api/login`（`{username,password}`），保存 `Set-Cookie: auth=...`，后续请求带 `Cookie: auth=<value>`
 - 搜索/详情追加 `adfilter=server` 强制走服务端去广告代理
-- 版本检查只认 `platform=tv`；TV 端安装包只发布在本仓库 Release 中，资产名 `gytv-tv-<version>.apk`
+- 版本检查只认 `platform=tv`；TV 端安装包只发布在本仓库 Release 中，资产名 `gytv-tv-T<version>.apk`
 
 ## 本地构建
 
