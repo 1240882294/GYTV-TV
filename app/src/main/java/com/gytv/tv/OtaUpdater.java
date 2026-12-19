@@ -55,38 +55,46 @@ final class OtaUpdater {
                         throw new IllegalStateException(extractMessage(j, "检查更新失败"));
                     }
                     final String latest = j.isNull("latestVersion") ? "" : j.optString("latestVersion", "");
+                    // 平台硬隔离：TV 端只接受 T 开头的版本号，其他前缀（V 手机端 / 历史 v）一律拒绝
+                    if (latest.length() > 0 && !latest.startsWith("T")) {
+                        throw new IllegalStateException("平台校验失败：服务端返回的版本 " + latest + " 不是 TV 端版本（须以 T 开头），已拒绝更新");
+                    }
                     UpdateInfo info = null;
                     JSONObject release = j.optJSONObject("release");
                     if (j.optBoolean("updateAvailable", false) && release != null) {
+                        String tag = release.optString("tag", "");
+                        String version = release.optString("version", latest);
+                        if (!tag.startsWith("T") || !version.startsWith("T")) {
+                            throw new IllegalStateException("平台校验失败：发布版本 " + tag + " 不是 TV 端版本（须以 T 开头），已拒绝更新");
+                        }
                         JSONArray assets = release.optJSONArray("assets");
                         JSONObject chosen = null;
+                        // 只接受与 tag 精确对应的 gytv-tv-<T版本>.apk，不再回退到第一个资产，杜绝错装手机端包
+                        String expectedAsset = "gytv-tv-" + tag + ".apk";
                         if (assets != null) {
                             for (int i = 0; i < assets.length(); i++) {
                                 JSONObject a = assets.optJSONObject(i);
                                 if (a == null) {
                                     continue;
                                 }
-                                String name = a.optString("name", "");
-                                if (chosen == null) {
-                                    chosen = a;
-                                }
-                                if (name.startsWith("gytv-tv-") && name.endsWith(".apk")) {
+                                if (expectedAsset.equals(a.optString("name", ""))) {
                                     chosen = a;
                                     break;
                                 }
                             }
                         }
-                        if (chosen != null) {
-                            info = new UpdateInfo();
-                            info.version = release.optString("version", latest);
-                            info.tag = release.optString("tag", "");
-                            info.notes = release.optString("notes", "");
-                            info.assetName = chosen.optString("name", "");
-                            info.downloadPath = chosen.optString("downloadPath", "");
-                            info.assetSize = chosen.optLong("size", 0L);
-                            if (info.downloadPath.length() == 0) {
-                                info.downloadPath = chosen.optString("downloadUrl", "");
-                            }
+                        if (chosen == null) {
+                            throw new IllegalStateException("平台校验失败：版本 " + tag + " 缺少 TV 端安装包（应为 " + expectedAsset + "），已拒绝更新");
+                        }
+                        info = new UpdateInfo();
+                        info.version = version;
+                        info.tag = tag;
+                        info.notes = release.optString("notes", "");
+                        info.assetName = chosen.optString("name", "");
+                        info.downloadPath = chosen.optString("downloadPath", "");
+                        info.assetSize = chosen.optLong("size", 0L);
+                        if (info.downloadPath.length() == 0) {
+                            info.downloadPath = chosen.optString("downloadUrl", "");
                         }
                     }
                     final UpdateInfo finalInfo = info;
@@ -237,7 +245,30 @@ final class OtaUpdater {
         }).start();
     }
 
+    /**
+     * 安装前二次校验：APK 包名必须为 com.gytv.tv 且 versionName 以 T 开头，
+     * 防止服务端/缓存异常时把手机端或旧调试包交给系统安装器。
+     */
+    private static boolean isTvApk(Activity activity, File apk) {
+        try {
+            android.content.pm.PackageInfo info = activity.getPackageManager()
+                    .getPackageArchiveInfo(apk.getAbsolutePath(), 0);
+            if (info == null || !"com.gytv.tv".equals(info.packageName)) {
+                return false;
+            }
+            return info.versionName != null && info.versionName.startsWith("T");
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
     static void installApk(Activity activity, File apk) {
+        if (!isTvApk(activity, apk)) {
+            //noinspection ResultOfMethodCallIgnored
+            apk.delete();
+            Toast.makeText(activity, "安装包校验失败：不是 TV 端（GYTV-T）安装包，已删除", Toast.LENGTH_LONG).show();
+            return;
+        }
         if (Build.VERSION.SDK_INT >= 26 && !activity.getPackageManager().canRequestPackageInstalls()) {
             pendingApk = apk;
             Toast.makeText(activity, "请允许 GYTV 安装未知应用，返回后自动继续安装", Toast.LENGTH_LONG).show();
