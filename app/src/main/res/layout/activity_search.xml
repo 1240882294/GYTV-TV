@@ -1,94 +1,169 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/root_search"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#05070A"
-    android:orientation="vertical"
-    android:paddingLeft="56dp"
-    android:paddingTop="24dp"
-    android:paddingRight="56dp"
-    android:paddingBottom="16dp">
+    android:background="#05070A">
 
     <LinearLayout
+        android:id="@+id/search_content"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:gravity="center_vertical"
-        android:orientation="horizontal">
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:paddingLeft="56dp"
+        android:paddingTop="24dp"
+        android:paddingRight="56dp"
+        android:paddingBottom="16dp">
 
-        <EditText
-            android:id="@+id/et_query"
-            android:layout_width="0dp"
+        <LinearLayout
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <EditText
+                android:id="@+id/et_query"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:background="@drawable/input_bg"
+                android:hint="@string/hint_search"
+                android:inputType="text"
+                android:padding="12dp"
+                android:singleLine="true"
+                android:textColor="#FFFFFF"
+                android:textColorHint="#6B7280"
+                android:textSize="20sp" />
+
+            <Button
+                android:id="@+id/btn_do_search"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginLeft="12dp"
+                android:background="@drawable/btn_primary_bg"
+                android:paddingLeft="20dp"
+                android:paddingRight="20dp"
+                android:text="@string/action_search"
+                android:textColor="#FFFFFF" />
+
+            <Button
+                android:id="@+id/btn_back"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginLeft="10dp"
+                android:background="@drawable/btn_ghost_bg"
+                android:paddingLeft="18dp"
+                android:paddingRight="18dp"
+                android:text="@string/action_back"
+                android:textColor="#FFFFFF" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/tv_status"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:textColor="#B0B8C8"
+            android:textSize="16sp" />
+
+        <TextView
+            android:id="@+id/tv_suggest_title"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="@string/title_search_suggestions"
+            android:textColor="#60A5FA"
+            android:textSize="15sp"
+            android:visibility="gone" />
+
+        <ListView
+            android:id="@+id/lv_suggestions"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_marginTop="4dp"
             android:layout_weight="1"
-            android:background="@drawable/input_bg"
-            android:hint="@string/hint_search"
-            android:inputType="text"
-            android:padding="12dp"
-            android:singleLine="true"
-            android:textColor="#FFFFFF"
-            android:textColorHint="#6B7280"
-            android:textSize="20sp" />
+            android:divider="#1F2937"
+            android:dividerHeight="1dp"
+            android:listSelector="#1D4ED8"
+            android:visibility="gone" />
 
-        <Button
-            android:id="@+id/btn_do_search"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginLeft="12dp"
-            android:background="@drawable/btn_primary_bg"
-            android:paddingLeft="20dp"
-            android:paddingRight="20dp"
-            android:text="@string/action_search"
-            android:textColor="#FFFFFF" />
-
-        <Button
-            android:id="@+id/btn_back"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginLeft="10dp"
-            android:background="@drawable/btn_ghost_bg"
-            android:paddingLeft="18dp"
-            android:paddingRight="18dp"
-            android:text="@string/action_back"
-            android:textColor="#FFFFFF" />
+        <ListView
+            android:id="@+id/lv_results"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_marginTop="8dp"
+            android:layout_weight="1"
+            android:divider="#1F2937"
+            android:dividerHeight="1dp"
+            android:listSelector="#1D4ED8" />
     </LinearLayout>
 
-    <TextView
-        android:id="@+id/tv_status"
+    <!-- 微信扫码投屏输入二维码：点击搜索框后在软键盘上方弹出 -->
+    <FrameLayout
+        android:id="@+id/qr_overlay"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="10dp"
-        android:textColor="#B0B8C8"
-        android:textSize="16sp" />
+        android:layout_height="match_parent"
+        android:visibility="gone">
 
-    <TextView
-        android:id="@+id/tv_suggest_title"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:text="@string/title_search_suggestions"
-        android:textColor="#60A5FA"
-        android:textSize="15sp"
-        android:visibility="gone" />
+        <LinearLayout
+            android:id="@+id/qr_card"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="top|center_horizontal"
+            android:layout_marginTop="80dp"
+            android:background="@drawable/qr_card_bg"
+            android:clickable="true"
+            android:focusable="false"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:padding="14dp">
 
-    <ListView
-        android:id="@+id/lv_suggestions"
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_marginTop="4dp"
-        android:layout_weight="1"
-        android:divider="#1F2937"
-        android:dividerHeight="1dp"
-        android:listSelector="#1D4ED8"
-        android:visibility="gone" />
+            <com.gytv.tv.QrCodeView
+                android:id="@+id/qr_view"
+                android:layout_width="132dp"
+                android:layout_height="132dp" />
 
-    <ListView
-        android:id="@+id/lv_results"
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_marginTop="8dp"
-        android:layout_weight="1"
-        android:divider="#1F2937"
-        android:dividerHeight="1dp"
-        android:listSelector="#1D4ED8" />
-</LinearLayout>
+            <LinearLayout
+                android:layout_width="248dp"
+                android:layout_height="wrap_content"
+                android:layout_marginLeft="14dp"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="微信扫码 · 手机输入片名"
+                    android:textColor="#FFFFFF"
+                    android:textSize="18sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:lineSpacingExtra="2dp"
+                    android:text="用微信扫码，在手机上输入片名\n发送后电视立即开始搜索"
+                    android:textColor="#94A3B8"
+                    android:textSize="13sp" />
+
+                <TextView
+                    android:id="@+id/tv_qr_url"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:ellipsize="end"
+                    android:singleLine="true"
+                    android:textColor="#38BDF8"
+                    android:textSize="12sp" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:text="按返回键关闭"
+                    android:textColor="#64748B"
+                    android:textSize="11sp" />
+            </LinearLayout>
+        </LinearLayout>
+    </FrameLayout>
+</FrameLayout>

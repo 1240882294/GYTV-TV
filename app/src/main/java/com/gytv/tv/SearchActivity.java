@@ -72,6 +72,13 @@ public class SearchActivity extends Activity {
     private boolean showingSuggestions = false;
     private boolean selectingSuggestion = false;
 
+    // 微信扫码投屏输入（点击搜索框后在软键盘上方弹出二维码，手机扫码输入文字投送到电视）
+    private View qrOverlay;
+    private QrCodeView qrView;
+    private TextView tvQrUrl;
+    private boolean qrShown = false;
+    private RemoteInputServer remoteInput;
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -80,6 +87,30 @@ public class SearchActivity extends Activity {
         TvAnim.fadeIn(findViewById(R.id.root_search), 0L, 240L);
 
         etQuery = (EditText) findViewById(R.id.et_query);
+        qrOverlay = findViewById(R.id.qr_overlay);
+        qrView = (QrCodeView) findViewById(R.id.qr_view);
+        tvQrUrl = (TextView) findViewById(R.id.tv_qr_url);
+        View qrCard = findViewById(R.id.qr_card);
+        if (qrCard != null) {
+            qrCard.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    hideQrPanel();
+                }
+            });
+        }
+        remoteInput = new RemoteInputServer(this, new RemoteInputServer.Listener() {
+            @Override
+            public void onText(final String text) {
+                runOnUiThread(new Runnable() {
+                    @Override
+                    public void run() {
+                        applyRemoteText(text);
+                    }
+                });
+            }
+        });
+        remoteInput.start();
         tvStatus = (TextView) findViewById(R.id.tv_status);
         tvSuggestTitle = (TextView) findViewById(R.id.tv_suggest_title);
         lvResults = (ListView) findViewById(R.id.lv_results);
@@ -173,12 +204,76 @@ public class SearchActivity extends Activity {
                 scheduleSuggestions(q);
             }
         });
+        etQuery.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                showQrPanel();
+            }
+        });
         etQuery.requestFocus();
         showHistory();
     }
 
+    // ==================== 微信扫码投屏输入 ====================
+
+    /** 点击搜索框：在软键盘上方弹出一枚二维码，手机微信扫码后可远程输入片名。 */
+    private void showQrPanel() {
+        if (qrOverlay == null || qrView == null || remoteInput == null) {
+            return;
+        }
+        if (!remoteInput.isRunning() && !remoteInput.start()) {
+            Toast.makeText(this, "远程输入服务启动失败，请检查网络后重试", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        String url = remoteInput.buildUrl();
+        if (url.length() == 0) {
+            Toast.makeText(this, "未检测到局域网地址，请先连接网络", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        qrView.setContent(url);
+        if (tvQrUrl != null) {
+            tvQrUrl.setText(url);
+        }
+        qrShown = true;
+        qrOverlay.setVisibility(View.VISIBLE);
+        qrOverlay.setAlpha(0f);
+        qrOverlay.animate().setListener(null).alpha(1f).setDuration(160).start();
+    }
+
+    private void hideQrPanel() {
+        if (!qrShown && (qrOverlay == null || qrOverlay.getVisibility() != View.VISIBLE)) {
+            return;
+        }
+        qrShown = false;
+        if (qrOverlay != null) {
+            qrOverlay.animate().setListener(null).cancel();
+            qrOverlay.setAlpha(1f);
+            qrOverlay.setVisibility(View.GONE);
+        }
+    }
+
+    /** 收到手机投送的文字：填入搜索框并立即聚合搜索。 */
+    private void applyRemoteText(String text) {
+        if (text == null || text.trim().length() == 0 || isFinishing()) {
+            return;
+        }
+        String q = text.trim();
+        hideQrPanel();
+        selectingSuggestion = true;
+        etQuery.setText(q);
+        etQuery.setSelection(etQuery.getText().length());
+        selectingSuggestion = false;
+        hideSuggestions();
+        Toast.makeText(this, "已接收手机输入：" + q, Toast.LENGTH_SHORT).show();
+        runSearch();
+    }
+
     @Override
     public void onBackPressed() {
+        if (qrShown) {
+            hideQrPanel();
+            return;
+        }
         if (showingSuggestions) {
             hideSuggestions();
             return;
@@ -314,6 +409,14 @@ public class SearchActivity extends Activity {
         saveHistory();
     }
 
+    @Override
+    protected void onDestroy() {
+        if (remoteInput != null) {
+            remoteInput.stop();
+        }
+        super.onDestroy();
+    }
+
     private void showHistory() {
         loadHistory();
         if (history.isEmpty()) {
@@ -332,6 +435,7 @@ public class SearchActivity extends Activity {
     }
 
     private void runSearch() {
+        hideQrPanel();
         hideSuggestions();
         final String q = etQuery.getText().toString().trim();
         if (q.length() == 0) {

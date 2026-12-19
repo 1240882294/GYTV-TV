@@ -4,14 +4,19 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.DialogInterface;
 import android.content.Intent;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.text.SpannableString;
+import android.text.Spanned;
+import android.text.style.ForegroundColorSpan;
 import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.FrameLayout;
 import android.widget.AdapterView;
 import android.widget.BaseAdapter;
 import android.widget.Button;
@@ -40,7 +45,7 @@ import java.util.List;
  */
 public class MainActivity extends Activity {
 
-    private static final int GRID_COLS = 4;
+    private static final int GRID_COLS = 6;
     private static final int GRID_ROWS = 2;
     private static final int GRID_PAGE_SIZE = GRID_COLS * GRID_ROWS;
 
@@ -72,6 +77,7 @@ public class MainActivity extends Activity {
 
     private static final class GridEntry {
         String title = "";
+        String rating = "";
         String meta = "";
         String poster = "";
         HistoryRecord record;
@@ -450,17 +456,9 @@ public class MainActivity extends Activity {
                     HomeFeed.Item item = list.get(i);
                     GridEntry entry = new GridEntry();
                     entry.title = item.title == null ? "" : item.title;
-                    StringBuilder meta = new StringBuilder();
-                    if (item.rate != null && item.rate.length() > 0) {
-                        meta.append("★ ").append(item.rate);
-                    }
-                    if (item.year != null && item.year.length() > 0) {
-                        if (meta.length() > 0) {
-                            meta.append(" · ");
-                        }
-                        meta.append(item.year);
-                    }
-                    entry.meta = meta.toString();
+                    // 海报风格对齐 Web/手机端：评分放海报左上角角标，标题居中放在海报下方，不再显示副信息行
+                    entry.rating = item.rate == null ? "" : item.rate.trim();
+                    entry.meta = "";
                     entry.poster = item.bestPoster();
                     entry.item = item;
                     gridItems.add(entry);
@@ -471,6 +469,12 @@ public class MainActivity extends Activity {
         }
         scaledCard = null;
         gridAdapter.notifyDataSetChanged();
+        gvContent.post(new Runnable() {
+            @Override
+            public void run() {
+                gridAdapter.notifyDataSetChanged();
+            }
+        });
     }
 
     private View scaledCard;
@@ -514,6 +518,28 @@ public class MainActivity extends Activity {
         }
     }
 
+    private int lastPosterHeight = 0;
+
+    /** 按 16:9 电视屏幕实际宽高计算海报高度：保持 3:4 竖版比例，并保证 2 行完整显示不裁切。 */
+    private int computePosterHeight() {
+        int gridW = gvContent != null ? gvContent.getWidth() : 0;
+        if (gridW <= 0) {
+            gridW = getResources().getDisplayMetrics().widthPixels - dp(92);
+        }
+        int gridH = gvContent != null ? gvContent.getHeight() : 0;
+        int spacing = dp(8);
+        int padding = dp(6);
+        int colW = (gridW - padding * 2 - spacing * (GRID_COLS - 1)) / GRID_COLS;
+        int h = colW * 4 / 3;
+        if (gridH > 0) {
+            int maxH = (gridH - padding * 2 - spacing * (GRID_ROWS - 1) - dp(27) * GRID_ROWS) / GRID_ROWS;
+            if (maxH > dp(60) && h > maxH) {
+                h = maxH;
+            }
+        }
+        return Math.max(dp(80), h);
+    }
+
     private class PosterGridAdapter extends BaseAdapter {
         @Override
         public int getCount() {
@@ -539,10 +565,41 @@ public class MainActivity extends Activity {
             final GridEntry entry = gridItems.get(position);
             TextView tvTitle = (TextView) card.findViewById(R.id.tv_poster_title);
             TextView tvMeta = (TextView) card.findViewById(R.id.tv_poster_meta);
+            TextView tvRating = (TextView) card.findViewById(R.id.tv_poster_rating);
+            View posterWrap = card.findViewById(R.id.poster_wrap);
             ImageView ivPoster = (ImageView) card.findViewById(R.id.iv_poster);
             tvTitle.setText(entry.title);
-            tvMeta.setText(entry.meta);
-            ImageLoader.load(MainActivity.this, client, entry.poster, ivPoster, dp(196), dp(128));
+            if (entry.meta != null && entry.meta.length() > 0) {
+                tvMeta.setText(entry.meta);
+                tvMeta.setVisibility(View.VISIBLE);
+            } else {
+                tvMeta.setVisibility(View.GONE);
+            }
+            if (entry.rating != null && entry.rating.length() > 0) {
+                SpannableString rating = new SpannableString("★ " + entry.rating);
+                rating.setSpan(new ForegroundColorSpan(0xFFFBBF24), 0, 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                tvRating.setText(rating);
+                tvRating.setVisibility(View.VISIBLE);
+            } else {
+                tvRating.setVisibility(View.GONE);
+            }
+            int gridW = gvContent.getWidth();
+            int spacing = dp(8);
+            int padding = dp(6);
+            int colW = gridW > 0 ? (gridW - padding * 2 - spacing * (GRID_COLS - 1)) / GRID_COLS : dp(138);
+            int posterH = computePosterHeight();
+            lastPosterHeight = posterH;
+            ViewGroup.LayoutParams wrapLp = posterWrap.getLayoutParams();
+            if (wrapLp != null && (wrapLp.height != posterH || wrapLp.width != ViewGroup.LayoutParams.MATCH_PARENT)) {
+                wrapLp.width = ViewGroup.LayoutParams.MATCH_PARENT;
+                wrapLp.height = posterH;
+                posterWrap.setLayoutParams(wrapLp);
+            }
+            if (Build.VERSION.SDK_INT >= 21) {
+                // 让海报图片与评分角标一起被裁成圆角（与 Web/手机端海报一致）
+                posterWrap.setClipToOutline(true);
+            }
+            ImageLoader.load(MainActivity.this, client, entry.poster, ivPoster, Math.max(1, colW), Math.max(1, posterH));
             return card;
         }
     }
@@ -610,8 +667,6 @@ public class MainActivity extends Activity {
                 "切换缓冲模式",
                 "设置海报缓存上限",
                 "清理海报缓存",
-                "切换账号 / 重新登录",
-                "账号管理（本机账号）",
                 "检查更新",
                 "退出登录"
         };
@@ -665,12 +720,8 @@ public class MainActivity extends Activity {
                     } else if (which == 2) {
                         confirmClearCache();
                     } else if (which == 3) {
-                        confirmSwitchAccount();
-                    } else if (which == 4) {
-                        showAccountsDialog();
-                    } else if (which == 5) {
                         checkUpdate(true);
-                    } else if (which == 6) {
+                    } else if (which == 4) {
                         confirmLogout();
                     }
                 }

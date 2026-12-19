@@ -5,9 +5,9 @@
     android:background="#0B1118"
     android:orientation="vertical"
     android:paddingLeft="40dp"
-    android:paddingTop="18dp"
+    android:paddingTop="10dp"
     android:paddingRight="40dp"
-    android:paddingBottom="10dp">
+    android:paddingBottom="6dp">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -31,7 +31,7 @@
         <Button
             android:id="@+id/btn_search"
             android:layout_width="wrap_content"
-            android:layout_height="42dp"
+            android:layout_height="40dp"
             android:background="@drawable/btn_ghost_bg"
             android:paddingLeft="16dp"
             android:paddingRight="16dp"
@@ -42,7 +42,7 @@
         <Button
             android:id="@+id/btn_refresh"
             android:layout_width="wrap_content"
-            android:layout_height="42dp"
+            android:layout_height="40dp"
             android:layout_marginLeft="10dp"
             android:background="@drawable/btn_ghost_bg"
             android:paddingLeft="16dp"
@@ -54,7 +54,7 @@
         <Button
             android:id="@+id/btn_settings"
             android:layout_width="wrap_content"
-            android:layout_height="42dp"
+            android:layout_height="40dp"
             android:layout_marginLeft="10dp"
             android:background="@drawable/btn_ghost_bg"
             android:paddingLeft="16dp"
@@ -66,7 +66,7 @@
         <Button
             android:id="@+id/btn_users"
             android:layout_width="wrap_content"
-            android:layout_height="42dp"
+            android:layout_height="40dp"
             android:layout_marginLeft="10dp"
             android:background="@drawable/btn_ghost_bg"
             android:paddingLeft="16dp"
@@ -170,7 +170,7 @@
         android:id="@+id/main_panel"
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_marginTop="8dp"
+        android:layout_marginTop="4dp"
         android:layout_weight="1"
         android:orientation="vertical"
         android:visibility="gone">
@@ -191,7 +191,7 @@
                 <Button
                     android:id="@+id/tab_records"
                     android:layout_width="wrap_content"
-                    android:layout_height="40dp"
+                    android:layout_height="36dp"
                     android:background="@drawable/tv_tab_selected_bg"
                     android:minWidth="0dp"
                     android:minHeight="0dp"
@@ -205,7 +205,7 @@
                 <Button
                     android:id="@+id/tab_movies"
                     android:layout_width="wrap_content"
-                    android:layout_height="40dp"
+                    android:layout_height="36dp"
                     android:layout_marginLeft="10dp"
                     android:background="@drawable/tv_tab_bg"
                     android:minWidth="0dp"
@@ -220,7 +220,7 @@
                 <Button
                     android:id="@+id/tab_tv"
                     android:layout_width="wrap_content"
-                    android:layout_height="40dp"
+                    android:layout_height="36dp"
                     android:layout_marginLeft="10dp"
                     android:background="@drawable/tv_tab_bg"
                     android:minWidth="0dp"
@@ -235,7 +235,7 @@
                 <Button
                     android:id="@+id/tab_variety"
                     android:layout_width="wrap_content"
-                    android:layout_height="40dp"
+                    android:layout_height="36dp"
                     android:layout_marginLeft="10dp"
                     android:background="@drawable/tv_tab_bg"
                     android:minWidth="0dp"
@@ -250,7 +250,7 @@
                 <Button
                     android:id="@+id/tab_bangumi"
                     android:layout_width="wrap_content"
-                    android:layout_height="40dp"
+                    android:layout_height="36dp"
                     android:layout_marginLeft="10dp"
                     android:background="@drawable/tv_tab_bg"
                     android:minWidth="0dp"
@@ -264,11 +264,11 @@
             </LinearLayout>
         </HorizontalScrollView>
 
-        <!-- 海报网格：1 行 4 列 × 2 行（共 8 张） -->
+        <!-- 海报网格：竖版海报 6 列 × 2 行（共 12 张），对齐 Web/手机端圆角海报 + 评分角标风格 -->
         <FrameLayout
             android:layout_width="match_parent"
             android:layout_height="0dp"
-            android:layout_marginTop="8dp"
+            android:layout_marginTop="4dp"
             android:layout_weight="1"
             android:clipChildren="false">
 
@@ -278,13 +278,13 @@
                 android:layout_height="match_parent"
                 android:clipChildren="false"
                 android:clipToPadding="false"
-                android:horizontalSpacing="10dp"
+                android:horizontalSpacing="8dp"
                 android:listSelector="@android:color/transparent"
-                android:numColumns="4"
-                android:padding="8dp"
+                android:numColumns="6"
+                android:padding="6dp"
                 android:scrollbars="none"
                 android:stretchMode="columnWidth"
-                android:verticalSpacing="10dp" />
+                android:verticalSpacing="8dp" />
 
             <TextView
                 android:id="@+id/tv_empty"

@@ -2,17 +2,40 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="@drawable/card_bg"
-    android:orientation="vertical"
-    android:padding="7dp">
+    android:orientation="vertical">
 
-    <ImageView
-        android:id="@+id/iv_poster"
+    <FrameLayout
+        android:id="@+id/poster_wrap"
         android:layout_width="match_parent"
-        android:layout_height="128dp"
-        android:background="#162030"
-        android:contentDescription="@string/app_name"
-        android:scaleType="centerCrop" />
+        android:layout_height="180dp"
+        android:background="@drawable/poster_round_bg">
+
+        <ImageView
+            android:id="@+id/iv_poster"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="#162030"
+            android:contentDescription="@string/app_name"
+            android:scaleType="centerCrop" />
+
+        <TextView
+            android:id="@+id/tv_poster_rating"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="top|left"
+            android:layout_marginLeft="8dp"
+            android:layout_marginTop="8dp"
+            android:background="@drawable/poster_rating_bg"
+            android:paddingLeft="7dp"
+            android:paddingTop="3dp"
+            android:paddingRight="7dp"
+            android:paddingBottom="3dp"
+            android:singleLine="true"
+            android:textColor="#FFFFFF"
+            android:textSize="12sp"
+            android:textStyle="bold"
+            android:visibility="gone" />
+    </FrameLayout>
 
     <TextView
         android:id="@+id/tv_poster_title"
@@ -20,17 +43,21 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="5dp"
         android:ellipsize="end"
+        android:gravity="center"
         android:singleLine="true"
         android:textColor="#FFFFFF"
-        android:textSize="14sp" />
+        android:textSize="13sp"
+        android:textStyle="bold" />
 
     <TextView
         android:id="@+id/tv_poster_meta"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="2dp"
+        android:layout_marginTop="1dp"
         android:ellipsize="end"
+        android:gravity="center"
         android:singleLine="true"
-        android:textColor="#8A94A6"
-        android:textSize="12sp" />
+        android:textColor="#94A3B8"
+        android:textSize="11sp"
+        android:visibility="gone" />
 </LinearLayout>

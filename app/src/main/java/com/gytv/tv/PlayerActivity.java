@@ -6,6 +6,7 @@ import android.app.Activity;
 import android.content.Context;
 import android.media.AudioManager;
 import android.media.MediaPlayer;
+import android.net.TrafficStats;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
@@ -29,7 +30,6 @@ import android.widget.FrameLayout;
 import android.widget.GridView;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
-import android.widget.ScrollView;
 import android.widget.TextView;
 
 import org.json.JSONObject;
@@ -41,7 +41,7 @@ import java.util.Locale;
 import java.util.Set;
 
 /**
- * TV 端 T2.1.0 播放页（Java + 系统 MediaPlayer，零第三方依赖，兼容 API 14）：
+ * TV 端播放页（T2.3.0 对齐手机端 V1.5.4，Java + 系统 MediaPlayer，零第三方依赖，兼容 API 14）：
  *  - UI 对齐 Web 端播放器：进入加载动画（Logo/圆环/进度条/「准备就绪，即将开始播放…」）、
  *    顶部标题 + 「播放中：线路」，底部玻璃拟态 dock（进度条 + 播放/暂停/上一集/下一集/音量/时间/倍速/选集/线路/设置），
  *    缓冲提示「视频加载中…」、底部上滑面板（选集按 50 集分组网格 / 换源 / 播放设置）。
@@ -113,9 +113,14 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback {
     private LinearLayout panelSettingsBox;
     private LinearLayout llEpisodeGroups;
     private LinearLayout llSpeeds;
-    private LinearLayout llRoutes;
-    private ScrollView panelRoutesBox;
+    private LinearLayout panelRoutesBox;
+    private GridView gvRoutes;
+    private TextView btnSearchAllRoutes;
+    private TextView tvRoutesHint;
+    private RouteBubbleAdapter routeAdapter;
+    private View routeFocusedCard;
     private GridView gvEpisodes;
+    private TextView tvNetSpeed;
 
     // 播放参数
     private String source = "";
@@ -154,6 +159,22 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback {
     private int lastPosSec = 0;
     private int lastDurSec = 0;
     private long seekGraceUntil = 0L;
+    // V1.5.4 防呆：只有拿到首帧（或播放位置连续前进满 1 秒）才开始累计观看时长；
+    // 续播基准位置在首帧前不被 0 位置回写，重试/切备用源时从续播位置继续。
+    private int resumeBasePosSec = 0;
+    private boolean userSeeked = false;
+    private int lastTickPosMs = -1;
+    private int advancedMs = 0;
+
+    // 线路面板：手动全源测速状态
+    private boolean routesSearching = false;
+    private boolean routesMeasured = false;
+    private String routeSearchMessage = "";
+    private int routeSearchSeq = 0;
+
+    // 右上角实时网速
+    private long lastRxBytes = -1L;
+    private long lastSpeedElapsed = 0L;
 
     // UI 状态
     private boolean controlsVisible = false;
@@ -268,6 +289,7 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback {
         public void run() {
             handler.postDelayed(this, 500L);
             try {
+                updateNetSpeed();
                 if (player == null || !prepared) {
                     return;
                 }
@@ -277,19 +299,44 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback {
                 } catch (Exception ignored) {
                 }
                 long now = SystemClock.elapsedRealtime();
+                int posMs = -1;
+                try {
+                    posMs = player.getCurrentPosition();
+                } catch (Exception ignored) {
+                }
+                // V1.5.4：用「播放位置是否连续前进」判断真实播放，替代墙钟 1.5s 伪渲染判断
+                int deltaMs = 0;
+                if (posMs >= 0 && lastTickPosMs >= 0 && posMs > lastTickPosMs) {
+                    deltaMs = posMs - lastTickPosMs;
+                    if (deltaMs > 4000) {
+                        // 一次性跳变（如续播 seek 完成）不算连续播放
+                        deltaMs = 0;
+                    }
+                }
+                lastTickPosMs = posMs;
                 if (playing) {
-                    if (!renderingStarted && playStartedElapsed > 0 && now - playStartedElapsed >= 1500L) {
-                        markRenderingStarted();
+                    // 防呆（V1.5.4）：只有拿到首帧（MEDIA_INFO_VIDEO_RENDERING_START）才开始累计观看时长；
+                    // 个别设备不回调首帧时，以「播放位置连续前进满 1 秒」作为兜底，绝不在未出画面时计时。
+                    if (!renderingStarted && deltaMs > 0) {
+                        advancedMs += deltaMs;
+                        if (advancedMs >= 1000) {
+                            markRenderingStarted();
+                        }
                     }
                     if (renderingStarted) {
-                        if (lastTickElapsed > 0) {
-                            watchedMs += Math.min(now - lastTickElapsed, 2500L);
-                        }
-                        lastTickElapsed = now;
-                        if (watchedMs >= MIN_WATCH_MS
-                                && (lastCommitElapsed == 0 || now - lastCommitElapsed >= COMMIT_INTERVAL_MS)) {
-                            lastCommitElapsed = now;
-                            saveProgress(false);
+                        if (deltaMs > 0) {
+                            if (lastTickElapsed > 0) {
+                                watchedMs += Math.min(now - lastTickElapsed, 2500L);
+                            }
+                            lastTickElapsed = now;
+                            if (watchedMs >= MIN_WATCH_MS
+                                    && (lastCommitElapsed == 0 || now - lastCommitElapsed >= COMMIT_INTERVAL_MS)) {
+                                lastCommitElapsed = now;
+                                saveProgress(false);
+                            }
+                        } else {
+                            // 卡顿/缓冲中播放位置没有前进，不累计观看时长
+                            lastTickElapsed = 0;
                         }
                     }
                 } else {
@@ -373,11 +420,14 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback {
         tvPanelTitle = (TextView) findViewById(R.id.tv_panel_title);
         btnPanelClose = (TvGlyphView) findViewById(R.id.btn_panel_close);
         panelEpisodesBox = (LinearLayout) findViewById(R.id.panel_episodes_box);
-        panelRoutesBox = (ScrollView) findViewById(R.id.panel_routes_box);
+        panelRoutesBox = (LinearLayout) findViewById(R.id.panel_routes_box);
         panelSettingsBox = (LinearLayout) findViewById(R.id.panel_settings_box);
         llEpisodeGroups = (LinearLayout) findViewById(R.id.ll_episode_groups);
         gvEpisodes = (GridView) findViewById(R.id.gv_episodes);
-        llRoutes = (LinearLayout) findViewById(R.id.ll_routes);
+        gvRoutes = (GridView) findViewById(R.id.gv_routes);
+        btnSearchAllRoutes = (TextView) findViewById(R.id.btn_search_all_routes);
+        tvRoutesHint = (TextView) findViewById(R.id.tv_routes_hint);
+        tvNetSpeed = (TextView) findViewById(R.id.tv_net_speed);
         llSpeeds = (LinearLayout) findViewById(R.id.ll_speeds);
         btnPanelEpisodes = (TextView) findViewById(R.id.btn_panel_episodes);
         btnPanelSource = (TextView) findViewById(R.id.btn_panel_source);
@@ -481,6 +531,44 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback {
                 selectEpisode(position + 1);
             }
         });
+        // 线路气泡网格：触屏点击切换；遥控器确认键在 dispatchKeyEvent / onKeyDown 中拦截
+        gvRoutes.setOnItemClickListener(new AdapterView.OnItemClickListener() {
+            @Override
+            public void onItemClick(AdapterView<?> parent, View view, int position, long id) {
+                if (position >= 0 && position < routes.size()) {
+                    switchToRoute(routes.get(position));
+                }
+            }
+        });
+        gvRoutes.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            @Override
+            public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
+                applyRouteCardFocus(view);
+            }
+
+            @Override
+            public void onNothingSelected(AdapterView<?> parent) {
+                clearRouteCardFocus();
+            }
+        });
+        gvRoutes.setOnFocusChangeListener(new View.OnFocusChangeListener() {
+            @Override
+            public void onFocusChange(View v, boolean hasFocus) {
+                if (hasFocus) {
+                    applyRouteCardFocus(gvRoutes.getSelectedView());
+                } else {
+                    clearRouteCardFocus();
+                }
+            }
+        });
+        // 手动「搜索所有源并测速」：只有点击按钮才触发，不影响起播快速路径
+        btnSearchAllRoutes.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                startSearchAllRoutes();
+            }
+        });
+        TvAnim.focusScale(btnSearchAllRoutes);
 
         // 控制栏左右焦点链：播放 → 上一集 → 下一集 → 音量 → 倍速 → 选集 → 线路 → 设置（两端夹紧）
         btnPlay.setNextFocusLeftId(R.id.btn_play);
@@ -553,6 +641,20 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback {
                 && event.getAction() == KeyEvent.ACTION_DOWN
                 && (isConfirmKey(event.getKeyCode()) || event.getKeyCode() == KeyEvent.KEYCODE_SPACE)) {
             retryPlayback();
+            return true;
+        }
+        // 线路面板打开且焦点在线路气泡网格：确认键直接切换当前选中线路
+        if (panelMode == PANEL_ROUTES && isConfirmKey(event.getKeyCode()) && gvRoutes != null
+                && gvRoutes.isFocused()) {
+            if (event.getAction() == KeyEvent.ACTION_DOWN) {
+                int pos = gvRoutes.getSelectedItemPosition();
+                if (pos < 0) {
+                    pos = 0;
+                }
+                if (pos < routes.size()) {
+                    switchToRoute(routes.get(pos));
+                }
+            }
             return true;
         }
         // 选集面板打开且焦点在 GridView：确认键会被 GridView 自身消费而不触发条目点击，
@@ -644,6 +746,30 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback {
                         pos = episodeIndex - 1;
                     }
                     selectEpisode(pos + 1);
+                    return true;
+                }
+            }
+            if (panelMode == PANEL_ROUTES) {
+                View gf = getCurrentFocus();
+                boolean onRoutes = gf == gvRoutes || (gf != null && gf.getParent() == gvRoutes);
+                if (isConfirmKey(keyCode) && onRoutes) {
+                    int pos = gvRoutes.getSelectedItemPosition();
+                    if (pos < 0) {
+                        pos = 0;
+                    }
+                    if (pos < routes.size()) {
+                        switchToRoute(routes.get(pos));
+                    }
+                    return true;
+                }
+                if (keyCode == KeyEvent.KEYCODE_DPAD_UP && onRoutes
+                        && gvRoutes.getSelectedItemPosition() >= 0 && gvRoutes.getSelectedItemPosition() < 4) {
+                    focusView(btnSearchAllRoutes);
+                    return true;
+                }
+                if (keyCode == KeyEvent.KEYCODE_DPAD_DOWN && btnSearchAllRoutes != null
+                        && gf == btnSearchAllRoutes) {
+                    focusView(gvRoutes);
                     return true;
                 }
             }
@@ -787,6 +913,12 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback {
 
     private void loadRoutesForEpisode(final int epIndex, final int startPosSec, boolean showSplash) {
         episodeIndex = Math.max(1, epIndex);
+        resumeBasePosSec = Math.max(0, startPosSec); // V1.5.4：记住本集续播基准，重试/切线路沿用它
+        userSeeked = false;
+        routeSearchSeq++;
+        routesSearching = false;
+        routesMeasured = false;
+        routeSearchMessage = "";
         initialStarted = false;
         routeLoaded = false;
         playbackFailed = false;
@@ -799,6 +931,8 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback {
         currentRoute = null;
         releasePlayer();
         resetGate();
+        lastPosSec = resumeBasePosSec; // V1.5.4：保留续播位置，不再被 resetGate 清零
+        lastDurSec = 0;
         if (showSplash) {
             showLoading("正在准备第 " + episodeIndex + " 集…", "正在优选播放线路…");
         }
@@ -848,6 +982,9 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback {
                         if (panelMode == PANEL_EPISODES) {
                             rebuildEpisodePanels();
                         }
+                        if (panelMode == PANEL_ROUTES) {
+                            rebuildRoutesPanel();
+                        }
                         if (result.best == null) {
                             showPlaybackError("没有找到可用播放线路", "请返回重试或切换其它片源");
                             return;
@@ -882,8 +1019,11 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback {
         playStartedElapsed = 0L;
         renderingStarted = false;
         prepared = false;
-        lastPosSec = 0;
-        lastDurSec = 0;
+        lastTickPosMs = -1;
+        advancedMs = 0;
+        seekGraceUntil = 0L;
+        // V1.5.4：不清空 lastPosSec / lastDurSec —— 续播位置由 startPlayback / loadRoutesForEpisode 显式设置，
+        // 避免超时切备用源或点击重试时续播位置被重置为 0（从零开始播放）。
     }
 
     private void releasePlayer() {
@@ -925,9 +1065,10 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback {
             tvMeta.setText("该线路没有可用播放地址");
             return;
         }
-        // 切换源：重置防呆计时（旧记录保留在服务端，直到新源看满 15 秒才覆盖）
+        // 切换源：重置防呆计时（旧记录保留在服务端，直到新源拿到首帧并看满 15 秒才覆盖）
         releasePlayer();
         resetGate();
+        lastPosSec = Math.max(0, startPosSec); // V1.5.4：切换/回退时保留续播位置，不再被清零
         currentRoute = route;
         prepareAttempts++;
         restartAfterSurface = false;
@@ -964,9 +1105,12 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback {
                     try {
                         if (startPosSec > 0 && dur > 0 && startPosSec * 1000 < dur - 3000) {
                             m.seekTo(startPosSec * 1000);
+                            // V1.5.4：等续播 seek 生效后再读位置，避免 updateProgressUi 把 lastPosSec 回写成 0
+                            seekGraceUntil = SystemClock.elapsedRealtime() + 3000L;
                         }
                     } catch (Exception ignored) {
                     }
+                    lastPosSec = Math.max(0, startPosSec);
                     try {
                         m.start();
                     } catch (Exception e) {
@@ -989,6 +1133,9 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback {
                         lastDurSec = dur / 1000;
                         seekBar.setMaxValue(dur);
                         seekBar.setProgressValue(startPosSec > 0 ? startPosSec * 1000 : 0);
+                        if (tvTime != null) {
+                            tvTime.setText(formatTime(startPosSec) + " / " + formatTime(lastDurSec));
+                        }
                     }
                     tvMeta.setText("缓冲画面中：" + activeLabel(route));
                     updatePlayButtonIcon();
@@ -1232,6 +1379,7 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback {
         }
         seekGraceUntil = SystemClock.elapsedRealtime() + 900L;
         lastPosSec = target;
+        userSeeked = true;
         if (seekBar != null) {
             seekBar.setProgressValue(target * 1000);
         }
@@ -1418,7 +1566,7 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback {
             tvPanelTitle.setText("选集（第 " + episodeIndex + " / " + totalEpisodes + " 集）");
             rebuildEpisodePanels();
         } else if (mode == PANEL_ROUTES) {
-            tvPanelTitle.setText("换源（新源观看满 15 秒后覆盖旧记录）");
+            tvPanelTitle.setText("换源（新源看满 15 秒后才覆盖旧记录）");
             rebuildRoutesPanel();
         } else {
             tvPanelTitle.setText("播放设置");
@@ -1510,10 +1658,26 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback {
             focusView(gvEpisodes);
             gvEpisodes.requestFocus();
         } else if (panelMode == PANEL_ROUTES) {
-            if (routeFocusTarget != null) {
-                focusView(routeFocusTarget);
-            } else if (llRoutes != null && llRoutes.getChildCount() > 0) {
-                focusView(llRoutes.getChildAt(0));
+            if (gvRoutes != null && routeAdapter != null && routeAdapter.getCount() > 0) {
+                gvRoutes.setFocusableInTouchMode(true);
+                gvRoutes.requestFocus();
+                int current = currentRouteIndex();
+                gvRoutes.setSelection(current >= 0 ? current : 0);
+                gvRoutes.postDelayed(new Runnable() {
+                    @Override
+                    public void run() {
+                        if (panelMode != PANEL_ROUTES) {
+                            return;
+                        }
+                        View sel = gvRoutes.getSelectedView();
+                        if (sel == null && gvRoutes.getChildCount() > 0) {
+                            sel = gvRoutes.getChildAt(0);
+                        }
+                        applyRouteCardFocus(sel);
+                    }
+                }, 120L);
+            } else if (btnSearchAllRoutes != null) {
+                focusView(btnSearchAllRoutes);
             }
         } else if (panelMode == PANEL_SETTINGS) {
             if (speedFocusTarget != null) {
@@ -1622,57 +1786,351 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback {
         }
     }
 
+    /** 线路面板（T2.3.0 对齐手机端 V1.5.4）：顶部手动测速按钮 + 一行 4 个的线路气泡网格 */
     private void rebuildRoutesPanel() {
-        if (llRoutes == null) {
+        if (gvRoutes == null) {
             return;
         }
-        llRoutes.removeAllViews();
-        routeFocusTarget = null;
-        if (routes.isEmpty()) {
-            TextView empty = new TextView(this);
-            empty.setText("线路列表尚未加载完成");
-            empty.setTextColor(0xFF94A3B8);
-            empty.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
-            empty.setPadding(dp(4), dp(12), dp(4), dp(12));
-            llRoutes.addView(empty);
-            return;
+        if (routeAdapter == null) {
+            routeAdapter = new RouteBubbleAdapter();
         }
+        if (gvRoutes.getAdapter() != routeAdapter) {
+            gvRoutes.setAdapter(routeAdapter);
+        } else {
+            routeAdapter.notifyDataSetChanged();
+        }
+        updateRoutesHint();
+        updateSearchAllButton();
+    }
+
+    private int currentRouteIndex() {
         for (int i = 0; i < routes.size(); i++) {
-            final RouteFinder.Route route = routes.get(i);
-            boolean current = route == currentRoute;
-            TextView tv = new TextView(this);
-            tv.setText((current ? "● 当前线路：" : "○ ") + route.label());
-            tv.setTextColor(current ? 0xFF06B6D4 : 0xFFFFFFFF);
-            tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
-            tv.setBackgroundResource(R.drawable.tv_player_row_bg);
-            tv.setPadding(dp(16), dp(12), dp(16), dp(12));
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-            lp.bottomMargin = dp(8);
-            tv.setLayoutParams(lp);
-            tv.setClickable(true);
-            tv.setFocusable(true);
-            tv.setOnClickListener(new View.OnClickListener() {
-                @Override
-                public void onClick(View v) {
-                    hidePanel();
-                    if (route == currentRoute) {
-                        return;
-                    }
-                    int resume = lastPosSec;
-                    startPlayback(route, resume, false);
-                    showHud(TvGlyphView.ICON_SOURCE, "已切换线路", route.label());
-                }
-            });
-            TvAnim.focusScale(tv);
-            llRoutes.addView(tv);
-            if (current) {
-                routeFocusTarget = tv;
+            if (routes.get(i) == currentRoute) {
+                return i;
             }
         }
-        if (routeFocusTarget == null && llRoutes.getChildCount() > 0) {
-            routeFocusTarget = llRoutes.getChildAt(0);
+        return -1;
+    }
+
+    private void updateRoutesHint() {
+        if (tvRoutesHint == null) {
+            return;
         }
+        if (routesSearching) {
+            tvRoutesHint.setText(routeSearchMessage.length() > 0 ? routeSearchMessage : "正在搜索所有源并测速…");
+            return;
+        }
+        if (!routeLoaded && routes.isEmpty()) {
+            tvRoutesHint.setText("正在获取线路…");
+            return;
+        }
+        if (routes.isEmpty()) {
+            tvRoutesHint.setText("暂无线路，点击「搜索所有源并测速」");
+            return;
+        }
+        if (routesMeasured) {
+            tvRoutesHint.setText("共 " + routes.size() + " 条 · 已按测速排序 · 点击气泡切换");
+        } else {
+            tvRoutesHint.setText("当前 " + routes.size() + " 条 · 点按钮搜索所有源并测速");
+        }
+    }
+
+    private void updateSearchAllButton() {
+        if (btnSearchAllRoutes == null) {
+            return;
+        }
+        btnSearchAllRoutes.setEnabled(!routesSearching);
+        btnSearchAllRoutes.setAlpha(routesSearching ? 0.55f : 1f);
+        btnSearchAllRoutes.setText(routesSearching ? "测速中…" : "搜索所有源并测速");
+    }
+
+    /** 手动全源搜索并测速（T2.3.0 对齐手机端 V1.5.4）：只有点击按钮才触发，不影响正常起播速度 */
+    private void startSearchAllRoutes() {
+        if (routesSearching) {
+            return;
+        }
+        routesSearching = true;
+        routesMeasured = false;
+        routeSearchMessage = "正在搜索所有片源…";
+        updateRoutesHint();
+        updateSearchAllButton();
+        final int seq = ++routeSearchSeq;
+        final int timeout = AppSettings.probeTimeoutMs(this);
+        final List<RouteFinder.Route> known = new ArrayList<RouteFinder.Route>(routes);
+        RouteFinder.searchAllAndProbe(client, source, id, fallbackTitle, fallbackYear,
+                episodeIndex, searchTitle, known, timeout, new RouteFinder.Callback() {
+                    @Override
+                    public void onProgress(final String message) {
+                        if (seq != routeSearchSeq) {
+                            return;
+                        }
+                        routeSearchMessage = message;
+                        updateRoutesHint();
+                        if (tvMeta != null) {
+                            tvMeta.setText(message);
+                        }
+                    }
+
+                    @Override
+                    public void onDone(RouteFinder.Result result) {
+                        if (seq != routeSearchSeq || isFinishing()) {
+                            return;
+                        }
+                        routesSearching = false;
+                        routeSearchMessage = "";
+                        if (result.error != null && result.error.length() > 0) {
+                            updateRoutesHint();
+                            updateSearchAllButton();
+                            showHud(TvGlyphView.ICON_SOURCE, "全源测速失败", result.error);
+                            return;
+                        }
+                        if (result.routes.isEmpty()) {
+                            updateRoutesHint();
+                            updateSearchAllButton();
+                            showHud(TvGlyphView.ICON_SOURCE, "没有找到可用线路", null);
+                            return;
+                        }
+                        String curSource = currentRoute == null ? null : currentRoute.source;
+                        routesMeasured = true;
+                        routes.clear();
+                        routes.addAll(result.routes);
+                        currentRoute = null;
+                        if (curSource != null) {
+                            for (RouteFinder.Route r : routes) {
+                                if (curSource.equals(r.source)) {
+                                    currentRoute = r;
+                                    break;
+                                }
+                            }
+                        }
+                        rebuildRoutesPanel();
+                        RouteFinder.Route fastest = routes.get(0);
+                        showHud(TvGlyphView.ICON_SOURCE, "测速完成 · 共 " + routes.size() + " 条",
+                                "推荐：" + displaySourceName(fastest) + " " + routeSpeedText(fastest));
+                        if (panelMode == PANEL_ROUTES) {
+                            gvRoutes.post(new Runnable() {
+                                @Override
+                                public void run() {
+                                    int idx = currentRouteIndex();
+                                    gvRoutes.setSelection(idx >= 0 ? idx : 0);
+                                    applyRouteCardFocus(gvRoutes.getSelectedView());
+                                }
+                            });
+                        }
+                    }
+                });
+    }
+
+    private static String displaySourceName(RouteFinder.Route r) {
+        if (r == null) {
+            return "";
+        }
+        if (r.sourceName != null && r.sourceName.length() > 0) {
+            return r.sourceName;
+        }
+        return r.source == null ? "" : r.source;
+    }
+
+    /** 气泡第二行：源速度 / 可用状态 */
+    private static String routeSpeedText(RouteFinder.Route r) {
+        if (r == null) {
+            return "";
+        }
+        if (r.hasError || "failed".equals(r.status)) {
+            return "不可用";
+        }
+        if (r.speedKBps > 0) {
+            if (r.speedKBps >= 1024) {
+                return String.format(Locale.ROOT, "%.2fMB/s", r.speedKBps / 1024.0);
+            }
+            return String.format(Locale.ROOT, "%.0fKB/s", r.speedKBps);
+        }
+        if ("ok".equals(r.status) && r.playable) {
+            return "可播放";
+        }
+        if (r.pingTime > 0) {
+            return "延迟 " + r.pingTime + "ms";
+        }
+        if (r.status != null && r.status.length() > 0 && !"unknown".equals(r.status)) {
+            return r.status;
+        }
+        return "未测速";
+    }
+
+    private static int routeSpeedColor(RouteFinder.Route r) {
+        if (r == null) {
+            return 0xFF94A3B8;
+        }
+        if (r.hasError || "failed".equals(r.status)) {
+            return 0xFFF87171;
+        }
+        if (r.speedKBps > 0 || ("ok".equals(r.status) && r.playable)) {
+            return 0xFF22C55E;
+        }
+        return 0xFFFBBF24;
+    }
+
+    /** 气泡第三行：清晰度 · 首片耗时 · 来源标记 */
+    private static String routeInfoText(RouteFinder.Route r, boolean measured) {
+        if (r == null) {
+            return "";
+        }
+        StringBuilder sb = new StringBuilder();
+        if (r.quality != null && r.quality.length() > 0 && !"未知".equals(r.quality)) {
+            sb.append(r.quality);
+        }
+        if (r.startupTimeMs > 0) {
+            if (sb.length() > 0) {
+                sb.append(" · ");
+            }
+            sb.append("首片").append(r.startupTimeMs).append("ms");
+        }
+        if (r.savedSource) {
+            if (sb.length() > 0) {
+                sb.append(" · ");
+            }
+            sb.append("上次源");
+        }
+        if (sb.length() == 0) {
+            sb.append("点击切换");
+        }
+        return sb.toString();
+    }
+
+    private void applyRouteCardFocus(View view) {
+        if (view == null || view == routeFocusedCard) {
+            return;
+        }
+        clearRouteCardFocus();
+        routeFocusedCard = view;
+        TvAnim.applyFocusVisual(view, true);
+    }
+
+    private void clearRouteCardFocus() {
+        if (routeFocusedCard != null) {
+            final View old = routeFocusedCard;
+            routeFocusedCard = null;
+            TvAnim.applyFocusVisual(old, false);
+        }
+    }
+
+    private void switchToRoute(RouteFinder.Route route) {
+        if (route == null) {
+            return;
+        }
+        if (route == currentRoute) {
+            showHud(TvGlyphView.ICON_SOURCE, "当前已是该线路", route.label());
+            return;
+        }
+        int resume = lastPosSec;
+        hidePanel();
+        startPlayback(route, resume, false);
+        showHud(TvGlyphView.ICON_SOURCE, "已切换线路", route.label());
+    }
+
+    private class RouteBubbleAdapter extends BaseAdapter {
+        @Override
+        public int getCount() {
+            return routes.size();
+        }
+
+        @Override
+        public Object getItem(int position) {
+            return routes.get(position);
+        }
+
+        @Override
+        public long getItemId(int position) {
+            return position;
+        }
+
+        @Override
+        public View getView(int position, View convertView, ViewGroup parent) {
+            View v = convertView;
+            if (v == null) {
+                v = getLayoutInflater().inflate(R.layout.item_route_bubble, parent, false);
+                TvAnim.pressScale(v);
+            }
+            ViewGroup.LayoutParams lp = v.getLayoutParams();
+            if (lp == null) {
+                v.setLayoutParams(new GridView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(76)));
+            } else if (lp.height != dp(76) || lp.width != ViewGroup.LayoutParams.MATCH_PARENT) {
+                lp.width = ViewGroup.LayoutParams.MATCH_PARENT;
+                lp.height = dp(76);
+                v.setLayoutParams(lp);
+            }
+            if (position >= routes.size()) {
+                return v;
+            }
+            final RouteFinder.Route route = routes.get(position);
+            boolean current = route == currentRoute;
+            TextView tvName = (TextView) v.findViewById(R.id.bubble_name);
+            TextView tvSpeed = (TextView) v.findViewById(R.id.bubble_speed);
+            TextView tvInfo = (TextView) v.findViewById(R.id.bubble_info);
+            String name = displaySourceName(route);
+            tvName.setText(current ? name + " · 当前" : name);
+            tvName.setTextColor(current ? 0xFF06B6D4 : 0xFFFFFFFF);
+            tvSpeed.setText(routeSpeedText(route));
+            tvSpeed.setTextColor(routeSpeedColor(route));
+            tvInfo.setText(routeInfoText(route, routesMeasured));
+            v.setSelected(false);
+            return v;
+        }
+    }
+
+    // ==================== 实时网速（右上角常显纯文字，对齐手机端） ====================
+
+    private void updateNetSpeed() {
+        if (tvNetSpeed == null) {
+            return;
+        }
+        long now = SystemClock.elapsedRealtime();
+        long rx = currentRxBytes();
+        if (lastRxBytes < 0 || lastSpeedElapsed == 0 || now < lastSpeedElapsed) {
+            lastRxBytes = rx;
+            lastSpeedElapsed = now;
+            return;
+        }
+        long dt = now - lastSpeedElapsed;
+        if (dt < 1000L) {
+            return;
+        }
+        long delta = rx - lastRxBytes;
+        if (delta < 0) {
+            delta = 0;
+        }
+        double bps = delta * 1000.0 / (double) dt;
+        tvNetSpeed.setText(formatNetSpeed(bps));
+        lastRxBytes = rx;
+        lastSpeedElapsed = now;
+    }
+
+    private static long currentRxBytes() {
+        long rx = TrafficStats.UNSUPPORTED;
+        try {
+            rx = TrafficStats.getUidRxBytes(android.os.Process.myUid());
+        } catch (Throwable ignored) {
+        }
+        if (rx == TrafficStats.UNSUPPORTED || rx < 0) {
+            try {
+                rx = TrafficStats.getTotalRxBytes();
+            } catch (Throwable ignored) {
+            }
+        }
+        return rx < 0 ? 0 : rx;
+    }
+
+    private static String formatNetSpeed(double bytesPerSec) {
+        if (bytesPerSec >= 1024.0 * 1024.0) {
+            return String.format(Locale.ROOT, "%.2fMB/s", bytesPerSec / (1024.0 * 1024.0));
+        }
+        if (bytesPerSec >= 1024.0) {
+            return String.format(Locale.ROOT, "%.0fKB/s", bytesPerSec / 1024.0);
+        }
+        if (bytesPerSec >= 100.0) {
+            return String.format(Locale.ROOT, "%.1fKB/s", bytesPerSec / 1024.0);
+        }
+        return "0KB/s";
     }
 
     // ==================== 控制栏显示/隐藏 ====================
@@ -1888,7 +2346,23 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback {
         try {
             int posMs = player.getCurrentPosition();
             int durMs = player.getDuration();
-            lastPosSec = Math.max(0, posMs / 1000);
+            int posSec = Math.max(0, posMs / 1000);
+            if (!renderingStarted && lastPosSec > 0 && posSec < lastPosSec) {
+                // V1.5.4 防呆：首帧渲染前播放器位置可能仍是 0（续播 seek 尚未生效），
+                // 不能把续播位置回写成 0，否则切换线路 / 点击重试会从 0 重新播放。
+                if (durMs > 0) {
+                    lastDurSec = Math.max(0, durMs / 1000);
+                    if (seekBar != null) {
+                        seekBar.setMaxValue(Math.max(1, durMs));
+                        seekBar.setProgressValue(lastPosSec * 1000);
+                    }
+                    if (tvTime != null) {
+                        tvTime.setText(formatTime(lastPosSec) + " / " + formatTime(lastDurSec));
+                    }
+                }
+                return;
+            }
+            lastPosSec = posSec;
             lastDurSec = Math.max(0, durMs / 1000);
             if (seekBar != null) {
                 seekBar.setMaxValue(Math.max(1, durMs));
@@ -1902,7 +2376,8 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback {
     }
 
     private void saveProgress(boolean blocking) {
-        if (watchedMs < MIN_WATCH_MS) {
+        // V1.5.4 防呆：必须已拿到首帧（renderingStarted）且真实观看满 15 秒才允许写入
+        if (!renderingStarted || watchedMs < MIN_WATCH_MS) {
             return;
         }
         final String sSource = currentRoute != null ? safe(currentRoute.source) : source;
@@ -1920,6 +2395,11 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback {
         } catch (Exception ignored) {
         }
         if (posSec < 1 || durSec <= 0) {
+            return;
+        }
+        // V1.5.4 防呆：用户本次未主动拖动过进度、读到的位置却明显早于本集续播基准时，
+        // 判定为续播 seek 未生效（从 0 播放），拒绝覆盖已有的旧记录。
+        if (!userSeeked && resumeBasePosSec > 5 && posSec + 5 < resumeBasePosSec) {
             return;
         }
         final String sName = currentRoute != null ? safe(currentRoute.sourceName) : "";

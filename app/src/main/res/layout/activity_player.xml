@@ -374,21 +374,63 @@
                 android:verticalSpacing="10dp" />
         </LinearLayout>
 
-        <!-- 换源：线路列表 -->
-        <ScrollView
+        <!-- 换源：顶部手动全源测速按钮 + 一行 4 个的线路气泡网格（对齐手机端 V1.5.4） -->
+        <LinearLayout
             android:id="@+id/panel_routes_box"
             android:layout_width="match_parent"
-            android:layout_height="300dp"
+            android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
-            android:scrollbars="none"
+            android:orientation="vertical"
             android:visibility="gone">
 
             <LinearLayout
-                android:id="@+id/ll_routes"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="vertical" />
-        </ScrollView>
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/btn_search_all_routes"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/tv_player_pill_bg"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center"
+                    android:paddingLeft="16dp"
+                    android:paddingTop="9dp"
+                    android:paddingRight="16dp"
+                    android:paddingBottom="9dp"
+                    android:singleLine="true"
+                    android:text="搜索所有源并测速"
+                    android:textColor="#FFFFFF"
+                    android:textSize="15sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tv_routes_hint"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginLeft="14dp"
+                    android:layout_weight="1"
+                    android:ellipsize="end"
+                    android:singleLine="true"
+                    android:textColor="#94A3B8"
+                    android:textSize="14sp" />
+            </LinearLayout>
+
+            <GridView
+                android:id="@+id/gv_routes"
+                android:layout_width="match_parent"
+                android:layout_height="244dp"
+                android:layout_marginTop="10dp"
+                android:horizontalSpacing="10dp"
+                android:listSelector="@android:color/transparent"
+                android:numColumns="4"
+                android:scrollbars="none"
+                android:stretchMode="columnWidth"
+                android:verticalSpacing="10dp" />
+        </LinearLayout>
 
         <!-- 播放设置：倍速 + 快捷入口 + 遥控器说明 -->
         <LinearLayout
@@ -476,6 +518,23 @@
                 android:textSize="14sp" />
         </LinearLayout>
     </LinearLayout>
+
+    <!-- 右上角常显实时网速（纯文字，对齐手机端 V1.5.1） -->
+    <TextView
+        android:id="@+id/tv_net_speed"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top|right"
+        android:layout_marginTop="14dp"
+        android:layout_marginRight="22dp"
+        android:shadowColor="#B3000000"
+        android:shadowDx="0"
+        android:shadowDy="1"
+        android:shadowRadius="4"
+        android:singleLine="true"
+        android:text="0KB/s"
+        android:textColor="#FFFFFF"
+        android:textSize="13sp" />
 
     <!-- 进入播放页加载动画（Web 同款：Logo + 圆环 + 进度条 + 准备就绪文案），位于最上层 -->
     <LinearLayout

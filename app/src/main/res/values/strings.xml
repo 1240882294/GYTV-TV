@@ -4,7 +4,7 @@
     <string name="hint_server">服务器地址，例如 http://192.168.1.100:3030</string>
     <string name="hint_username">用户名</string>
     <string name="hint_password">密码</string>
-    <string name="hint_search">输入片名搜索（支持联想）…</string>
+    <string name="hint_search">输入片名搜索（使用微信扫描二维码可快速投屏文字）…</string>
     <string name="label_server">服务器地址</string>
     <string name="label_username">用户名</string>
     <string name="label_password">密码</string>

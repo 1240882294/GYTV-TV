@@ -43,7 +43,8 @@
         <activity
             android:name=".SearchActivity"
             android:exported="false"
-            android:screenOrientation="landscape" />
+            android:screenOrientation="landscape"
+            android:windowSoftInputMode="adjustResize" />
 
         <activity
             android:name=".DetailActivity"
