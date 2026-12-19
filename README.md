@@ -4,6 +4,24 @@ GYTV 的 **Android TV 独立客户端**。与手机端仓库 `GYTV-Mobile` 完�
 
 > **命名规范（防远端推送 / 安装包混淆）**：TV 端应用名 `GYTV-T`，版本号、tag、安装包一律以 **T** 开头（如 `T1.3.1`、tag `T1.3.1`、`gytv-tv-T1.3.1.apk`）；手机端一律以 **V** 开头（如 `V1.3.2`、`gytv-mobile-V1.3.2.apk`）。服务端 OTA 解析兼容 `T`/`V` 前缀。
 
+## ⬇️ 下载安装包（Android TV 端）
+
+> 直接点击下方链接即可下载安装包（进入 GitHub Release 后点击 Assets 里的 `.apk`）：
+>
+> ### 👉 [下载最新 TV 端 `gytv-tv-T1.3.1.apk`（83,741 字节）](https://github.com/1240882294/GYTV-TV/releases/download/T1.3.1/gytv-tv-T1.3.1.apk)
+>
+> 全部版本列表：[Releases 页面](https://github.com/1240882294/GYTV-TV/releases)
+
+| 版本 | 安装包 | 说明 |
+| --- | --- | --- |
+| **T1.3.1（最新）** | [gytv-tv-T1.3.1.apk](https://github.com/1240882294/GYTV-TV/releases/download/T1.3.1/gytv-tv-T1.3.1.apk) | 固定发布签名 `CN=GYTV TV`，兼容 Android 4.0+ / Android 5.1 实测可装 |
+| v1.3.0 | [gytv-tv-1.3.0.apk](https://github.com/1240882294/GYTV-TV/releases/download/v1.3.0/gytv-tv-1.3.0.apk) | 旧调试签名，仅历史留档 |
+| v1.2.0 | [gytv-tv-1.2.0.apk](https://github.com/1240882294/GYTV-TV/releases/download/v1.2.0/gytv-tv-1.2.0.apk) | 旧调试签名，仅历史留档 |
+| v1.1.0 | [gytv-tv-1.1.0.apk](https://github.com/1240882294/GYTV-TV/releases/download/v1.1.0/gytv-tv-1.1.0.apk) | 旧调试签名，仅历史留档 |
+| v1.0.0 | [gytv-tv-1.0.0.apk](https://github.com/1240882294/GYTV-TV/releases/download/v1.0.0/gytv-tv-1.0.0.apk) | 旧调试签名，仅历史留档 |
+
+> ⚠️ 已装 v1.3.0 及更早（旧调试签名）的电视盒子，请先**卸载旧版**再安装 `T1.3.1`；从 `T1.3.1` 起 OTA / 覆盖升级签名一致。
+
 ## 版本 T1.3.1（TV 端命名规范 + 固定发布签名）
 
 - **版本号 / 应用名以 T 开头**：`versionName` 由 `1.3.0` 调整为 `T1.3.1`（`versionCode 5`，tag `T1.3.1`），应用名改为 `GYTV-T`，安装包命名为 `gytv-tv-T1.3.1.apk`；版本提示文案去掉额外的 `v` 前缀，直接显示 `T1.3.1`。
