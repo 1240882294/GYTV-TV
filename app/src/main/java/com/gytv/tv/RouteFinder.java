@@ -2,6 +2,7 @@ package com.gytv.tv;
 
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -194,10 +195,30 @@ final class RouteFinder {
                         }
                     });
                     if (!result.routes.isEmpty()) {
-                        result.best = result.routes.get(0);
-                        if (result.best.playbackUrl == null || result.best.playbackUrl.length() == 0) {
-                            result.best.playbackUrl = result.best.episodeUrl;
+                        // 优先选择探测成功（未标记失败）的线路；全部失败/超时时优先云端记录原播放源，避免卡在无效线路
+                        Route best = null;
+                        for (Route r : result.routes) {
+                            if (!r.hasError && !"failed".equals(r.status)) {
+                                best = r;
+                                break;
+                            }
                         }
+                        if (best == null) {
+                            for (Route r : result.routes) {
+                                if (r.savedSource) {
+                                    best = r;
+                                    break;
+                                }
+                            }
+                        }
+                        if (best == null) {
+                            best = result.routes.get(0);
+                        }
+                        best.playbackUrl = best.playbackUrl == null ? "" : best.playbackUrl;
+                        if (best.playbackUrl.length() == 0) {
+                            best.playbackUrl = best.episodeUrl;
+                        }
+                        result.best = best;
                     }
                 } catch (Exception e) {
                     result.error = e.getMessage() == null ? "加载失败" : e.getMessage();
@@ -268,6 +289,16 @@ final class RouteFinder {
 
     private static void probeAll(final ServerClient client, final List<Route> routes,
                                  final int probeTimeoutMs) {
+        if (routes.isEmpty()) {
+            return;
+        }
+        for (Route route : routes) {
+            if (route.playbackUrl == null || route.playbackUrl.length() == 0) {
+                route.playbackUrl = route.episodeUrl;
+            }
+        }
+        // 并发探测使用「整体截止时间」：不再按线路数逐个累加等待，超时线路直接放弃探测并用原始地址兜底
+        final long deadline = SystemClock.elapsedRealtime() + probeTimeoutMs + 2500L;
         ExecutorService pool = Executors.newFixedThreadPool(Math.min(3, Math.max(1, routes.size())));
         List<Future<?>> futures = new ArrayList<Future<?>>();
         for (final Route route : routes) {
@@ -279,20 +310,31 @@ final class RouteFinder {
             }));
         }
         for (Future<?> f : futures) {
+            long remain = deadline - SystemClock.elapsedRealtime();
+            if (remain <= 0) {
+                f.cancel(true);
+                continue;
+            }
             try {
-                f.get(probeTimeoutMs + 6000L, TimeUnit.MILLISECONDS);
+                f.get(remain, TimeUnit.MILLISECONDS);
             } catch (Exception ignored) {
+                f.cancel(true);
             }
         }
         pool.shutdownNow();
     }
 
     private static void probeOne(ServerClient client, Route route, int probeTimeoutMs) {
+        // 先写入兜底地址：探测超时/被取消时该线路仍可直接用于起播
+        if (route.playbackUrl == null || route.playbackUrl.length() == 0) {
+            route.playbackUrl = route.episodeUrl;
+        }
         try {
             JSONObject p = client.getJson(
                     "/api/playback/probe?url=" + ServerClient.enc(route.episodeUrl)
                             + "&source=" + ServerClient.enc(route.source)
-                            + "&timeoutMs=" + probeTimeoutMs);
+                            + "&timeoutMs=" + probeTimeoutMs,
+                    probeTimeoutMs + 2500);
             String playback = p.optString("playbackUrl", "");
             if (playback.length() == 0) {
                 playback = p.optString("resolvedUrl", "");

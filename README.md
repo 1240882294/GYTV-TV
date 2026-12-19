@@ -2,24 +2,38 @@
 
 GYTV 的 **Android TV 独立客户端**。与手机端仓库 `GYTV-Mobile` 完全隔离：独立仓库、独立版本线、独立包名（`com.gytv.tv`）、独立签名密钥、零共享代码、零共享依赖。
 
-> **命名与版本线规范（防远端推送 / 安装包混淆）**：TV 端应用名 `GYTV-T`，版本线固定为 **`T2.x.y`**（自 `T2.0.0` 起），版本号、tag、安装包一律以 **T** 开头（如 `T2.1.0`、tag `T2.1.0`、`gytv-tv-T2.1.0.apk`）；手机端版本线固定为 **`V1.x.y`**（如 `V1.5.0`、`gytv-mobile-V1.5.0.apk`）。**两端数字段不重叠**（TV `2.x` / 手机 `1.x`），服务端 OTA 强制只认本端前缀 `T*`/`V*`，资产必须精确为 `gytv-tv-<tag>.apk` / `gytv-mobile-<tag>.apk`，历史 `v1.x` 旧调试签名 Release 不参与 OTA。
+> **命名与版本线规范（防远端推送 / 安装包混淆）**：TV 端应用名 `GYTV-T`，版本线固定为 **`T2.x.y`**（自 `T2.0.0` 起），版本号、tag、安装包一律以 **T** 开头（如 `T2.2.0`、tag `T2.2.0`、`gytv-tv-T2.2.0.apk`）；手机端版本线固定为 **`V1.x.y`**（如 `V1.5.0`、`gytv-mobile-V1.5.0.apk`）。**两端数字段不重叠**（TV `2.x` / 手机 `1.x`），服务端 OTA 强制只认本端前缀 `T*`/`V*`，资产必须精确为 `gytv-tv-<tag>.apk` / `gytv-mobile-<tag>.apk`，历史 `v1.x` 旧调试签名 Release 不参与 OTA。
 
 ## ⬇️ 下载安装包（Android TV 端）
 
 > 直接点击下方链接即可下载安装包（进入 GitHub Release 后点击 Assets 里的 `.apk`）：
 >
-> ### 👉 [下载最新 TV 端 `gytv-tv-T2.1.0.apk`（111,768 字节）](https://github.com/1240882294/GYTV-TV/releases/download/T2.1.0/gytv-tv-T2.1.0.apk)
+> ### 👉 [下载最新 TV 端 `gytv-tv-T2.2.0.apk`](https://github.com/1240882294/GYTV-TV/releases/download/T2.2.0/gytv-tv-T2.2.0.apk)
 >
 > 全部版本列表：[Releases 页面](https://github.com/1240882294/GYTV-TV/releases)
 
 | 版本 | 安装包 | 说明 |
 | --- | --- | --- |
-| **T2.1.0（最新）** | [gytv-tv-T2.1.0.apk](https://github.com/1240882294/GYTV-TV/releases/download/T2.1.0/gytv-tv-T2.1.0.apk) | Web 风格播放页 + 遥控器控制 + 本机账号管理 + 全局动效；固定发布签名 `CN=GYTV TV` |
+| **T2.2.0（最新）** | [gytv-tv-T2.2.0.apk](https://github.com/1240882294/GYTV-TV/releases/download/T2.2.0/gytv-tv-T2.2.0.apk) | 首页对齐手机端（一行功能区 + 4×2 海报网格）+ 焦点放大不遮挡 + 播放择优/起播超时兜底与重试；固定发布签名 `CN=GYTV TV` |
+| T2.1.0 | [gytv-tv-T2.1.0.apk](https://github.com/1240882294/GYTV-TV/releases/download/T2.1.0/gytv-tv-T2.1.0.apk) | Web 风格播放页 + 遥控器控制 + 本机账号管理 + 全局动效 |
 | T2.0.0 | [gytv-tv-T2.0.0.apk](https://github.com/1240882294/GYTV-TV/releases/download/T2.0.0/gytv-tv-T2.0.0.apk) | TV 端独立 2.x 版本线 + OTA 防串端加固 |
-| T1.3.1 | [gytv-tv-T1.3.1.apk](https://github.com/1240882294/GYTV-TV/releases/download/T1.3.1/gytv-tv-T1.3.1.apk) | 更早版本（固定签名）；可直接覆盖升级到 `T2.1.0` |
+| T1.3.1 | [gytv-tv-T1.3.1.apk](https://github.com/1240882294/GYTV-TV/releases/download/T1.3.1/gytv-tv-T1.3.1.apk) | 更早版本（固定签名）；可直接覆盖升级到 `T2.2.0` |
 | v1.0.0 ~ v1.3.0 | 历史归档（旧调试签名，请勿安装） | 与手机端历史 tag 重号，已标记预发布不再参与 OTA，仅仓库留档 |
 
-> ⚠️ 已装 `T1.3.1` / `T2.0.0`（固定签名 `CN=GYTV TV`）可直接 OTA 或覆盖安装 `T2.1.0`；已装 v1.3.0 及更早（旧调试签名）的电视盒子，请先**卸载旧版**再安装 `T2.1.0`。
+> ⚠️ 已装 `T1.3.1` / `T2.0.0` / `T2.1.0`（固定签名 `CN=GYTV TV`）可直接 OTA 或覆盖安装 `T2.2.0`；已装 v1.3.0 及更早（旧调试签名）的电视盒子，请先**卸载旧版**再安装 `T2.2.0`。
+
+## 版本 T2.2.0（首页对齐手机端 + 焦点放大不遮挡 + 播放择优/起播兜底）
+
+- **首页 UI 对齐手机端**：上方一行 5 个功能按键（最近播放 / 热门电影 / 热门剧集 / 热门综艺 / 新番放送，选中绿色高亮 `tv_tab_selected_bg`、未选中深色 `tv_tab_bg`）；下方海报网格改为 **1 行 4 列 × 2 行 = 最多 8 张**（`GridView numColumns=4` + 新卡片布局 `item_poster_grid.xml`，海报 + 剧名 + 评分/年份/集数等副信息）；顶栏保留应用名与搜索 / 刷新 / 设置 / 用户按钮。焦点链路：功能按键左右切换、按下进入海报网格，网格内上下左右移动、顶部返回功能按键，`dispatchKeyEvent` 拦截确认键/回车直接打开选中条目（兼容触屏模式模拟器与盒子）。仅改 TV 端，未改手机端 `GYTV-Mobile` 与服务端 `GYTV`。
+- **焦点选中轻微放大且不被遮挡**：`TvAnim.applyFocusVisual` 在选中卡片上叠加 `setSelected(true)` 蓝色高亮（`card_bg.xml` 新增 `state_selected`）、`translationZ` 置顶（API 21+）与 1.08x 缩放动画，并逐级关闭父容器 `clipChildren` / `clipToPadding`（`relaxClip`）并保留网格自身 `clipChildren=false` / `listSelector` 透明，放大后的卡片不会被相邻卡片覆盖或被网格/容器边界裁切。
+- **播放页「一直正在择优不播放」修复**：
+  - `RouteFinder.probeAll` 改为「整体截止时间」并发等待（`probeTimeoutMs + 2500ms`），超时/异常即 `cancel(true)`，不再按线路串行累加等待；
+  - 每条线路先写入兜底 `playbackUrl = episodeUrl`，探测超时不再留下空地址；`best` 优先选未失败线路，否则按上次观看源，再否则第一条，并保证 `playbackUrl` 非空；
+  - `PlayerActivity` 起播增加 12 秒 `prepareAsync` 超时（后续备用线路 7 秒），超时或 `MediaPlayer` 错误自动释放并切换下一条线路；新增 `loadGeneration` 代次防止切集后旧回调误触发；
+  - 全部线路失败/超时后退出加载遮罩并展示错误 HUD「所有线路不可用 · 按确认键重试」（`dispatchKeyEvent` 在子控件消费前拦截确认键/空格），按确认键重新加载当前剧集线路；菜单键换源、返回键重选剧集；加载/缓冲/错误提示文案一致化。探测超时但成功起播的线路不再显示「不可用」误导文案。
+- **设置弹窗自绘可聚焦列表**：`AlertDialog.setView(ScrollView)` 替代系统 `setMessage + setItems`，7 个可聚焦行（切换缓冲模式 / 设置海报缓存上限 / 清理海报缓存 / 切换账号 / 重新登录 / 账号管理（本机账号）/ 检查更新 / 退出登录）在遥控器与小屏上完整可见、可选中（修复「检查更新」被挤出屏幕/无法选中）。
+- 版本号升至 `T2.2.0`（`versionCode 8`，tag `T2.2.0`，安装包 `gytv-tv-T2.2.0.apk`，minSdk 14 / targetSdk 35 不变）。仅 TV 端升级。
+- **OTA 排查说明（未改服务端/未改手机端）**：GitHub `GYTV-TV` 的 `T2.1.0` Release（tag `T2.1.0`、资产 `gytv-tv-T2.1.0.apk`）非草稿非预发布，服务端 OTA 路由与 `semver`/`pickLatestRelease` 代码均正确；但排查时 `https://tv.jypp.top:6433/api/ota/check?platform=tv&current=T2.0.0` 被前置 Lucky 反代直接返回 `403 Forbidden`（未到达 Next.js `/api/ota/*`），TV 端自动检查 `checkUpdate(false)` 出错时静默不弹窗，因此表现为「远程更新未上线」。需要在服务器 / Lucky 侧放行 `/api/ota/*` 并确认线上镜像为 v2.3.4。
 
 ## 版本 T2.1.0（Web 风格播放页 + 遥控器控制 + 本机账号管理 + 全局动效）
 
@@ -103,10 +117,10 @@ GYTV 的 **Android TV 独立客户端**。与手机端仓库 `GYTV-Mobile` 完�
 | 位置 | 当前值 |
 | --- | --- |
 | 应用名 | `GYTV-T` |
-| `app/build.gradle` → `versionName` | `T2.1.0`（TV 端固定 `T2.x.y`） |
-| `app/build.gradle` → `versionCode` | `7` |
-| Git tag | `T2.1.0` |
-| 安装包命名 | `gytv-tv-T2.1.0.apk` |
+| `app/build.gradle` → `versionName` | `T2.2.0`（TV 端固定 `T2.x.y`） |
+| `app/build.gradle` → `versionCode` | `8` |
+| Git tag | `T2.2.0` |
+| 安装包命名 | `gytv-tv-T2.2.0.apk` |
 | 发布签名证书 | `CN=GYTV TV`（SHA-256 `79:6B:5E:22:D3:DE:05:D3:7C:A5:CB:CA:24:F4:D0:C3:FD:D1:BE:57:2B:2A:CD:77:3A:FF:8A:F3:57:D0:1F:4C`） |
 
 手机端在 `GYTV-Mobile` 仓库独立维护自己的应用名（`GYTV-V`）/ `versionName`（固定 `V1.x.y`）/ `versionCode` / tag / 签名密钥；**两端主版本数字段互斥（TV `2.x`、手机 `1.x`），任何一端升级都不得复用另一端的数字段或前缀**。
@@ -116,10 +130,10 @@ GYTV 的 **Android TV 独立客户端**。与手机端仓库 `GYTV-Mobile` 完�
 `.github/workflows/build.yml` 在 GitHub Actions 的 Ubuntu runner 上自动准备：JDK 17 + Android SDK（platform 35 / build-tools 35.0.0）+ Gradle 8.9，产出 `app-release.apk`：
 
 - push 到 `main` / `pull_request`：仅构建并上传 artifact
-- push tag `T*`（例如 `T2.1.0`）：构建后自动创建 GitHub Release，并上传资产 `gytv-tv-T<version>.apk`
+- push tag `T*`（例如 `T2.2.0`）：构建后自动创建 GitHub Release，并上传资产 `gytv-tv-T<version>.apk`
 - 发布签名：工作流从 Secrets 解码 TV 端固定发布密钥库后签名，并校验发布包证书为 `CN=GYTV TV`；未配置密钥的临时构建会回退调试签名（不会用于 tag 发布）
 
-发布步骤：修改 `app/build.gradle` 的 `versionName`/`versionCode`（TV 端保持在 `T2.x.y` 线内递增）→ 提交 → `git tag T2.1.0 && git push origin T2.1.0`（TV 端版本号只由 TV 端自己递增）。
+发布步骤：修改 `app/build.gradle` 的 `versionName`/`versionCode`（TV 端保持在 `T2.x.y` 线内递增）→ 提交 → `git tag T2.2.0 && git push origin T2.2.0`（TV 端版本号只由 TV 端自己递增）。
 
 ## 与服务端对接
 
@@ -139,14 +153,14 @@ gradle :app:assembleRelease
 
 ```
 app/src/main/java/com/gytv/tv/
-  MainActivity.java      登录 / 首页热门 + 最近观看海报 / 设置 / 用户管理 / 更新入口
+  MainActivity.java      登录 / 首页 5 功能按键 + 4×2 海报网格（最近播放/热门电影/剧集/综艺/新番）/ 设置 / 账号管理 / 更新入口
   SearchActivity.java    聚合搜索 + 联想搜索（防抖下拉）
   DetailActivity.java    节目信息(演职员/短评) + 详情与剧集列表
   PlayerActivity.java    原生播放 + 择优起播 + 换源 + 15 秒记录防呆 + 缓冲模式
   AppSettings.java       本地设置（缓冲模式 / 海报缓存上限）
   HomeFeed.java          首页热门数据模型与解析
   ProgramInfo.java       节目信息/演职员/短评模型与解析
-  UserAdmin.java         用户列表 / 添加 / 删除
+  AccountManager.java    本机登录账号列表 / 添加 / 切换 / 长按删除
   PosterCache.java       海报磁盘缓存（LRU 容量控制）
   ImageLoader.java       海报异步加载与预取
   RouteFinder.java       多源候选聚合与探测排序

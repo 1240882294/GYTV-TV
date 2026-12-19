@@ -1,16 +1,21 @@
 package com.gytv.tv;
 
+import android.os.Build;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewParent;
 
 /**
  * TV 端统一动效工具（API 14 可用的 View 属性 + 触摸/焦点缩放）：
- *  - focusScale：遥控器焦点移动时放大 1.12 倍、失焦恢复；
+ *  - focusScale：遥控器焦点移动时轻微放大（1.08 倍）、失焦恢复；放大时关闭父容器裁剪并提升 Z 层级
+ *    （API 21+ 用 translationZ 绘制在相邻卡片之上），避免放大区域被相邻卡片或容器边界覆盖/裁切；
  *  - fadeInUp / fadeIn：卡片与面板进入动画；
  *  - pressScale：触摸设备（模拟器/触屏 TV）按下反馈。
  */
 final class TvAnim {
+
+    private static final float FOCUS_SCALE = 1.08f;
 
     private TvAnim() {
     }
@@ -55,10 +60,33 @@ final class TvAnim {
         view.setOnFocusChangeListener(new View.OnFocusChangeListener() {
             @Override
             public void onFocusChange(View v, boolean hasFocus) {
-                float scale = hasFocus ? 1.1f : 1.0f;
-                v.animate().scaleX(scale).scaleY(scale).setDuration(120).start();
+                applyFocusVisual(v, hasFocus);
             }
         });
+    }
+
+    /**
+     * 焦点/选中视觉：轻微放大 + 高亮 + 提升层级。
+     * 供 GridView 等「由容器持有焦点、选中子项」的场景手动调用，保证放大部分不被相邻卡片覆盖或裁切。
+     */
+    static void applyFocusVisual(final View v, boolean focused) {
+        if (v == null) {
+            return;
+        }
+        relaxClip(v);
+        if (focused) {
+            if (!v.isSelected()) {
+                v.setSelected(true);
+            }
+            raise(v);
+            v.animate().scaleX(FOCUS_SCALE).scaleY(FOCUS_SCALE).setDuration(120).start();
+        } else {
+            if (v.isSelected()) {
+                v.setSelected(false);
+            }
+            v.animate().scaleX(1f).scaleY(1f).setDuration(120).start();
+            lower(v);
+        }
     }
 
     /** 兼容触屏 TV / 鼠标：按下缩小、松手恢复（不拦截点击）。 */
@@ -75,7 +103,7 @@ final class TvAnim {
                         break;
                     case MotionEvent.ACTION_UP:
                     case MotionEvent.ACTION_CANCEL:
-                        float scale = v.isFocused() ? 1.1f : 1.0f;
+                        float scale = v.isFocused() ? FOCUS_SCALE : 1.0f;
                         v.animate().scaleX(scale).scaleY(scale).setDuration(120).start();
                         break;
                     default:
@@ -84,6 +112,43 @@ final class TvAnim {
                 return false;
             }
         });
+    }
+
+    /**
+     * 关闭自身及上层若干级父容器的裁剪（clipChildren / clipToPadding），
+     * 使放大后的焦点卡片可以完整绘制到相邻间距中而不被切掉。
+     */
+    private static void relaxClip(View v) {
+        ViewParent p = v.getParent();
+        int depth = 0;
+        while (p instanceof ViewGroup && depth < 6) {
+            ViewGroup g = (ViewGroup) p;
+            if (g.getClipChildren() || g.getClipToPadding()) {
+                g.setClipChildren(false);
+                g.setClipToPadding(false);
+            }
+            p = g.getParent();
+            depth++;
+        }
+    }
+
+    /** API 21+ 提升焦点视图的 Z 轴层级，保证放大后绘制在相邻兄弟卡片之上（不被覆盖）。 */
+    private static void raise(View v) {
+        if (Build.VERSION.SDK_INT >= 21) {
+            try {
+                v.setTranslationZ(dp(v, 16));
+            } catch (Exception ignored) {
+            }
+        }
+    }
+
+    private static void lower(View v) {
+        if (Build.VERSION.SDK_INT >= 21) {
+            try {
+                v.setTranslationZ(0f);
+            } catch (Exception ignored) {
+            }
+        }
     }
 
     static void stagger(ViewGroup container) {

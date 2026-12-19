@@ -174,6 +174,46 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback {
 
     private final Handler handler = new Handler(Looper.getMainLooper());
 
+    /** 起播（prepareAsync）超时：超过后主动切换备用线路，避免一直停留在加载遮罩 */
+    private static final long PREPARE_TIMEOUT_MS = 12000L;
+    /** 备用线路起播超时（首条线路已等待 12s，后续线路缩短等待，尽快给出结果） */
+    private static final long PREPARE_RETRY_TIMEOUT_MS = 7000L;
+    private int prepareAttempts = 0;
+    private boolean playbackFailed = false;
+    /** 剧集/线路加载代次：避免切集后旧的失败重试回调误触发 */
+    private int loadGeneration = 0;
+
+    private void postFailover(long delayMs) {
+        final int gen = loadGeneration;
+        handler.postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                if (isFinishing() || gen != loadGeneration) {
+                    return;
+                }
+                tryNextRoute();
+            }
+        }, delayMs);
+    }
+
+    private final Runnable prepareTimeoutRunnable = new Runnable() {
+        @Override
+        public void run() {
+            if (isFinishing() || player == null || prepared) {
+                return;
+            }
+            releasePlayer();
+            showBuffering(false);
+            if (tvMeta != null) {
+                tvMeta.setText("线路起播超时，尝试备用线路…");
+            }
+            if (loadingSub != null && loadingVisible) {
+                loadingSub.setText("起播超时，正在切换备用线路…");
+            }
+            postFailover(AppSettings.failoverDelayMs(PlayerActivity.this));
+        }
+    };
+
     private final Runnable autoHideRunnable = new Runnable() {
         @Override
         public void run() {
@@ -507,6 +547,14 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback {
         if (event.getAction() == KeyEvent.ACTION_DOWN && controlsVisible && panelMode == PANEL_NONE) {
             scheduleAutoHide();
         }
+        // 错误终态（所有线路不可用 / 起播超时）：控制栏焦点按钮会吞掉确认键，需在分发到子控件前拦截，
+        // 按确认键/空格直接重新加载当前剧集线路（遥控器确认键 / 回车 / 小键盘回车 / 空格）。
+        if (playbackFailed && panelMode == PANEL_NONE && (player == null || !prepared)
+                && event.getAction() == KeyEvent.ACTION_DOWN
+                && (isConfirmKey(event.getKeyCode()) || event.getKeyCode() == KeyEvent.KEYCODE_SPACE)) {
+            retryPlayback();
+            return true;
+        }
         // 选集面板打开且焦点在 GridView：确认键会被 GridView 自身消费而不触发条目点击，
         // 在分发前直接拦截并播放当前选中格（遥控器确认键 / 回车 / 小键盘回车）。
         if (panelMode == PANEL_EPISODES && isConfirmKey(event.getKeyCode()) && gvEpisodes != null
@@ -525,6 +573,13 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback {
 
     @Override
     public boolean onKeyDown(int keyCode, KeyEvent event) {
+        // 线路全部失败 / 起播超时后（加载遮罩已收起）：按确认键重新加载当前剧集线路。
+        // 必须在下方按键 switch 之前拦截，否则确认键会被控制栏焦点（播放/设置等）或默认分支吞掉。
+        if (playbackFailed && panelMode == PANEL_NONE && (player == null || !prepared)
+                && (isConfirmKey(keyCode) || keyCode == KeyEvent.KEYCODE_SPACE)) {
+            retryPlayback();
+            return true;
+        }
         // 媒体键 / 菜单键：任何状态下都可用
         switch (keyCode) {
             case KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE:
@@ -734,7 +789,11 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback {
         episodeIndex = Math.max(1, epIndex);
         initialStarted = false;
         routeLoaded = false;
+        playbackFailed = false;
+        prepareAttempts = 0;
+        loadGeneration++;
         pendingRoute = null;
+        handler.removeCallbacks(prepareTimeoutRunnable);
         routes.clear();
         triedSources.clear();
         currentRoute = null;
@@ -767,10 +826,7 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback {
                             return;
                         }
                         if (result.error != null && result.error.length() > 0) {
-                            loadingText.setText("加载失败");
-                            loadingSub.setText(result.error);
-                            tvMeta.setText("加载失败：" + result.error);
-                            showControls(false, false);
+                            showPlaybackError("加载失败", result.error);
                             return;
                         }
                         detailTitle = result.title;
@@ -793,16 +849,16 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback {
                             rebuildEpisodePanels();
                         }
                         if (result.best == null) {
-                            loadingText.setText("没有找到可用播放线路");
-                            loadingSub.setText("请返回重试或切换其它片源");
-                            tvMeta.setText("没有找到可用播放线路");
-                            showControls(false, false);
+                            showPlaybackError("没有找到可用播放线路", "请返回重试或切换其它片源");
                             return;
                         }
                         loadingBar.setProgress(72);
+                        if (loadingSub != null) {
+                            loadingSub.setText("线路已就绪，正在起播…");
+                        }
                         pendingRoute = result.best;
                         pendingStartPos = startPosSec;
-                        tvMeta.setText("已优选线路：" + result.best.label());
+                        tvMeta.setText("已优选线路：" + activeLabel(result.best));
                         maybeStartInitial();
                     }
                 });
@@ -831,6 +887,7 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback {
     }
 
     private void releasePlayer() {
+        handler.removeCallbacks(prepareTimeoutRunnable);
         if (player != null) {
             try {
                 player.reset();
@@ -846,6 +903,14 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback {
         renderingStarted = false;
         lastTickElapsed = 0L;
         playStartedElapsed = 0L;
+    }
+
+    /** 正在使用的线路文案：探测超时但已成功起播时，不追加「不可用」字样以免误导。 */
+    private String activeLabel(RouteFinder.Route route) {
+        if (route == null) {
+            return "";
+        }
+        return route.label().replace(" · 不可用", "");
     }
 
     private void startPlayback(final RouteFinder.Route route, final int startPosSec, boolean initial) {
@@ -864,10 +929,11 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback {
         releasePlayer();
         resetGate();
         currentRoute = route;
+        prepareAttempts++;
         restartAfterSurface = false;
         triedSources.add(route.source == null ? "" : route.source);
         currentSpeed = currentSpeed <= 0f ? 1.0f : currentSpeed;
-        tvMeta.setText("正在加载：" + route.label());
+        tvMeta.setText("正在加载：" + activeLabel(route));
         showBuffering(true);
         if (!surfaceReady || surfaceHolder == null) {
             restartAfterSurface = true;
@@ -888,6 +954,7 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback {
                     if (m != player) {
                         return;
                     }
+                    handler.removeCallbacks(prepareTimeoutRunnable);
                     prepared = true;
                     int dur = 0;
                     try {
@@ -923,7 +990,7 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback {
                         seekBar.setMaxValue(dur);
                         seekBar.setProgressValue(startPosSec > 0 ? startPosSec * 1000 : 0);
                     }
-                    tvMeta.setText("缓冲画面中：" + route.label());
+                    tvMeta.setText("缓冲画面中：" + activeLabel(route));
                     updatePlayButtonIcon();
                     updateVolumeButton();
                     hideLoading();
@@ -965,7 +1032,7 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback {
                                 "第 " + (episodeIndex + 1) + " / " + totalEpisodes + " 集");
                         loadRoutesForEpisode(episodeIndex + 1, 0, true);
                     } else {
-                        tvMeta.setText("播放结束 · " + (currentRoute == null ? "" : currentRoute.label()));
+                        tvMeta.setText("播放结束 · " + activeLabel(currentRoute));
                         showHud(TvGlyphView.ICON_REPLAY, "播放结束",
                                 totalEpisodes > 1 ? "已播放到最后一集 · 按确认键重新播放" : null);
                         updatePlayButtonIcon();
@@ -982,24 +1049,18 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback {
                     releasePlayer();
                     showBuffering(false);
                     tvMeta.setText("当前线路播放失败（" + what + "），尝试备用线路…");
-                    handler.postDelayed(new Runnable() {
-                        @Override
-                        public void run() {
-                            tryNextRoute();
-                        }
-                    }, AppSettings.failoverDelayMs(PlayerActivity.this));
+                    postFailover(AppSettings.failoverDelayMs(PlayerActivity.this));
                     return true;
                 }
             });
             mp.prepareAsync();
+            handler.removeCallbacks(prepareTimeoutRunnable);
+            handler.postDelayed(prepareTimeoutRunnable,
+                    prepareAttempts <= 1 ? PREPARE_TIMEOUT_MS : PREPARE_RETRY_TIMEOUT_MS);
         } catch (Exception e) {
+            releasePlayer();
             tvMeta.setText("播放初始化失败：" + (e.getMessage() == null ? "未知错误" : e.getMessage()));
-            handler.postDelayed(new Runnable() {
-                @Override
-                public void run() {
-                    tryNextRoute();
-                }
-            }, AppSettings.failoverDelayMs(this));
+            postFailover(AppSettings.failoverDelayMs(this));
         }
     }
 
@@ -1013,7 +1074,7 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback {
         lastCommitElapsed = 0L;
         showBuffering(false);
         hideLoading();
-        tvMeta.setText("播放中：" + (currentRoute == null ? "" : currentRoute.label()));
+        tvMeta.setText("播放中：" + activeLabel(currentRoute));
     }
 
     private void tryNextRoute() {
@@ -1030,8 +1091,29 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback {
                 return;
             }
         }
-        tvMeta.setText("所有线路均不可用，请返回重试");
+        showPlaybackError("所有线路均不可用", "按确认键重试，或使用菜单键换源 / 返回重选剧集");
+    }
+
+    /** 播放失败终态：退出加载遮罩并展示错误提示，按确认键可重新加载线路。 */
+    private void showPlaybackError(String title, String detail) {
+        playbackFailed = true;
         showBuffering(false);
+        hideLoading();
+        String tip = detail == null ? "" : detail;
+        if (tvMeta != null) {
+            tvMeta.setText(tip.length() > 0 ? title + "：" + tip : title);
+        }
+        showHud(TvGlyphView.ICON_REPLAY, title, (tip.length() > 0 ? tip + " · " : "") + "按确认键重试", 3200L);
+        showControls(true, true);
+    }
+
+    /** 重新加载当前剧集线路（错误态按确认键触发）。 */
+    private void retryPlayback() {
+        int resume = lastPosSec;
+        playbackFailed = false;
+        triedSources.clear();
+        handler.removeCallbacks(prepareTimeoutRunnable);
+        loadRoutesForEpisode(episodeIndex, resume, true);
     }
 
     // ==================== 播放控制 ====================

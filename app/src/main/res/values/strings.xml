@@ -20,6 +20,7 @@
     <string name="action_pause">暂停</string>
     <string name="action_switch_source">换源</string>
     <string name="title_recent_history">最近观看</string>
+    <string name="title_recent_play">最近播放</string>
     <string name="title_hot_movies">热门电影</string>
     <string name="title_hot_tv">热门剧集</string>
     <string name="title_hot_variety">热门综艺</string>
