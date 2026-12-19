@@ -7,7 +7,7 @@
     android:focusable="true"
     android:focusableInTouchMode="true"
     android:orientation="vertical"
-    android:padding="8dp">
+    android:padding="7dp">
 
     <ImageView
         android:id="@+id/iv_poster"

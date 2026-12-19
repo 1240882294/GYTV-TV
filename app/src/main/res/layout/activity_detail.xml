@@ -31,7 +31,11 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginLeft="16dp"
-            android:text="@string/action_back" />
+            android:background="@drawable/btn_ghost_bg"
+            android:paddingLeft="18dp"
+            android:paddingRight="18dp"
+            android:text="@string/action_back"
+            android:textColor="#FFFFFF" />
     </LinearLayout>
 
     <ScrollView
@@ -114,14 +118,22 @@
                     android:id="@+id/btn_resume_best"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="@string/action_play_best" />
+                    android:background="@drawable/btn_primary_bg"
+                    android:paddingLeft="18dp"
+                    android:paddingRight="18dp"
+                    android:text="@string/action_play_best"
+                    android:textColor="#FFFFFF" />
 
                 <Button
                     android:id="@+id/btn_episodes"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginLeft="14dp"
-                    android:text="@string/action_choose_episode" />
+                    android:background="@drawable/btn_ghost_bg"
+                    android:paddingLeft="18dp"
+                    android:paddingRight="18dp"
+                    android:text="@string/action_choose_episode"
+                    android:textColor="#FFFFFF" />
             </LinearLayout>
 
             <TextView
@@ -159,6 +171,32 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
                 android:orientation="vertical" />
+
+            <TextView
+                android:id="@+id/tv_rec_title"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:text="@string/title_recommends"
+                android:textColor="#FFFFFF"
+                android:textSize="19sp"
+                android:textStyle="bold"
+                android:visibility="gone" />
+
+            <HorizontalScrollView
+                android:id="@+id/hs_recs"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:scrollbars="none"
+                android:visibility="gone">
+
+                <LinearLayout
+                    android:id="@+id/ll_recs"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal" />
+            </HorizontalScrollView>
 
             <TextView
                 android:id="@+id/tv_status"

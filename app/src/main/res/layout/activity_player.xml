@@ -65,20 +65,26 @@
             android:id="@+id/btn_pause"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="@string/action_pause" />
+            android:background="@drawable/player_btn_bg"
+                android:text="@string/action_pause"
+                android:textColor="#FFFFFF" />
 
         <Button
             android:id="@+id/btn_switch"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginLeft="12dp"
-            android:text="@string/action_switch_source" />
+            android:background="@drawable/player_btn_bg"
+                android:text="@string/action_switch_source"
+                android:textColor="#FFFFFF" />
 
         <Button
             android:id="@+id/btn_back"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginLeft="12dp"
-            android:text="@string/action_back" />
+            android:background="@drawable/player_btn_bg"
+                android:text="@string/action_back"
+                android:textColor="#FFFFFF" />
     </LinearLayout>
 </FrameLayout>

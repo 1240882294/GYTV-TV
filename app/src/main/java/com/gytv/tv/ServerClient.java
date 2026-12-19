@@ -25,6 +25,8 @@ final class ServerClient {
 
     static final String PREFS = "gytv_tv_prefs";
     static final String KEY_SERVER = "server_url";
+    /** 固定云端主服务器登录地址（登录页不再显示/修改服务器地址）。 */
+    static final String DEFAULT_SERVER = "https://tv.jypp.top:6433";
     static final String KEY_USERNAME = "username";
     static final String KEY_COOKIE = "auth_cookie";
 
@@ -64,7 +66,11 @@ final class ServerClient {
     ServerClient(Context context) {
         this.context = context.getApplicationContext();
         this.prefs = this.context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
-        this.baseUrl = prefs.getString(KEY_SERVER, "");
+        // 固定登录到云端主服务器，覆盖旧版本保存的其它地址
+        this.baseUrl = DEFAULT_SERVER;
+        if (!DEFAULT_SERVER.equals(prefs.getString(KEY_SERVER, ""))) {
+            prefs.edit().putString(KEY_SERVER, DEFAULT_SERVER).apply();
+        }
         this.cookie = prefs.getString(KEY_COOKIE, "");
         this.userAgent = "GYTV-TV/" + versionName(this.context) + " (Android TV)";
     }
@@ -72,9 +78,9 @@ final class ServerClient {
     static String versionName(Context context) {
         try {
             PackageInfo info = context.getPackageManager().getPackageInfo(context.getPackageName(), 0);
-            return info.versionName == null ? "1.1.0" : info.versionName;
+            return info.versionName == null ? "1.3.0" : info.versionName;
         } catch (Exception e) {
-            return "1.1.0";
+            return "1.3.0";
         }
     }
 

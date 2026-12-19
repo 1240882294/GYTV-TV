@@ -5,6 +5,7 @@ import android.app.AlertDialog;
 import android.content.DialogInterface;
 import android.content.Intent;
 import android.os.Bundle;
+import android.view.LayoutInflater;
 import android.view.View;
 import android.widget.Button;
 import android.widget.ImageView;
@@ -45,6 +46,9 @@ public class DetailActivity extends Activity {
     private TextView tvCommentsTitle;
     private TextView tvStatus;
     private LinearLayout llComments;
+    private TextView tvRecTitle;
+    private View hsRecs;
+    private LinearLayout llRecs;
     private ImageView ivPoster;
     private Button btnEpisodes;
 
@@ -80,6 +84,9 @@ public class DetailActivity extends Activity {
         tvCommentsTitle = (TextView) findViewById(R.id.tv_comments_title);
         tvStatus = (TextView) findViewById(R.id.tv_status);
         llComments = (LinearLayout) findViewById(R.id.ll_comments);
+        tvRecTitle = (TextView) findViewById(R.id.tv_rec_title);
+        hsRecs = findViewById(R.id.hs_recs);
+        llRecs = (LinearLayout) findViewById(R.id.ll_recs);
         ivPoster = (ImageView) findViewById(R.id.iv_poster);
         btnEpisodes = (Button) findViewById(R.id.btn_episodes);
         Button btnBest = (Button) findViewById(R.id.btn_resume_best);
@@ -210,6 +217,7 @@ public class DetailActivity extends Activity {
 
         renderCast();
         renderComments();
+        renderRecommends();
         renderMeta();
     }
 
@@ -306,6 +314,48 @@ public class DetailActivity extends Activity {
             lp.topMargin = dp(8);
             llComments.addView(box, lp);
         }
+    }
+
+    /** 相关推荐：横向海报卡片，点击进入对应节目详情页。 */
+    private void renderRecommends() {
+        if (llRecs == null || tvRecTitle == null || hsRecs == null) {
+            return;
+        }
+        llRecs.removeAllViews();
+        if (info == null || info.recommends.isEmpty()) {
+            tvRecTitle.setVisibility(View.GONE);
+            hsRecs.setVisibility(View.GONE);
+            return;
+        }
+        int max = Math.min(info.recommends.size(), 10);
+        for (int i = 0; i < max; i++) {
+            final ProgramInfo.Recommend rec = info.recommends.get(i);
+            View card = LayoutInflater.from(this).inflate(R.layout.item_poster, llRecs, false);
+            TextView title = (TextView) card.findViewById(R.id.tv_poster_title);
+            TextView meta = (TextView) card.findViewById(R.id.tv_poster_meta);
+            ImageView poster = (ImageView) card.findViewById(R.id.iv_poster);
+            title.setText(rec.title);
+            meta.setText(rec.year == null ? "" : rec.year);
+            ImageLoader.load(this, client, rec.poster, poster, dp(112), dp(158));
+            card.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    Intent intent = new Intent(DetailActivity.this, DetailActivity.class);
+                    intent.putExtra("title", rec.title);
+                    intent.putExtra("year", rec.year);
+                    intent.putExtra("douban_id", rec.id);
+                    intent.putExtra("poster", rec.poster);
+                    startActivity(intent);
+                }
+            });
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+            lp.rightMargin = dp(8);
+            card.setLayoutParams(lp);
+            llRecs.addView(card);
+        }
+        tvRecTitle.setVisibility(View.VISIBLE);
+        hsRecs.setVisibility(View.VISIBLE);
     }
 
     private void renderMeta() {

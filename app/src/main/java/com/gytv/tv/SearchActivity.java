@@ -1,7 +1,9 @@
 package com.gytv.tv;
 
 import android.app.Activity;
+import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -17,6 +19,7 @@ import android.widget.Button;
 import android.widget.EditText;
 import android.widget.ListView;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -28,7 +31,8 @@ import java.util.List;
  * TV 端聚合搜索（v1.2.0 新增联想搜索）：
  *  - 输入时 300ms 防抖调用服务端 /api/search/suggestions?q= 拉取联想词，结果列表实时展示；
  *  - 点击联想词或直接点击搜索：调用 /api/search 聚合全部片源，按相关性排序；
- *  - 选择结果进入详情页（节目信息 + 评论 + 选集）。
+ *  - 选择结果进入详情页（节目信息 + 评论 + 选集）；
+ *  - v1.3.0 新增最近搜索历史（本地保存最多 12 条，输入为空时展示，长按清空）。
  */
 public class SearchActivity extends Activity {
 
@@ -44,6 +48,9 @@ public class SearchActivity extends Activity {
     }
 
     private static final long SUGGEST_DEBOUNCE_MS = 300L;
+    private static final String PREF_NAME = "gytv_tv_prefs";
+    private static final String KEY_SEARCH_HISTORY = "search_history";
+    private static final int MAX_HISTORY = 12;
 
     private ServerClient client;
     private EditText etQuery;
@@ -56,7 +63,9 @@ public class SearchActivity extends Activity {
     private ItemAdapter adapter;
 
     private final List<String> suggestions = new ArrayList<String>();
+    private final List<String> history = new ArrayList<String>();
     private SuggestAdapter suggestAdapter;
+    private boolean showingHistory = false;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private Runnable pendingSuggest;
     private int suggestSeq = 0;
@@ -122,6 +131,19 @@ public class SearchActivity extends Activity {
                 runSearch();
             }
         });
+        lvSuggestions.setOnItemLongClickListener(new AdapterView.OnItemLongClickListener() {
+            @Override
+            public boolean onItemLongClick(AdapterView<?> parent, View view, int position, long id) {
+                if (showingHistory) {
+                    history.clear();
+                    saveHistory();
+                    hideSuggestions();
+                    Toast.makeText(SearchActivity.this, "已清空搜索历史", Toast.LENGTH_SHORT).show();
+                    return true;
+                }
+                return false;
+            }
+        });
 
         etQuery.addTextChangedListener(new TextWatcher() {
             @Override
@@ -139,13 +161,17 @@ public class SearchActivity extends Activity {
                 }
                 String q = s == null ? "" : s.toString().trim();
                 if (q.length() == 0) {
-                    hideSuggestions();
+                    showHistory();
                     return;
+                }
+                if (showingHistory) {
+                    hideSuggestions();
                 }
                 scheduleSuggestions(q);
             }
         });
         etQuery.requestFocus();
+        showHistory();
     }
 
     @Override
@@ -208,6 +234,8 @@ public class SearchActivity extends Activity {
                             suggestions.clear();
                             suggestions.addAll(parsed);
                             suggestAdapter.notifyDataSetChanged();
+                            showingHistory = false;
+                            tvSuggestTitle.setText(R.string.title_search_suggestions);
                             tvSuggestTitle.setVisibility(View.VISIBLE);
                             lvSuggestions.setVisibility(View.VISIBLE);
                             lvResults.setVisibility(View.GONE);
@@ -227,6 +255,7 @@ public class SearchActivity extends Activity {
             return;
         }
         showingSuggestions = false;
+        showingHistory = false;
         suggestSeq++;
         if (pendingSuggest != null) {
             handler.removeCallbacks(pendingSuggest);
@@ -240,6 +269,65 @@ public class SearchActivity extends Activity {
         }
     }
 
+    private void loadHistory() {
+        history.clear();
+        try {
+            SharedPreferences prefs = getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE);
+            String raw = prefs.getString(KEY_SEARCH_HISTORY, "[]");
+            JSONArray arr = new JSONArray(raw);
+            for (int i = 0; i < arr.length() && history.size() < MAX_HISTORY; i++) {
+                String term = arr.optString(i, "").trim();
+                if (term.length() > 0 && !history.contains(term)) {
+                    history.add(term);
+                }
+            }
+        } catch (Exception ignored) {
+        }
+    }
+
+    private void saveHistory() {
+        try {
+            JSONArray arr = new JSONArray();
+            for (int i = 0; i < history.size() && i < MAX_HISTORY; i++) {
+                arr.put(history.get(i));
+            }
+            getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE).edit()
+                    .putString(KEY_SEARCH_HISTORY, arr.toString()).apply();
+        } catch (Exception ignored) {
+        }
+    }
+
+    private void rememberQuery(String query) {
+        String term = query == null ? "" : query.trim();
+        if (term.length() == 0) {
+            return;
+        }
+        loadHistory();
+        history.remove(term);
+        history.add(0, term);
+        while (history.size() > MAX_HISTORY) {
+            history.remove(history.size() - 1);
+        }
+        saveHistory();
+    }
+
+    private void showHistory() {
+        loadHistory();
+        if (history.isEmpty()) {
+            hideSuggestions();
+            return;
+        }
+        suggestions.clear();
+        suggestions.addAll(history);
+        suggestAdapter.notifyDataSetChanged();
+        showingHistory = true;
+        showingSuggestions = true;
+        tvSuggestTitle.setText("最近搜索（点击直接搜索 · 长按清空）");
+        tvSuggestTitle.setVisibility(View.VISIBLE);
+        lvSuggestions.setVisibility(View.VISIBLE);
+        lvResults.setVisibility(View.GONE);
+    }
+
     private void runSearch() {
         hideSuggestions();
         final String q = etQuery.getText().toString().trim();
@@ -247,6 +335,7 @@ public class SearchActivity extends Activity {
             tvStatus.setText("请输入片名");
             return;
         }
+        rememberQuery(q);
         try {
             InputMethodManager imm = (InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
             if (imm != null) {

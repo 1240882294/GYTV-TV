@@ -27,9 +27,10 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * GYTV Android TV 客户端 v1.2.0
- *  - 首页：最近观看 + 热门电影 / 热门剧集 / 热门综艺 / 新番放送（/api/home）
- *  - 右上角：设置（缓冲模式、海报缓存上限/清理、重新登录、检查更新）与用户管理（点击切换 / 长按删除 / 添加）
+ * GYTV Android TV 客户端 v1.3.0
+ *  - 首页：最近观看 + 热门电影 / 热门剧集 / 热门综艺 / 新番放送（/api/home），顶栏仅保留 搜索/刷新/设置/用户
+ *  - 登录页固定服务器 https://tv.jypp.top:6433，仅需输入用户名和密码
+ *  - 右上角：设置（版本/服务器/账号/海报缓存/缓冲模式、清理缓存、切换账号、检查更新）与用户管理（点击切换 / 长按删除 / 添加）
  *  - 海报本地缓存（PosterCache，容量上限自动淘汰最旧海报），最近观看海报自动预取
  *  - 启动自动检查远程更新（/api/ota/check），以后全部通过服务器 OTA 推送
  */
@@ -38,14 +39,9 @@ public class MainActivity extends Activity {
     private ServerClient client;
     private View setupPanel;
     private View mainPanel;
-    private EditText etServer;
     private EditText etUsername;
     private EditText etPassword;
     private TextView tvSetupMessage;
-    private TextView tvVersion;
-    private TextView tvAccount;
-    private TextView tvCacheInfo;
-    private TextView tvStatus;
     private LinearLayout llRecords;
     private LinearLayout llMovies;
     private LinearLayout llTv;
@@ -67,24 +63,15 @@ public class MainActivity extends Activity {
 
         setupPanel = findViewById(R.id.setup_panel);
         mainPanel = findViewById(R.id.main_panel);
-        etServer = (EditText) findViewById(R.id.et_server);
         etUsername = (EditText) findViewById(R.id.et_username);
         etPassword = (EditText) findViewById(R.id.et_password);
         tvSetupMessage = (TextView) findViewById(R.id.tv_setup_message);
-        tvVersion = (TextView) findViewById(R.id.tv_version);
-        tvAccount = (TextView) findViewById(R.id.tv_account);
-        tvCacheInfo = (TextView) findViewById(R.id.tv_cache_info);
-        tvStatus = (TextView) findViewById(R.id.tv_status);
         llRecords = (LinearLayout) findViewById(R.id.ll_records);
         llMovies = (LinearLayout) findViewById(R.id.ll_movies);
         llTv = (LinearLayout) findViewById(R.id.ll_tv);
         llVariety = (LinearLayout) findViewById(R.id.ll_variety);
         llBangumi = (LinearLayout) findViewById(R.id.ll_bangumi);
 
-        tvVersion.setText("Android TV 客户端 v" + ServerClient.versionName(this));
-
-        String savedServer = client.getBaseUrl();
-        etServer.setText(savedServer.length() > 0 ? savedServer : "http://192.168.1.100:3030");
         etUsername.setText(client.getSavedUsername());
 
         findViewById(R.id.btn_login).setOnClickListener(new View.OnClickListener() {
@@ -103,12 +90,6 @@ public class MainActivity extends Activity {
             @Override
             public void onClick(View v) {
                 refreshAll(false);
-            }
-        });
-        findViewById(R.id.btn_update).setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                checkUpdate(true);
             }
         });
         findViewById(R.id.btn_settings).setOnClickListener(new View.OnClickListener() {
@@ -157,35 +138,32 @@ public class MainActivity extends Activity {
         setupPanel.setVisibility(View.VISIBLE);
         mainPanel.setVisibility(View.GONE);
         tvSetupMessage.setText(message);
-        etServer.setText(client.getBaseUrl());
         etUsername.setText(client.getSavedUsername().length() > 0 ? client.getSavedUsername() : etUsername.getText().toString());
         etPassword.setText("");
-        etServer.requestFocus();
-        if (tvVersion != null) {
-            tvVersion.setText("Android TV 客户端 v" + ServerClient.versionName(this));
+        if (etUsername.getText().length() > 0) {
+            etPassword.requestFocus();
+        } else {
+            etUsername.requestFocus();
         }
     }
 
     private void showMain() {
         setupPanel.setVisibility(View.GONE);
         mainPanel.setVisibility(View.VISIBLE);
-        tvAccount.setText("服务器：" + client.getBaseUrl() + "  ·  账号：" + client.getSavedUsername());
-        updateCacheInfo();
     }
 
-    private void updateCacheInfo() {
-        long bytes = PosterCache.totalBytes(this);
-        int count = PosterCache.count(this);
-        tvCacheInfo.setText("海报缓存 " + PosterCache.formatSize(bytes) + " / " + count + " 张（上限 "
-                + AppSettings.posterCacheMb(this) + " MB）");
+    private String cacheSummary() {
+        return PosterCache.formatSize(PosterCache.totalBytes(this)) + " / " + PosterCache.count(this)
+                + " 张（上限 " + AppSettings.posterCacheMb(this) + " MB）";
     }
 
     private void doLogin() {
-        final String server = ServerClient.normalizeBaseUrl(etServer.getText().toString());
+        // 登录地址固定为云端主服务器，登录页不再展示服务器地址输入框
+        final String server = ServerClient.DEFAULT_SERVER;
         final String username = etUsername.getText().toString().trim();
         final String password = etPassword.getText().toString();
-        if (server.length() == 0) {
-            tvSetupMessage.setText("请填写服务器地址");
+        if (username.length() == 0) {
+            tvSetupMessage.setText("请填写用户名");
             return;
         }
         if (password.length() == 0) {
@@ -193,7 +171,7 @@ public class MainActivity extends Activity {
             return;
         }
         client.configure(server, username);
-        tvSetupMessage.setText("正在登录 " + server + " …");
+        tvSetupMessage.setText("正在登录…");
         new Thread(new Runnable() {
             @Override
             public void run() {
@@ -223,7 +201,6 @@ public class MainActivity extends Activity {
     private void refreshAll(final boolean silent) {
         loadRecords(silent);
         loadHome(silent);
-        updateCacheInfo();
     }
 
     private void handleAuthExpired(Exception e) {
@@ -241,9 +218,6 @@ public class MainActivity extends Activity {
             return;
         }
         loadingRecords = true;
-        if (!silent) {
-            tvStatus.setText("正在加载云端观看记录…");
-        }
         new Thread(new Runnable() {
             @Override
             public void run() {
@@ -258,8 +232,6 @@ public class MainActivity extends Activity {
                             records.addAll(parsed);
                             renderRecords();
                             prefetchRecordPosters();
-                            updateCacheInfo();
-                            updateStatus();
                         }
                     });
                 } catch (final Exception e) {
@@ -269,7 +241,7 @@ public class MainActivity extends Activity {
                             loadingRecords = false;
                             handleAuthExpired(e);
                             if (!silent) {
-                                tvStatus.setText("加载观看记录失败：" + (e.getMessage() == null ? "网络错误" : e.getMessage()));
+                                Toast.makeText(MainActivity.this, "加载观看记录失败：" + (e.getMessage() == null ? "网络错误" : e.getMessage()), Toast.LENGTH_SHORT).show();
                             }
                         }
                     });
@@ -345,7 +317,6 @@ public class MainActivity extends Activity {
                             loadingHome = false;
                             homePage = page;
                             renderHome();
-                            updateStatus();
                         }
                     });
                 } catch (final Exception e) {
@@ -355,7 +326,7 @@ public class MainActivity extends Activity {
                             loadingHome = false;
                             handleAuthExpired(e);
                             if (!silent) {
-                                tvStatus.setText("加载首页热门失败：" + (e.getMessage() == null ? "网络错误" : e.getMessage()));
+                                Toast.makeText(MainActivity.this, "加载首页热门失败：" + (e.getMessage() == null ? "网络错误" : e.getMessage()), Toast.LENGTH_SHORT).show();
                             }
                         }
                     });
@@ -426,18 +397,6 @@ public class MainActivity extends Activity {
         return card;
     }
 
-    private void updateStatus() {
-        StringBuilder sb = new StringBuilder();
-        sb.append("云端观看记录 ").append(records.size()).append(" 条（同一内容仅保留一条，切换源满 15 秒自动覆盖）");
-        if (homePage != null) {
-            sb.append("  ·  首页热门已更新");
-            if (homePage.cached) {
-                sb.append("（服务端缓存）");
-            }
-        }
-        tvStatus.setText(sb.toString());
-    }
-
     private void openProgram(HomeFeed.Item item) {
         Intent intent = new Intent(this, DetailActivity.class);
         intent.putExtra("title", item.title);
@@ -451,16 +410,21 @@ public class MainActivity extends Activity {
 
     private void showSettingsDialog() {
         final String bufferLabel = AppSettings.bufferModeLabel(AppSettings.bufferMode(this));
+        String details = "版本：v" + ServerClient.versionName(this)
+                + "\n服务器：" + client.getBaseUrl()
+                + "\n账号：" + (client.getSavedUsername().length() > 0 ? client.getSavedUsername() : "未登录")
+                + "\n海报缓存：" + cacheSummary()
+                + "\n缓冲模式：" + bufferLabel;
         final String[] items = new String[] {
-                "缓冲模式：" + bufferLabel,
-                "海报缓存上限：" + AppSettings.posterCacheMb(this) + " MB（当前占用 "
-                        + PosterCache.formatSize(PosterCache.totalBytes(this)) + " / " + PosterCache.count(this) + " 张）",
+                "切换缓冲模式",
+                "设置海报缓存上限",
                 "清理海报缓存",
-                "修改服务器地址 / 重新登录",
+                "切换账号 / 重新登录",
                 "检查更新"
         };
         new AlertDialog.Builder(this)
                 .setTitle("设置")
+                .setMessage(details)
                 .setItems(items, new DialogInterface.OnClickListener() {
                     @Override
                     public void onClick(DialogInterface dialog, int which) {
@@ -471,7 +435,8 @@ public class MainActivity extends Activity {
                         } else if (which == 2) {
                             confirmClearCache();
                         } else if (which == 3) {
-                            showSetup("修改服务器地址或重新登录");
+                            client.clearSession();
+                            showSetup("请重新登录");
                         } else if (which == 4) {
                             checkUpdate(true);
                         }
@@ -527,7 +492,6 @@ public class MainActivity extends Activity {
                     public void onClick(DialogInterface dialog, int which) {
                         AppSettings.setPosterCacheMb(MainActivity.this, choices[which]);
                         PosterCache.trim(MainActivity.this, AppSettings.posterCacheMaxBytes(MainActivity.this));
-                        updateCacheInfo();
                         dialog.dismiss();
                         Toast.makeText(MainActivity.this, "海报缓存上限已设为 " + choices[which] + " MB", Toast.LENGTH_SHORT).show();
                     }
@@ -545,7 +509,6 @@ public class MainActivity extends Activity {
                     @Override
                     public void onClick(DialogInterface dialog, int which) {
                         PosterCache.clear(MainActivity.this);
-                        updateCacheInfo();
                         Toast.makeText(MainActivity.this, "海报缓存已清空", Toast.LENGTH_SHORT).show();
                     }
                 })
@@ -556,7 +519,6 @@ public class MainActivity extends Activity {
     // ==================== 用户管理 ====================
 
     private void showUsersDialog() {
-        tvStatus.setText("正在读取用户列表…");
         new Thread(new Runnable() {
             @Override
             public void run() {
@@ -688,7 +650,6 @@ public class MainActivity extends Activity {
     private void doSwitchUser(final String targetUsername, final String password) {
         final String oldUsername = client.getSavedUsername();
         client.configure(client.getBaseUrl(), targetUsername);
-        tvStatus.setText("正在切换到用户 " + targetUsername + " …");
         new Thread(new Runnable() {
             @Override
             public void run() {

@@ -442,13 +442,8 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback {
             lastDurSec = Math.max(0, player.getDuration() / 1000);
         } catch (Exception ignored) {
         }
-        StringBuilder sb = new StringBuilder();
-        sb.append(formatTime(lastPosSec)).append(" / ").append(formatTime(lastDurSec));
-        sb.append("  ·  已观看 ").append(watchedMs / 1000).append("s");
-        if (watchedMs < MIN_WATCH_MS) {
-            sb.append("（满15秒后写入观看记录，秒退不丢旧记录）");
-        }
-        tvProgress.setText(sb.toString());
+        // 播放页底部仅显示进度，不再展示观看记录防呆提示（15 秒防呆逻辑在后台保持不变）
+        tvProgress.setText(formatTime(lastPosSec) + " / " + formatTime(lastDurSec));
     }
 
     private void saveProgress(boolean blocking) {
