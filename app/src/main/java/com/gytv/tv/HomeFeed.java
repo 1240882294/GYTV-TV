@@ -1,16 +1,27 @@
 package com.gytv.tv;
 
+import android.content.Context;
+
 import org.json.JSONArray;
 import org.json.JSONObject;
 
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
 import java.util.ArrayList;
 import java.util.List;
 
 /**
  * TV 端首页热门数据（GET /api/home）：
  *  hotMovies 热门电影 / hotTvShows 热门剧集 / hotVarietyShows 热门综艺 / bangumiToday 今日新番
+ *
+ * T2.4.7：公共首页数据（所有账号/终端共用同一份）拉取成功后固化到本地
+ * files/home_snapshot_v1.json，启动或切换账号时先读本地快照秒开，再向服务器刷新。
  */
 final class HomeFeed {
+
+    private static final String SNAPSHOT_FILE = "home_snapshot_v1.json";
 
     static final class Item {
         String id = "";
@@ -43,7 +54,85 @@ final class HomeFeed {
     }
 
     static Page fetch(ServerClient client, int limit) throws Exception {
-        return parse(client.getJson("/api/home?limit=" + limit));
+        return fetch(null, client, limit);
+    }
+
+    /** 从服务器获取公共首页数据；成功后把原始 JSON 固化到本地快照。 */
+    static Page fetch(Context context, ServerClient client, int limit) throws Exception {
+        JSONObject root = client.getJson("/api/home?limit=" + limit);
+        if (context != null) {
+            saveLocal(context, root);
+        }
+        return parse(root);
+    }
+
+    /** 读取本地固化的公共首页数据快照（不存在/损坏返回 null）。 */
+    static Page loadLocal(Context context) {
+        JSONObject root = loadLocalRaw(context);
+        if (root == null) {
+            return null;
+        }
+        try {
+            return parse(root);
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    private static JSONObject loadLocalRaw(Context context) {
+        if (context == null) {
+            return null;
+        }
+        File file = new File(context.getApplicationContext().getFilesDir(), SNAPSHOT_FILE);
+        if (!file.exists() || file.length() < 16) {
+            return null;
+        }
+        FileInputStream in = null;
+        try {
+            in = new FileInputStream(file);
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            byte[] buf = new byte[8192];
+            int n;
+            while ((n = in.read(buf)) != -1) {
+                out.write(buf, 0, n);
+            }
+            return new JSONObject(new String(out.toByteArray(), "UTF-8"));
+        } catch (Exception e) {
+            return null;
+        } finally {
+            if (in != null) {
+                try { in.close(); } catch (Exception ignored) { }
+            }
+        }
+    }
+
+    private static void saveLocal(Context context, JSONObject root) {
+        if (context == null || root == null) {
+            return;
+        }
+        File dir = context.getApplicationContext().getFilesDir();
+        if (!dir.exists()) {
+            dir.mkdirs();
+        }
+        File target = new File(dir, SNAPSHOT_FILE);
+        File tmp = new File(dir, SNAPSHOT_FILE + ".part");
+        FileOutputStream fos = null;
+        try {
+            fos = new FileOutputStream(tmp);
+            fos.write(root.toString().getBytes("UTF-8"));
+            fos.flush();
+            try { fos.close(); } catch (Exception ignored) { }
+            fos = null;
+            if (target.exists()) {
+                target.delete();
+            }
+            if (!tmp.renameTo(target)) {
+                tmp.delete();
+            }
+        } catch (Exception e) {
+            try { if (fos != null) fos.close(); } catch (Exception ignored) { }
+            try { tmp.delete(); } catch (Exception ignored) { }
+        }
     }
 
     static Page parse(JSONObject root) {

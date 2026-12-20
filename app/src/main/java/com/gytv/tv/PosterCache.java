@@ -11,18 +11,24 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * GYTV-TV v1.2.0 海报本地缓存（磁盘 LRU）：
- *  - 目录：files/posters/
- *  - 容量上限来自 AppSettings.posterCacheMb()（默认 30MB，可在「设置」调整）
+ * GYTV-TV 海报本地缓存（磁盘 LRU，T2.4.7 分层）：
+ *  - 公共海报目录：files/posters/（所有账号共用：热门电影/热门剧集/热门综艺/今日新番/详情/搜索）
+ *  - 用户专属目录：files/posters/users/<用户哈希>/（最近播放的观看记录海报，按用户隔离）
+ *  - 容量上限来自 AppSettings.posterCacheMb()（默认 30MB，可在「设置」调整），公共与用户目录合计占用
  *  - 读取命中会刷新最近使用时间；写入超出上限时自动删除最久未使用的旧海报
- *  - 最近观看记录、首页热门、详情页海报都会写入缓存
+ *  - 切换账号时公共目录继续复用，最近播放自动读取该用户自己的目录
  */
 final class PosterCache {
 
     private static final String DIR_NAME = "posters";
+    private static final String USERS_DIR = "users";
+    private static final String RECORD_POSTER_PATH = "/api/playrecords/poster";
     private static final long MIN_VALID_BYTES = 64L;
+    /** 同一海报地址并发抓取锁：避免列表重复渲染/预取同时下载多份同一张海报 */
+    private static final ConcurrentHashMap<String, Object> FETCH_LOCKS = new ConcurrentHashMap<String, Object>();
 
     private PosterCache() {
     }
@@ -33,6 +39,32 @@ final class PosterCache {
             d.mkdirs();
         }
         return d;
+    }
+
+    private static File usersRoot(Context context) {
+        File d = new File(dir(context), USERS_DIR);
+        if (!d.exists()) {
+            d.mkdirs();
+        }
+        return d;
+    }
+
+    /** 用户专属海报目录（按用户名哈希隔离，切换账号自动对应各自目录）。 */
+    static File userDir(Context context, String username) {
+        String name = username == null ? "" : username.trim();
+        if (name.length() == 0) {
+            return null;
+        }
+        File d = new File(usersRoot(context), keyOf("user:" + name));
+        if (!d.exists()) {
+            d.mkdirs();
+        }
+        return d;
+    }
+
+    /** 观看记录的服务端海报地址（按用户隔离缓存）；其余公共图片共用根目录。 */
+    static boolean isUserScopedUrl(String normalizedUrl) {
+        return normalizedUrl != null && normalizedUrl.contains(RECORD_POSTER_PATH);
     }
 
     /** 把相对地址（/api/...）补全为服务器地址；// 开头补 https: */
@@ -69,13 +101,38 @@ final class PosterCache {
         return new File(dir(context), keyOf(normalizedUrl) + ".img");
     }
 
-    /** 命中缓存：刷新 lastModified 作为 LRU 顺序，返回文件；未命中返回 null。 */
+    private static File fileForScope(Context context, String username, String normalizedUrl) {
+        File targetDir = dir(context);
+        if (username != null && username.trim().length() > 0
+                && isUserScopedUrl(normalizedUrl)) {
+            File ud = userDir(context, username);
+            if (ud != null) {
+                targetDir = ud;
+            }
+        }
+        return new File(targetDir, keyOf(normalizedUrl) + ".img");
+    }
+
+    /** 命中公共缓存（不看用户目录）：刷新 lastModified 作为 LRU 顺序，返回文件；未命中返回 null。 */
     static File getCached(Context context, String url) {
         String n = normalizeUrl(null, url);
         if (n.length() == 0 || n.startsWith("/")) {
             return null;
         }
-        File f = fileFor(context, n);
+        return getCachedNormalized(context, null, n);
+    }
+
+    /**
+     * 命中分层缓存（normalizedUrl 需为绝对地址）：
+     *  - 观看记录海报且提供 username → 该用户专属目录
+     *  - 其它公共海报 → 公共根目录
+     */
+    static File getCachedNormalized(Context context, String username, String normalizedUrl) {
+        if (normalizedUrl == null || normalizedUrl.length() == 0
+                || normalizedUrl.startsWith("/")) {
+            return null;
+        }
+        File f = fileForScope(context, username, normalizedUrl);
         if (f.exists() && f.length() >= MIN_VALID_BYTES) {
             f.setLastModified(System.currentTimeMillis());
             return f;
@@ -83,35 +140,57 @@ final class PosterCache {
         return null;
     }
 
-    /** 下载并写入缓存（同步，需在后台线程调用），随后按容量上限淘汰旧海报。 */
+    /** 下载并写入公共缓存（同步，需在后台线程调用），随后按容量上限淘汰旧海报。 */
     static File fetch(Context context, ServerClient client, String url) throws Exception {
         String n = normalizeUrl(client, url);
         if (n.length() == 0) {
             throw new IllegalArgumentException("图片地址为空");
         }
-        File target = fileFor(context, n);
-        byte[] bytes = client.getBytes(n, 12000);
-        if (bytes == null || bytes.length < MIN_VALID_BYTES) {
-            throw new IllegalStateException("图片内容为空");
+        return fetchNormalized(context, client, null, n);
+    }
+
+    /** 下载并写入分层缓存（观看记录海报写用户目录，其余写公共目录）。 */
+    static File fetchNormalized(Context context, ServerClient client, String username,
+                                String normalizedUrl) throws Exception {
+        String n = normalizedUrl == null ? "" : normalizedUrl.trim();
+        if (n.length() == 0) {
+            throw new IllegalArgumentException("图片地址为空");
         }
-        File tmp = new File(dir(context), target.getName() + ".part");
-        FileOutputStream fos = new FileOutputStream(tmp);
-        try {
-            fos.write(bytes);
-            fos.flush();
-        } finally {
-            try { fos.close(); } catch (Exception ignored) { }
+        File target = fileForScope(context, username, n);
+        String lockKey = target.getAbsolutePath();
+        Object fresh = new Object();
+        Object existingLock = FETCH_LOCKS.putIfAbsent(lockKey, fresh);
+        Object lock = existingLock == null ? fresh : existingLock;
+        synchronized (lock) {
+            // 等待期间其它线程可能已下载完成：直接复用，避免重复请求
+            if (target.exists() && target.length() >= MIN_VALID_BYTES) {
+                target.setLastModified(System.currentTimeMillis());
+                return target;
+            }
+            byte[] bytes = client.getBytes(n, 12000);
+            if (bytes == null || bytes.length < MIN_VALID_BYTES) {
+                throw new IllegalStateException("图片内容为空");
+            }
+            // 并发加载同一海报时使用独立临时文件，避免互相覆盖导致写入失败
+            File tmp = new File(target.getParentFile(), target.getName() + "." + System.nanoTime() + ".part");
+            FileOutputStream fos = new FileOutputStream(tmp);
+            try {
+                fos.write(bytes);
+                fos.flush();
+            } finally {
+                try { fos.close(); } catch (Exception ignored) { }
+            }
+            if (target.exists()) {
+                target.delete();
+            }
+            if (!tmp.renameTo(target)) {
+                tmp.delete();
+                throw new IllegalStateException("写入海报缓存失败");
+            }
+            target.setLastModified(System.currentTimeMillis());
+            trim(context, AppSettings.posterCacheMaxBytes(context));
+            return target;
         }
-        if (target.exists()) {
-            target.delete();
-        }
-        if (!tmp.renameTo(target)) {
-            tmp.delete();
-            throw new IllegalStateException("写入海报缓存失败");
-        }
-        target.setLastModified(System.currentTimeMillis());
-        trim(context, AppSettings.posterCacheMaxBytes(context));
-        return target;
     }
 
     static File getOrFetch(Context context, ServerClient client, String url) {
@@ -119,12 +198,12 @@ final class PosterCache {
         if (n.length() == 0) {
             return null;
         }
-        File cached = getCached(context, n);
+        File cached = getCachedNormalized(context, null, n);
         if (cached != null) {
             return cached;
         }
         try {
-            return fetch(context, client, n);
+            return fetchNormalized(context, client, null, n);
         } catch (Exception e) {
             return null;
         }
@@ -155,14 +234,34 @@ final class PosterCache {
         }
     }
 
+    private static void collectFiles(File folder, List<File> out) {
+        File[] files = folder.listFiles();
+        if (files == null) {
+            return;
+        }
+        for (File f : files) {
+            if (f.isDirectory()) {
+                collectFiles(f, out);
+            } else if (f.isFile() && f.getName().endsWith(".img")) {
+                out.add(f);
+            }
+        }
+    }
+
     static long totalBytes(Context context) {
-        File[] files = dir(context).listFiles();
+        return sumFiles(dir(context));
+    }
+
+    private static long sumFiles(File folder) {
+        File[] files = folder.listFiles();
         if (files == null) {
             return 0L;
         }
         long total = 0L;
         for (File f : files) {
-            if (f.isFile()) {
+            if (f.isDirectory()) {
+                total += sumFiles(f);
+            } else if (f.isFile()) {
                 total += f.length();
             }
         }
@@ -170,32 +269,21 @@ final class PosterCache {
     }
 
     static int count(Context context) {
-        File[] files = dir(context).listFiles();
-        if (files == null) {
-            return 0;
-        }
-        int n = 0;
-        for (File f : files) {
-            if (f.isFile() && f.getName().endsWith(".img")) {
-                n += 1;
-            }
-        }
-        return n;
+        List<File> list = new ArrayList<File>();
+        collectFiles(dir(context), list);
+        return list.size();
     }
 
-    /** 超出容量上限时，按最近使用时间从旧到新删除，直到占用不超过上限。 */
+    /** 超出容量上限时，公共目录与各用户目录统一按最近使用时间从旧到新删除，直到占用不超过上限。 */
     static void trim(Context context, long maxBytes) {
-        File[] files = dir(context).listFiles();
-        if (files == null || files.length == 0) {
+        List<File> list = new ArrayList<File>();
+        collectFiles(dir(context), list);
+        if (list.isEmpty()) {
             return;
         }
-        List<File> list = new ArrayList<File>();
         long total = 0L;
-        for (File f : files) {
-            if (f.isFile()) {
-                list.add(f);
-                total += f.length();
-            }
+        for (File f : list) {
+            total += f.length();
         }
         if (total <= maxBytes) {
             return;
@@ -222,25 +310,54 @@ final class PosterCache {
         }
     }
 
+    /** 清空全部海报缓存（公共目录 + 各用户目录），用户登录信息保留。 */
     static void clear(Context context) {
-        File[] files = dir(context).listFiles();
+        File root = dir(context);
+        File[] files = root.listFiles();
         if (files == null) {
             return;
         }
         for (File f : files) {
-            try {
-                f.delete();
-            } catch (Exception ignored) {
-            }
+            deleteRecursive(f);
         }
     }
 
-    /** 后台预取最近观看海报（最多 limit 张，已缓存则跳过）。 */
+    private static void deleteRecursive(File f) {
+        if (f == null) {
+            return;
+        }
+        try {
+            if (f.isDirectory()) {
+                File[] children = f.listFiles();
+                if (children != null) {
+                    for (File child : children) {
+                        deleteRecursive(child);
+                    }
+                }
+            }
+            f.delete();
+        } catch (Exception ignored) {
+        }
+    }
+
+    /** 后台预取公共海报（最多 limit 张，已缓存则跳过），写入公共目录。 */
     static void prefetchRecent(final Context context, final ServerClient client, final List<String> urls, final int limit) {
+        prefetchScope(context, client, null, urls, limit);
+    }
+
+    /** 后台预取指定用户的最近播放海报（写入该用户专属目录，已缓存则跳过）。 */
+    static void prefetchUserRecords(final Context context, final ServerClient client, final String username,
+                                    final List<String> urls, final int limit) {
+        prefetchScope(context, client, username, urls, limit);
+    }
+
+    private static void prefetchScope(final Context context, final ServerClient client,
+                                      final String username, final List<String> urls, final int limit) {
         if (urls == null || urls.isEmpty()) {
             return;
         }
         final Context app = context.getApplicationContext();
+        final String scopeUser = username == null ? "" : username.trim();
         new Thread(new Runnable() {
             @Override
             public void run() {
@@ -254,11 +371,11 @@ final class PosterCache {
                         continue;
                     }
                     done += 1;
-                    if (getCached(app, n) != null) {
+                    if (getCachedNormalized(app, scopeUser, n) != null) {
                         continue;
                     }
                     try {
-                        fetch(app, client, n);
+                        fetchNormalized(app, client, scopeUser, n);
                     } catch (Exception ignored) {
                     }
                 }

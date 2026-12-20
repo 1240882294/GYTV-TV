@@ -80,6 +80,8 @@ public class MainActivity extends Activity {
     private boolean otaChecked = false;
     private boolean loadingRecords = false;
     private boolean loadingHome = false;
+    /** 会话代次：切换账号/登录/退出时递增，旧会话的异步结果一律丢弃，避免串号与旧海报残留 */
+    private int sessionGeneration = 0;
     private final Handler main = new Handler(Looper.getMainLooper());
     private boolean longPressFired = false;
     private final Runnable longPressRunnable = new Runnable() {
@@ -276,6 +278,8 @@ public class MainActivity extends Activity {
         }
 
         PosterCache.trim(this, AppSettings.posterCacheMaxBytes(this));
+        // 公共首页数据（热门电影/剧集/综艺/新番）同一份数据所有账号共用：先读本地固化快照秒开
+        homePage = HomeFeed.loadLocal(this);
 
         if (client.hasSession()) {
             showMain();
@@ -407,7 +411,9 @@ public class MainActivity extends Activity {
                         @Override
                         public void run() {
                             AccountManager.addOrUpdate(MainActivity.this, username, password);
+                            beginSessionChange();
                             showMain();
+                            renderActiveTab();
                             refreshAll(false);
                             checkUpdate(false);
                             otaChecked = true;
@@ -430,9 +436,24 @@ public class MainActivity extends Activity {
         loadHome(silent);
     }
 
+    /**
+     * 会话变化（登录 / 切换账号 / 退出 / 登录过期）：
+     *  - 递增代次，让上一账号仍在进行的异步请求结果全部失效
+     *  - 重置加载标记与内存观看记录，避免 loading 卡住新账号刷新
+     *  - 公共首页数据从本地快照恢复（所有账号共用），最近播放海报按新账号自己的目录读取
+     */
+    private void beginSessionChange() {
+        sessionGeneration++;
+        loadingRecords = false;
+        loadingHome = false;
+        records.clear();
+        homePage = HomeFeed.loadLocal(this);
+    }
+
     private void handleAuthExpired(Exception e) {
         if (e instanceof ServerClient.ApiException && ((ServerClient.ApiException) e).code == 401) {
             client.clearSession();
+            beginSessionChange();
             showSetup("登录已过期，请重新登录");
         }
     }
@@ -444,6 +465,7 @@ public class MainActivity extends Activity {
             return;
         }
         loadingRecords = true;
+        final int seq = sessionGeneration;
         new Thread(new Runnable() {
             @Override
             public void run() {
@@ -453,6 +475,9 @@ public class MainActivity extends Activity {
                     runOnUiThread(new Runnable() {
                         @Override
                         public void run() {
+                            if (seq != sessionGeneration) {
+                                return;
+                            }
                             loadingRecords = false;
                             records.clear();
                             records.addAll(parsed);
@@ -466,6 +491,9 @@ public class MainActivity extends Activity {
                     runOnUiThread(new Runnable() {
                         @Override
                         public void run() {
+                            if (seq != sessionGeneration) {
+                                return;
+                            }
                             loadingRecords = false;
                             handleAuthExpired(e);
                             if (!silent) {
@@ -488,7 +516,37 @@ public class MainActivity extends Activity {
             }
         }
         if (!urls.isEmpty()) {
-            PosterCache.prefetchRecent(getApplicationContext(), client, urls, 16);
+            // 最近播放海报按当前账号固化到各自本地目录
+            PosterCache.prefetchUserRecords(getApplicationContext(), client,
+                    client.getSavedUsername(), urls, 16);
+        }
+    }
+
+    /** 公共首页（电影/剧集/综艺/新番）海报后台预热固化到公共目录，切换账号/标签直接读本地。 */
+    private void prefetchHomePosters(HomeFeed.Page page) {
+        if (page == null) {
+            return;
+        }
+        List<String> urls = new ArrayList<String>();
+        collectPosterUrls(page.hotMovies, urls);
+        collectPosterUrls(page.hotTvShows, urls);
+        collectPosterUrls(page.hotVarietyShows, urls);
+        collectPosterUrls(page.bangumiToday, urls);
+        if (!urls.isEmpty()) {
+            PosterCache.prefetchRecent(getApplicationContext(), client, urls, 30);
+        }
+    }
+
+    private static void collectPosterUrls(List<HomeFeed.Item> list, List<String> out) {
+        if (list == null) {
+            return;
+        }
+        for (int i = 0; i < list.size(); i++) {
+            HomeFeed.Item item = list.get(i);
+            String poster = item.bestPoster();
+            if (poster != null && poster.length() > 0) {
+                out.add(poster);
+            }
         }
     }
 
@@ -505,8 +563,14 @@ public class MainActivity extends Activity {
             tabButtons[i].setTextColor(selected ? 0xFF052E1A : 0xFFC7D2DE);
             tabButtons[i].setTypeface(null, selected ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL);
         }
-        if (index != TAB_RECORDS && homePage == null && !loadingHome) {
-            loadHome(true);
+        if (index != TAB_RECORDS) {
+            if (homePage == null) {
+                // 本地固化的公共数据快照优先，缺失才向服务器请求
+                homePage = HomeFeed.loadLocal(this);
+            }
+            if (homePage == null && !loadingHome) {
+                loadHome(true);
+            }
         }
         gvContent.setNextFocusUpId(tabButtons[index].getId());
         renderActiveTab();
@@ -769,8 +833,9 @@ public class MainActivity extends Activity {
                 card.setClipToOutline(true);
                 card.setOutlineProvider(CARD_OUTLINE);
             }
-            ImageLoader.load(MainActivity.this, client, entry.poster, entry.fallbackPoster,
-                    ivPoster, Math.max(1, posterW), Math.max(1, posterH));
+            // 最近播放海报按当前账号读取本地固化目录；公共海报共用公共目录
+            ImageLoader.load(MainActivity.this, client, client.getSavedUsername(),
+                    entry.poster, entry.fallbackPoster, ivPoster, Math.max(1, posterW), Math.max(1, posterH));
             return card;
         }
     }
@@ -782,25 +847,33 @@ public class MainActivity extends Activity {
             return;
         }
         loadingHome = true;
+        final int seq = sessionGeneration;
         new Thread(new Runnable() {
             @Override
             public void run() {
                 try {
-                    final HomeFeed.Page page = HomeFeed.fetch(client, 20);
+                    final HomeFeed.Page page = HomeFeed.fetch(MainActivity.this, client, 20);
                     runOnUiThread(new Runnable() {
                         @Override
                         public void run() {
+                            if (seq != sessionGeneration) {
+                                return;
+                            }
                             loadingHome = false;
                             homePage = page;
                             if (activeTab != TAB_RECORDS) {
                                 renderActiveTab();
                             }
+                            prefetchHomePosters(page);
                         }
                     });
                 } catch (final Exception e) {
                     runOnUiThread(new Runnable() {
                         @Override
                         public void run() {
+                            if (seq != sessionGeneration) {
+                                return;
+                            }
                             loadingHome = false;
                             handleAuthExpired(e);
                             if (activeTab != TAB_RECORDS) {
@@ -1037,7 +1110,7 @@ public class MainActivity extends Activity {
 
     private void logoutToSetup(String message) {
         client.clearSession();
-        records.clear();
+        beginSessionChange();
         showSetup(message);
     }
 
@@ -1118,7 +1191,10 @@ public class MainActivity extends Activity {
             @Override
             public void onAccountSwitched(String username) {
                 if (client.hasSession()) {
+                    // 切换账号：清空上一账号的内存记录并递增会话代次，公共缓存继续复用
+                    beginSessionChange();
                     showMain();
+                    renderActiveTab();
                     refreshAll(true);
                 }
             }
