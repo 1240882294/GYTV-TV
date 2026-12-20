@@ -8,13 +8,14 @@ GYTV 的 **Android TV 独立客户端**。与手机端仓库 `GYTV-Mobile` 完�
 
 > 直接点击下方链接即可下载安装包（进入 GitHub Release 后点击 Assets 里的 `.apk`）：
 >
-> ### 👉 [下载最新 TV 端 `gytv-tv-T2.4.6.apk`（185,305 字节）](https://github.com/1240882294/GYTV-TV/releases/download/T2.4.6/gytv-tv-T2.4.6.apk)
+> ### 👉 [下载最新 TV 端 `gytv-tv-T2.4.7.apk`（187,859 字节）](https://github.com/1240882294/GYTV-TV/releases/download/T2.4.7/gytv-tv-T2.4.7.apk)
 >
 > 全部版本列表：[Releases 页面](https://github.com/1240882294/GYTV-TV/releases)
 
 | 版本 | 安装包 | 说明 |
 | --- | --- | --- |
-| **T2.4.6（最新）** | [gytv-tv-T2.4.6.apk](https://github.com/1240882294/GYTV-TV/releases/download/T2.4.6/gytv-tv-T2.4.6.apk) | 最近播放海报优先从服务端持久化地址加载（解析 `cover_server`，`/api/playrecords/poster` 服务端已保存海报直接命中，失败自动回退原始 `cover`）；固定发布签名 `CN=GYTV TV` |
+| **T2.4.7（最新）** | [gytv-tv-T2.4.7.apk](https://github.com/1240882294/GYTV-TV/releases/download/T2.4.7/gytv-tv-T2.4.7.apk) | 公共/用户分层本地海报固化 + 首页公共数据本地快照，修复切换账号后栏目切换海报不刷新（公共海报落公共目录全账号共用，最近播放海报按用户隔离目录固化，内存位图缓存 + 会话代次防串号）；固定发布签名 `CN=GYTV TV` |
+| T2.4.6 | [gytv-tv-T2.4.6.apk](https://github.com/1240882294/GYTV-TV/releases/download/T2.4.6/gytv-tv-T2.4.6.apk) | 最近播放海报优先从服务端持久化地址加载（解析 `cover_server`，`/api/playrecords/poster` 服务端已保存海报直接命中，失败自动回退原始 `cover`）；固定发布签名 `CN=GYTV TV` |
 | T2.4.5 | [gytv-tv-T2.4.5.apk](https://github.com/1240882294/GYTV-TV/releases/download/T2.4.5/gytv-tv-T2.4.5.apk) | 首页「最近播放」长按海报（遥控器长按确认键约 600ms / 触屏长按）弹出确认框删除观看记录（`DELETE /api/playrecords?key=`，成功即时移除并刷新网格计数）；固定发布签名 `CN=GYTV TV` |
 | T2.4.4 | [gytv-tv-T2.4.4.apk](https://github.com/1240882294/GYTV-TV/releases/download/T2.4.4/gytv-tv-T2.4.4.apk) | 修复首次搜索总提示“搜索失败”、第二次才能搜到：`/api/search` 聚合请求超时 15s→45s + 超时/5xx 自动重试一次 + 请求序号防串结果 + 明确错误提示；固定发布签名 `CN=GYTV TV` |
 | T2.4.3 | [gytv-tv-T2.4.3.apk](https://github.com/1240882294/GYTV-TV/releases/download/T2.4.3/gytv-tv-T2.4.3.apk) | 修复搜索界面没有海报（结果行新增 64×96dp 海报缩略图 + 解析 `poster` 缓存加载）+ 新增与 Web 一致的「聚合」开关（默认开启：相关性过滤 + 同名同年按标题/年份/类型分组 + 播放源列表/集数统计），聚合卡片点击后按片名+年份优选播放源；固定发布签名 `CN=GYTV TV` |
@@ -30,7 +31,20 @@ GYTV 的 **Android TV 独立客户端**。与手机端仓库 `GYTV-Mobile` 完�
 | T1.3.1 | [gytv-tv-T1.3.1.apk](https://github.com/1240882294/GYTV-TV/releases/download/T1.3.1/gytv-tv-T1.3.1.apk) | 更早版本（固定签名）；可直接覆盖升级到 `T2.4.0` |
 | v1.0.0 ~ v1.3.0 | 历史归档（旧调试签名，请勿安装） | 与手机端历史 tag 重号，已标记预发布不再参与 OTA，仅仓库留档 |
 
-> ⚠️ 已装 `T1.3.1` / `T2.0.0` / `T2.1.0` / `T2.2.0` / `T2.3.0` / `T2.3.1` / `T2.3.2` / `T2.4.0` / `T2.4.1` / `T2.4.2` / `T2.4.3` / `T2.4.4` / `T2.4.5`（固定签名 `CN=GYTV TV`）可直接 OTA 或覆盖安装 `T2.4.6`；已装 v1.3.0 及更早（旧调试签名）的电视盒子，请先**卸载旧版**再安装 `T2.4.6`。
+> ⚠️ 已装 `T1.3.1` / `T2.0.0` / `T2.1.0` / `T2.2.0` / `T2.3.0` / `T2.3.1` / `T2.3.2` / `T2.4.0` / `T2.4.1` / `T2.4.2` / `T2.4.3` / `T2.4.4` / `T2.4.5` / `T2.4.6`（固定签名 `CN=GYTV TV`）可直接 OTA 或覆盖安装 `T2.4.7`；已装 v1.3.0 及更早（旧调试签名）的电视盒子，请先**卸载旧版**再安装 `T2.4.7`。
+
+## 版本 T2.4.7（公共/用户分层本地海报固化 + 首页公共数据快照，修复切换账号后栏目切换海报不刷新）
+
+- **问题现象**：切换账号后，在「最近播放 / 热门电影 / 热门剧集 / 热门综艺」之间切换时海报偶发刷新不出来。
+- **根因**：① 旧实现只有全局共享的磁盘海报缓存（不区分公共与用户、没有内存位图缓存），切换栏目/账号时海报需重新读盘解码，容易闪白；② 首页 `/api/home` 与公共海报此前只在服务端内存缓存，服务重启即失，TV 端也没有首页本地快照，每次启动都要等网络；③ 切换账号时加载状态（`loadingRecords`/`loadingHome`）与旧账号异步回调没有代次隔离，可能被旧任务覆盖或卡住；④ 同一张海报被网格渲染与后台预取同时下载时共用一个 `.part` 临时文件，互相覆盖导致写入失败。
+- **实现**：
+  - `PosterCache`：拆分为公共目录 `files/posters/`（所有账号共用：热门电影/剧集/综艺/新番、搜索、详情等公共海报）与用户目录 `files/posters/users/<md5("user:"+username)>/`（`/api/playrecords/poster` 观看记录海报按用户隔离）；新增 `isUserScopedUrl`、`userDir`、`getCachedNormalized`、`fetchNormalized`、`prefetchUserRecords`；`trim`/`count`/`totalBytes`/`clear` 递归覆盖公共与所有用户目录；同图并发下载按目标路径加锁（`FETCH_LOCKS`）并在锁内复检已存在，临时文件使用唯一名写入；
+  - `ImageLoader`：新增内存位图 `LruCache`（key `scopeUser@url|w x h`，切换栏目/账号命中即显示不闪白），新增 `load(context, client, username, url, fallbackUrl, target, w, h)` 重载，主地址失败自动回退 `fallbackUrl`（公共目录）；
+  - `HomeFeed`：`fetch` 成功后将 `/api/home` 原始 JSON 原子写入 `files/home_snapshot_v1.json`，新增 `loadLocal` 启动先读本地快照秒开；首页加载成功后后台 `prefetchHomePosters` 把四个分类公共海报写入公共目录；
+  - `MainActivity`：新增 `sessionGeneration` 会话代次与 `beginSessionChange()`（切账号/登录成功/401 过期/退出登录/`onResume` 未登录时递增代次、重置加载标记、清除旧记录并恢复本地首页快照），异步回调按代次丢弃旧账号结果；`selectTab` 非最近播放时先用本地快照/缓存填充再请求；切换账号自动调取各用户自己的本地固化海报，公共目录共用不清除。
+- **配合服务端（v2.3.6）**：`/api/image-proxy` 公共海报落盘 `.cache/shared-posters`（所有终端/用户共用同一份），`/api/home` 写磁盘快照 `.cache/home-data` 并后台预热四个分类公共海报；首次登录/新设备从服务端拉取后固化到本机，之后优先读本地内存/磁盘，本地没有的再向服务端获取。
+- **实测**（Android 5.1.1 模拟器 + 本地 mock）：tester 首次登录每张海报仅请求一次（公共 2 张 + 用户目录 3 张）且 `home_snapshot_v1.json` 落盘，四个栏目切换海报正常；切 alice 仅拉取 alice 自己的 2 张并写入 `users/<alice>`、公共目录不变；alice 下切换四栏目无新网络请求；切回 tester 仅 `GET /api/home`、`GET /api/playrecords` 无海报请求，3 张海报本地命中正常显示。
+- **版本与发布**：`T2.4.7`（`versionCode 19`，tag `T2.4.7`，安装包 `gytv-tv-T2.4.7.apk` 187,859 字节 / SHA256 `c0011002caaebc078480d8ab79cc741477b9dbb396deb1bde746a32f392f68a4`，固定发布签名 `CN=GYTV TV`），已推送 GitHub Actions 发布 Release 供 OTA（main 构建 `50581364469`、tag 发布 `50581376599` 均 success）；发布前回滚标签 `rollback-T2.4.6-official`，新版回滚快照见 `/workspace/rollback/T2.4.7-official/`。
 
 ## 版本 T2.4.6（最近播放海报优先从服务端持久化地址加载）
 
@@ -252,10 +266,10 @@ GYTV 的 **Android TV 独立客户端**。与手机端仓库 `GYTV-Mobile` 完�
 | 位置 | 当前值 |
 | --- | --- |
 | 应用名 | `GYTV-T` |
-| `app/build.gradle` → `versionName` | `T2.4.6`（TV 端固定 `T2.x.y`） |
-| `app/build.gradle` → `versionCode` | `18` |
-| Git tag | `T2.4.6` |
-| 安装包命名 | `gytv-tv-T2.4.6.apk` |
+| `app/build.gradle` → `versionName` | `T2.4.7`（TV 端固定 `T2.x.y`） |
+| `app/build.gradle` → `versionCode` | `19` |
+| Git tag | `T2.4.7` |
+| 安装包命名 | `gytv-tv-T2.4.7.apk` |
 | 发布签名证书 | `CN=GYTV TV`（SHA-256 `79:6B:5E:22:D3:DE:05:D3:7C:A5:CB:CA:24:F4:D0:C3:FD:D1:BE:57:2B:2A:CD:77:3A:FF:8A:F3:57:D0:1F:4C`） |
 
 手机端在 `GYTV-Mobile` 仓库独立维护自己的应用名（`GYTV-V`）/ `versionName`（固定 `V1.x.y`）/ `versionCode` / tag / 签名密钥；**两端主版本数字段互斥（TV `2.x`、手机 `1.x`），任何一端升级都不得复用另一端的数字段或前缀**。
