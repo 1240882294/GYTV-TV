@@ -8,13 +8,14 @@ GYTV 的 **Android TV 独立客户端**。与手机端仓库 `GYTV-Mobile` 完�
 
 > 直接点击下方链接即可下载安装包（进入 GitHub Release 后点击 Assets 里的 `.apk`）：
 >
-> ### 👉 [下载最新 TV 端 `gytv-tv-T2.4.4.apk`（183,239 字节）](https://github.com/1240882294/GYTV-TV/releases/download/T2.4.4/gytv-tv-T2.4.4.apk)
+> ### 👉 [下载最新 TV 端 `gytv-tv-T2.4.5.apk`（185,023 字节）](https://github.com/1240882294/GYTV-TV/releases/download/T2.4.5/gytv-tv-T2.4.5.apk)
 >
 > 全部版本列表：[Releases 页面](https://github.com/1240882294/GYTV-TV/releases)
 
 | 版本 | 安装包 | 说明 |
 | --- | --- | --- |
-| **T2.4.4（最新）** | [gytv-tv-T2.4.4.apk](https://github.com/1240882294/GYTV-TV/releases/download/T2.4.4/gytv-tv-T2.4.4.apk) | 修复首次搜索总提示“搜索失败”、第二次才能搜到：`/api/search` 聚合请求超时 15s→45s + 超时/5xx 自动重试一次 + 请求序号防串结果 + 明确错误提示；固定发布签名 `CN=GYTV TV` |
+| **T2.4.5（最新）** | [gytv-tv-T2.4.5.apk](https://github.com/1240882294/GYTV-TV/releases/download/T2.4.5/gytv-tv-T2.4.5.apk) | 首页「最近播放」长按海报（遥控器长按确认键约 600ms / 触屏长按）弹出确认框删除观看记录（`DELETE /api/playrecords?key=`，成功即时移除并刷新网格计数）；固定发布签名 `CN=GYTV TV` |
+| T2.4.4 | [gytv-tv-T2.4.4.apk](https://github.com/1240882294/GYTV-TV/releases/download/T2.4.4/gytv-tv-T2.4.4.apk) | 修复首次搜索总提示“搜索失败”、第二次才能搜到：`/api/search` 聚合请求超时 15s→45s + 超时/5xx 自动重试一次 + 请求序号防串结果 + 明确错误提示；固定发布签名 `CN=GYTV TV` |
 | T2.4.3 | [gytv-tv-T2.4.3.apk](https://github.com/1240882294/GYTV-TV/releases/download/T2.4.3/gytv-tv-T2.4.3.apk) | 修复搜索界面没有海报（结果行新增 64×96dp 海报缩略图 + 解析 `poster` 缓存加载）+ 新增与 Web 一致的「聚合」开关（默认开启：相关性过滤 + 同名同年按标题/年份/类型分组 + 播放源列表/集数统计），聚合卡片点击后按片名+年份优选播放源；固定发布签名 `CN=GYTV TV` |
 | T2.4.2 | [gytv-tv-T2.4.2.apk](https://github.com/1240882294/GYTV-TV/releases/download/T2.4.2/gytv-tv-T2.4.2.apk) | 修复首页圆角卡片裁切海报四角（卡片内缩 6dp 留边 + 海报按内宽 2:3 计算）+ 详情页小海报框 104×156dp 改 `fitCenter` 完整显示；固定发布签名 `CN=GYTV TV` |
 | T2.4.1 | [gytv-tv-T2.4.1.apk](https://github.com/1240882294/GYTV-TV/releases/download/T2.4.1/gytv-tv-T2.4.1.apk) | 修复搜索页不出现微信扫码投屏二维码：进入搜索页即自动显示二维码（同时监听搜索框触摸/点击/聚焦，解决 EditText 首次点击被软键盘聚焦消费不回调 OnClickListener）+ 局域网地址兜底；固定发布签名 `CN=GYTV TV` |
@@ -28,7 +29,18 @@ GYTV 的 **Android TV 独立客户端**。与手机端仓库 `GYTV-Mobile` 完�
 | T1.3.1 | [gytv-tv-T1.3.1.apk](https://github.com/1240882294/GYTV-TV/releases/download/T1.3.1/gytv-tv-T1.3.1.apk) | 更早版本（固定签名）；可直接覆盖升级到 `T2.4.0` |
 | v1.0.0 ~ v1.3.0 | 历史归档（旧调试签名，请勿安装） | 与手机端历史 tag 重号，已标记预发布不再参与 OTA，仅仓库留档 |
 
-> ⚠️ 已装 `T1.3.1` / `T2.0.0` / `T2.1.0` / `T2.2.0` / `T2.3.0` / `T2.3.1` / `T2.3.2` / `T2.4.0` / `T2.4.1` / `T2.4.2` / `T2.4.3`（固定签名 `CN=GYTV TV`）可直接 OTA 或覆盖安装 `T2.4.4`；已装 v1.3.0 及更早（旧调试签名）的电视盒子，请先**卸载旧版**再安装 `T2.4.4`。
+> ⚠️ 已装 `T1.3.1` / `T2.0.0` / `T2.1.0` / `T2.2.0` / `T2.3.0` / `T2.3.1` / `T2.3.2` / `T2.4.0` / `T2.4.1` / `T2.4.2` / `T2.4.3` / `T2.4.4`（固定签名 `CN=GYTV TV`）可直接 OTA 或覆盖安装 `T2.4.5`；已装 v1.3.0 及更早（旧调试签名）的电视盒子，请先**卸载旧版**再安装 `T2.4.5`。
+
+## 版本 T2.4.5（最近播放长按海报弹出确认框删除观看记录）
+
+- **需求**：TV 端首页「最近播放」界面长按海报弹出操作，删除该条观看记录。
+- **实现**：
+  - 网格新增 `OnItemLongClickListener`（触屏/鼠标长按）并在 `dispatchKeyEvent` 中实现遥控器长按确认键（`DPAD_CENTER`/`ENTER`/`BUTTON_A` 按住约 600ms 触发，另以重复 DOWN 兜底）；短按确认键改为抬起时打开当前海报，不再与长按冲突；
+  - 仅「最近播放」记录卡片长按生效，弹出深色确认框「删除观看记录 / 确定删除《片名》的观看记录吗？/ 取消 · 删除」，默认遥控焦点在「取消」；
+  - `ServerClient` 新增 `deleteJson`，确认后调用 `DELETE /api/playrecords?key=<URL 编码 source+id>`，成功后即时从列表移除并刷新网格与计数、焦点回到网格，提示「已删除观看记录」；取消/失败保留记录，登录过期按原逻辑回到登录页；
+  - 最近播放栏目标题右侧提示语改为「长按海报删除观看记录」。
+- **实测**（Android 5.1.1 模拟器 + 本地 mock）：遥控器方向键聚焦最近播放第一张海报后，长按确认键弹出确认框（焦点在取消），方向键移到「删除」按确认后请求 `DELETE /api/playrecords?key=mock%2B1001` 成功，计数由 2 条变 1 条并提示「已删除观看记录」；触屏长按同样弹出确认框，取消不删除；短按确认键仍正常打开播放。
+- **版本与发布**：`T2.4.5`（`versionCode 17`，tag `T2.4.5`，安装包 `gytv-tv-T2.4.5.apk` 185,023 字节 / SHA256 `9a6a061b2d6fbd0548ff27ff5790d6ca964b952010e22948400c602bb9b0889a`，固定发布签名 `CN=GYTV TV`），已推送 GitHub Actions 发布 Release 供 OTA；发布前回滚标签 `rollback-T2.4.4-official`，新版回滚快照见 `/workspace/rollback/T2.4.5-official/`。
 
 ## 版本 T2.4.4（修复首次搜索总提示“搜索失败”，第二次才能搜到）
 
@@ -228,10 +240,10 @@ GYTV 的 **Android TV 独立客户端**。与手机端仓库 `GYTV-Mobile` 完�
 | 位置 | 当前值 |
 | --- | --- |
 | 应用名 | `GYTV-T` |
-| `app/build.gradle` → `versionName` | `T2.4.4`（TV 端固定 `T2.x.y`） |
-| `app/build.gradle` → `versionCode` | `16` |
-| Git tag | `T2.4.4` |
-| 安装包命名 | `gytv-tv-T2.4.4.apk` |
+| `app/build.gradle` → `versionName` | `T2.4.5`（TV 端固定 `T2.x.y`） |
+| `app/build.gradle` → `versionCode` | `17` |
+| Git tag | `T2.4.5` |
+| 安装包命名 | `gytv-tv-T2.4.5.apk` |
 | 发布签名证书 | `CN=GYTV TV`（SHA-256 `79:6B:5E:22:D3:DE:05:D3:7C:A5:CB:CA:24:F4:D0:C3:FD:D1:BE:57:2B:2A:CD:77:3A:FF:8A:F3:57:D0:1F:4C`） |
 
 手机端在 `GYTV-Mobile` 仓库独立维护自己的应用名（`GYTV-V`）/ `versionName`（固定 `V1.x.y`）/ `versionCode` / tag / 签名密钥；**两端主版本数字段互斥（TV `2.x`、手机 `1.x`），任何一端升级都不得复用另一端的数字段或前缀**。
