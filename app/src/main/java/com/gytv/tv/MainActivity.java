@@ -2,8 +2,11 @@ package com.gytv.tv;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.app.Dialog;
 import android.content.DialogInterface;
 import android.content.Intent;
+import android.graphics.Color;
+import android.graphics.drawable.ColorDrawable;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
@@ -17,6 +20,8 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewOutlineProvider;
+import android.view.Window;
+import android.view.WindowManager;
 import android.graphics.Outline;
 import android.widget.FrameLayout;
 import android.widget.AdapterView;
@@ -76,6 +81,23 @@ public class MainActivity extends Activity {
     private boolean loadingRecords = false;
     private boolean loadingHome = false;
     private final Handler main = new Handler(Looper.getMainLooper());
+    private boolean longPressFired = false;
+    private final Runnable longPressRunnable = new Runnable() {
+        @Override
+        public void run() {
+            if (longPressFired || activeTab != TAB_RECORDS || gvContent == null) {
+                return;
+            }
+            int pos = gvContent.getSelectedItemPosition();
+            if (pos < 0) {
+                pos = 0;
+            }
+            if (pos < gridItems.size() && gridItems.get(pos).record != null) {
+                longPressFired = true;
+                confirmDeleteRecord(gridItems.get(pos).record);
+            }
+        }
+    };
 
     private static final ViewOutlineProvider CARD_OUTLINE = new ViewOutlineProvider() {
         @Override
@@ -145,6 +167,19 @@ public class MainActivity extends Activity {
                 if (position >= 0 && position < gridItems.size()) {
                     openEntry(gridItems.get(position));
                 }
+            }
+        });
+        gvContent.setOnItemLongClickListener(new AdapterView.OnItemLongClickListener() {
+            @Override
+            public boolean onItemLongClick(AdapterView<?> parent, View view, int position, long id) {
+                if (position >= 0 && position < gridItems.size()) {
+                    GridEntry entry = gridItems.get(position);
+                    if (entry.record != null) {
+                        confirmDeleteRecord(entry.record);
+                        return true;
+                    }
+                }
+                return false;
             }
         });
         tabButtons = new TextView[] {
@@ -263,22 +298,50 @@ public class MainActivity extends Activity {
         }
     }
 
-    /** 遥控器确认键：GridView 持有焦点时直接打开当前选中海报（兼容触屏模式下 GridView 不回调 onItemClick）。 */
+    /**
+     * 遥控器确认键：GridView 持有焦点时，短按打开当前选中海报（兼容触屏模式下 GridView 不回调 onItemClick），
+     * 长按最近播放海报（约 600ms）弹出删除观看记录确认框。
+     */
     @Override
     public boolean dispatchKeyEvent(KeyEvent event) {
-        if (event.getAction() == KeyEvent.ACTION_DOWN && gvContent != null && gvContent.isFocused()
-                && mainPanel.getVisibility() == View.VISIBLE) {
+        if (gvContent != null && gvContent.isFocused() && mainPanel.getVisibility() == View.VISIBLE) {
             int keyCode = event.getKeyCode();
-            if (keyCode == KeyEvent.KEYCODE_DPAD_CENTER || keyCode == KeyEvent.KEYCODE_ENTER
-                    || keyCode == KeyEvent.KEYCODE_NUMPAD_ENTER) {
+            boolean confirmKey = keyCode == KeyEvent.KEYCODE_DPAD_CENTER || keyCode == KeyEvent.KEYCODE_ENTER
+                    || keyCode == KeyEvent.KEYCODE_NUMPAD_ENTER || keyCode == KeyEvent.KEYCODE_BUTTON_A;
+            if (confirmKey && event.getAction() == KeyEvent.ACTION_DOWN) {
+                int pos = gvContent.getSelectedItemPosition();
+                if (pos < 0) {
+                    pos = 0;
+                }
+                if (event.getRepeatCount() == 0) {
+                    longPressFired = false;
+                    main.removeCallbacks(longPressRunnable);
+                    main.postDelayed(longPressRunnable, 600L);
+                    return true;
+                }
+                // 部分遥控器长按只发送重复 DOWN，不依赖定时器也能触发一次
+                if (!longPressFired && activeTab == TAB_RECORDS && pos < gridItems.size()
+                        && gridItems.get(pos).record != null) {
+                    main.removeCallbacks(longPressRunnable);
+                    longPressFired = true;
+                    confirmDeleteRecord(gridItems.get(pos).record);
+                }
+                return true;
+            }
+            if (confirmKey && event.getAction() == KeyEvent.ACTION_UP) {
+                main.removeCallbacks(longPressRunnable);
+                if (longPressFired) {
+                    longPressFired = false;
+                    return true;
+                }
                 int pos = gvContent.getSelectedItemPosition();
                 if (pos < 0) {
                     pos = 0;
                 }
                 if (pos < gridItems.size()) {
                     openEntry(gridItems.get(pos));
-                    return true;
                 }
+                return true;
             }
         }
         return super.dispatchKeyEvent(event);
@@ -564,7 +627,7 @@ public class MainActivity extends Activity {
                 break;
             default:
                 title = getString(R.string.title_recent_play);
-                tip = "接着上次继续看";
+                tip = "长按海报删除观看记录";
                 break;
         }
         if (tvTitle != null) {
@@ -741,6 +804,108 @@ public class MainActivity extends Activity {
                             if (!silent) {
                                 Toast.makeText(MainActivity.this, "加载首页热门失败：" + (e.getMessage() == null ? "网络错误" : e.getMessage()), Toast.LENGTH_SHORT).show();
                             }
+                        }
+                    });
+                }
+            }
+        }).start();
+    }
+
+    // ==================== 删除观看记录（长按海报） ====================
+
+    /** 长按最近播放海报：弹出深色确认框，确认后调用 DELETE /api/playrecords?key= 删除记录。 */
+    private void confirmDeleteRecord(final HistoryRecord record) {
+        if (record == null || record.key == null || record.key.length() == 0 || isFinishing()) {
+            return;
+        }
+        View content = getLayoutInflater().inflate(R.layout.dialog_account_confirm, null, false);
+        final Dialog dialog = new Dialog(this, R.style.AppDialog);
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        dialog.setContentView(content);
+        dialog.setCanceledOnTouchOutside(true);
+        ((TextView) content.findViewById(R.id.tv_confirm_title)).setText("删除观看记录");
+        ((TextView) content.findViewById(R.id.tv_confirm_message)).setText(
+                "确定删除《" + record.title + "》的观看记录吗？\n\n删除后该片将从「最近播放」中移除，无法恢复。");
+        ((TextView) content.findViewById(R.id.btn_confirm_ok)).setText("删除");
+        View cancel = content.findViewById(R.id.btn_confirm_cancel);
+        View ok = content.findViewById(R.id.btn_confirm_ok);
+        TvAnim.focusScale(cancel);
+        TvAnim.focusScale(ok);
+        cancel.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                dialog.dismiss();
+            }
+        });
+        ok.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                dialog.dismiss();
+                deleteRecord(record);
+            }
+        });
+        dialog.setOnDismissListener(new DialogInterface.OnDismissListener() {
+            @Override
+            public void onDismiss(DialogInterface d) {
+                if (gvContent != null && gvContent.getVisibility() == View.VISIBLE) {
+                    gvContent.requestFocus();
+                }
+            }
+        });
+        dialog.show();
+        Window window = dialog.getWindow();
+        if (window != null) {
+            window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+            int screenW = getResources().getDisplayMetrics().widthPixels;
+            int width = Math.min(dp(560), (int) (screenW * 0.86f));
+            window.setLayout(width, WindowManager.LayoutParams.WRAP_CONTENT);
+            window.setGravity(Gravity.CENTER);
+            WindowManager.LayoutParams lp = window.getAttributes();
+            lp.dimAmount = 0.68f;
+            window.setAttributes(lp);
+            window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+        }
+        View card = content;
+        if (content instanceof ViewGroup && ((ViewGroup) content).getChildCount() > 0) {
+            card = ((ViewGroup) content).getChildAt(0);
+        }
+        TvAnim.popIn(card);
+        cancel.requestFocus();
+    }
+
+    private void deleteRecord(final HistoryRecord record) {
+        final String key = record.key;
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    client.deleteJson("/api/playrecords?key=" + ServerClient.enc(key));
+                    runOnUiThread(new Runnable() {
+                        @Override
+                        public void run() {
+                            for (int i = records.size() - 1; i >= 0; i--) {
+                                HistoryRecord r = records.get(i);
+                                if (key.equals(r.key)) {
+                                    records.remove(i);
+                                }
+                            }
+                            if (activeTab == TAB_RECORDS) {
+                                renderActiveTab();
+                            }
+                            Toast.makeText(MainActivity.this, "已删除观看记录", Toast.LENGTH_SHORT).show();
+                            if (gvContent.getVisibility() == View.VISIBLE) {
+                                gvContent.requestFocus();
+                            }
+                        }
+                    });
+                } catch (final Exception e) {
+                    runOnUiThread(new Runnable() {
+                        @Override
+                        public void run() {
+                            handleAuthExpired(e);
+                            Toast.makeText(MainActivity.this,
+                                    "删除失败：" + (e.getMessage() == null ? "网络错误" : e.getMessage()),
+                                    Toast.LENGTH_SHORT).show();
                         }
                     });
                 }
