@@ -8,7 +8,7 @@ GYTV 的 **Android TV 独立客户端**。与手机端仓库 `GYTV-Mobile` 完�
 
 > 直接点击下方链接即可下载安装包（进入 GitHub Release 后点击 Assets 里的 `.apk`）：
 >
-> ### 👉 [下载最新 TV 端 `gytv-tv-T2.4.0.apk`（177,951 字节）](https://github.com/1240882294/GYTV-TV/releases/download/T2.4.0/gytv-tv-T2.4.0.apk)
+> ### 👉 [下载最新 TV 端 `gytv-tv-T2.4.0.apk`（177,952 字节）](https://github.com/1240882294/GYTV-TV/releases/download/T2.4.0/gytv-tv-T2.4.0.apk)
 >
 > 全部版本列表：[Releases 页面](https://github.com/1240882294/GYTV-TV/releases)
 
@@ -48,7 +48,7 @@ GYTV 的 **Android TV 独立客户端**。与手机端仓库 `GYTV-Mobile` 完�
   - 新增统一深色弹窗构造 `createDarkDialog/showDarkDialog`（宽度 min(560dp, 屏宽×86%)、居中、dim 0.68、缩放淡入 `TvAnim.popIn`、自动落焦点）；深蓝黑渐变 20dp 圆角卡片 + 绿色渐变人像头部。
   - 账号列表：每行 64dp，当前账号绿色描边高亮 + 绿色头像 + 「当前」胶囊徽标，其它账号深色行 + 箭头；点击切换（已存密码直接登录或弹出密码框）、长按移除（当前账号不可删）；超过 4 行滚动。
   - 新增 `dialog_account_manager.xml` / `item_account_row.xml` / `dialog_account_form.xml`（添加账号：账号+密码输入框、取消/登录并添加）/ `dialog_account_confirm.xml`（移除确认：取消/移除）统一深色风格；保留原有登录、保存、切换与删除逻辑不变。
-- 版本号升至 `T2.4.0`（`versionCode 12`，tag `T2.4.0`，安装包 `gytv-tv-T2.4.0.apk` 177,951 字节 / SHA256 `2084414ea7c8595c32076edccbaf9a7f09af448758efcac09d7a9eafc45d2807`，minSdk 14 / targetSdk 35 不变，固定签名 `CN=GYTV TV`）。服务端保持 `v2.3.4` 不变；手机端正式版仍为 `V1.5.7`（对应改动在本地测试版 V1.5.8~V1.5.12-beta，未推送 GitHub，待通知转正）。
+- 版本号升至 `T2.4.0`（`versionCode 12`，tag `T2.4.0`，安装包 `gytv-tv-T2.4.0.apk` 177,952 字节 / SHA256 `ba743133bc0bf09226cddf7311d3ab8312b1cbb005027ead13059d8846963d7e`，minSdk 14 / targetSdk 35 不变，固定签名 `CN=GYTV TV`）。服务端保持 `v2.3.4` 不变；手机端正式版仍为 `V1.5.7`（对应改动在本地测试版 V1.5.8~V1.5.12-beta，未推送 GitHub，待通知转正）。
 
 ## 版本 T2.3.2（设置弹窗移除服务器地址显示）
 
