@@ -112,6 +112,8 @@ public class MainActivity extends Activity {
         String rating = "";
         String meta = "";
         String poster = "";
+        /** 服务端海报加载失败时回退的原始 cover */
+        String fallbackPoster = "";
         int progress = -1;
         HistoryRecord record;
         HomeFeed.Item item;
@@ -480,8 +482,9 @@ public class MainActivity extends Activity {
         List<String> urls = new ArrayList<String>();
         for (int i = 0; i < records.size() && i < 24; i++) {
             HistoryRecord r = records.get(i);
-            if (r.cover != null && r.cover.length() > 0) {
-                urls.add(r.cover);
+            String cover = r.preferredCover();
+            if (cover != null && cover.length() > 0) {
+                urls.add(cover);
             }
         }
         if (!urls.isEmpty()) {
@@ -536,7 +539,8 @@ public class MainActivity extends Activity {
                 if (r.totalTime > 0) {
                     entry.progress = (int) Math.max(0, Math.min(100, r.playTime * 100L / Math.max(1, r.totalTime)));
                 }
-                entry.poster = r.cover;
+                entry.poster = r.preferredCover();
+                entry.fallbackPoster = r.cover;
                 entry.record = r;
                 gridItems.add(entry);
             }
@@ -765,7 +769,8 @@ public class MainActivity extends Activity {
                 card.setClipToOutline(true);
                 card.setOutlineProvider(CARD_OUTLINE);
             }
-            ImageLoader.load(MainActivity.this, client, entry.poster, ivPoster, Math.max(1, posterW), Math.max(1, posterH));
+            ImageLoader.load(MainActivity.this, client, entry.poster, entry.fallbackPoster,
+                    ivPoster, Math.max(1, posterW), Math.max(1, posterH));
             return card;
         }
     }

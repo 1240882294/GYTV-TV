@@ -28,6 +28,8 @@ final class HistoryRecord {
     String title;
     String sourceName;
     String cover;
+    /** 服务端已保存海报的访问地址（GET /api/playrecords 的 cover_server），为空时回退 cover */
+    String coverServer;
     String year;
     String searchTitle;
     String contentKey;
@@ -36,6 +38,14 @@ final class HistoryRecord {
     int playTime;
     int totalTime;
     long saveTime;
+
+    /** 展示/加载海报优先使用服务端保存地址，服务端未返回时回退原始 cover（兼容旧服务端）。 */
+    String preferredCover() {
+        if (coverServer != null && coverServer.length() > 0) {
+            return coverServer;
+        }
+        return cover == null ? "" : cover;
+    }
 
     static List<HistoryRecord> parseAll(JSONObject root) {
         List<HistoryRecord> list = new ArrayList<HistoryRecord>();
@@ -60,6 +70,7 @@ final class HistoryRecord {
             r.title = obj.optString("title", "");
             r.sourceName = obj.optString("source_name", r.source);
             r.cover = obj.optString("cover", "");
+            r.coverServer = obj.optString("cover_server", "");
             r.year = obj.optString("year", "");
             r.searchTitle = obj.optString("search_title", r.title);
             r.contentKey = obj.optString("content_key", contentKey(r.title, r.year));
