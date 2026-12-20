@@ -8,13 +8,14 @@ GYTV 的 **Android TV 独立客户端**。与手机端仓库 `GYTV-Mobile` 完�
 
 > 直接点击下方链接即可下载安装包（进入 GitHub Release 后点击 Assets 里的 `.apk`）：
 >
-> ### 👉 [下载最新 TV 端 `gytv-tv-T2.4.3.apk`（182,622 字节）](https://github.com/1240882294/GYTV-TV/releases/download/T2.4.3/gytv-tv-T2.4.3.apk)
+> ### 👉 [下载最新 TV 端 `gytv-tv-T2.4.4.apk`（183,239 字节）](https://github.com/1240882294/GYTV-TV/releases/download/T2.4.4/gytv-tv-T2.4.4.apk)
 >
 > 全部版本列表：[Releases 页面](https://github.com/1240882294/GYTV-TV/releases)
 
 | 版本 | 安装包 | 说明 |
 | --- | --- | --- |
-| **T2.4.3（最新）** | [gytv-tv-T2.4.3.apk](https://github.com/1240882294/GYTV-TV/releases/download/T2.4.3/gytv-tv-T2.4.3.apk) | 修复搜索界面没有海报（结果行新增 64×96dp 海报缩略图 + 解析 `poster` 缓存加载）+ 新增与 Web 一致的「聚合」开关（默认开启：相关性过滤 + 同名同年按标题/年份/类型分组 + 播放源列表/集数统计），聚合卡片点击后按片名+年份优选播放源；固定发布签名 `CN=GYTV TV` |
+| **T2.4.4（最新）** | [gytv-tv-T2.4.4.apk](https://github.com/1240882294/GYTV-TV/releases/download/T2.4.4/gytv-tv-T2.4.4.apk) | 修复首次搜索总提示“搜索失败”、第二次才能搜到：`/api/search` 聚合请求超时 15s→45s + 超时/5xx 自动重试一次 + 请求序号防串结果 + 明确错误提示；固定发布签名 `CN=GYTV TV` |
+| T2.4.3 | [gytv-tv-T2.4.3.apk](https://github.com/1240882294/GYTV-TV/releases/download/T2.4.3/gytv-tv-T2.4.3.apk) | 修复搜索界面没有海报（结果行新增 64×96dp 海报缩略图 + 解析 `poster` 缓存加载）+ 新增与 Web 一致的「聚合」开关（默认开启：相关性过滤 + 同名同年按标题/年份/类型分组 + 播放源列表/集数统计），聚合卡片点击后按片名+年份优选播放源；固定发布签名 `CN=GYTV TV` |
 | T2.4.2 | [gytv-tv-T2.4.2.apk](https://github.com/1240882294/GYTV-TV/releases/download/T2.4.2/gytv-tv-T2.4.2.apk) | 修复首页圆角卡片裁切海报四角（卡片内缩 6dp 留边 + 海报按内宽 2:3 计算）+ 详情页小海报框 104×156dp 改 `fitCenter` 完整显示；固定发布签名 `CN=GYTV TV` |
 | T2.4.1 | [gytv-tv-T2.4.1.apk](https://github.com/1240882294/GYTV-TV/releases/download/T2.4.1/gytv-tv-T2.4.1.apk) | 修复搜索页不出现微信扫码投屏二维码：进入搜索页即自动显示二维码（同时监听搜索框触摸/点击/聚焦，解决 EditText 首次点击被软键盘聚焦消费不回调 OnClickListener）+ 局域网地址兜底；固定发布签名 `CN=GYTV TV` |
 | T2.4.0 | [gytv-tv-T2.4.0.apk](https://github.com/1240882294/GYTV-TV/releases/download/T2.4.0/gytv-tv-T2.4.0.apk) | 同步手机端 V1.5.8~V1.5.12-beta 全部 UI 与功能：首页全新顶栏/胶囊 Tab/栏目标题行/6 列 2:3 圆角海报卡（评分徽章+进度条）、详情页模糊头图+折叠简介+圆头像演员+金色继续播放+收藏+分段选集 8 列、播放页新加载动画+横滑 HUD 实时进度条、账号管理深色弹窗重做、线路气泡改版；固定发布签名 `CN=GYTV TV` |
@@ -27,7 +28,19 @@ GYTV 的 **Android TV 独立客户端**。与手机端仓库 `GYTV-Mobile` 完�
 | T1.3.1 | [gytv-tv-T1.3.1.apk](https://github.com/1240882294/GYTV-TV/releases/download/T1.3.1/gytv-tv-T1.3.1.apk) | 更早版本（固定签名）；可直接覆盖升级到 `T2.4.0` |
 | v1.0.0 ~ v1.3.0 | 历史归档（旧调试签名，请勿安装） | 与手机端历史 tag 重号，已标记预发布不再参与 OTA，仅仓库留档 |
 
-> ⚠️ 已装 `T1.3.1` / `T2.0.0` / `T2.1.0` / `T2.2.0` / `T2.3.0` / `T2.3.1` / `T2.3.2` / `T2.4.0` / `T2.4.1` / `T2.4.2`（固定签名 `CN=GYTV TV`）可直接 OTA 或覆盖安装 `T2.4.3`；已装 v1.3.0 及更早（旧调试签名）的电视盒子，请先**卸载旧版**再安装 `T2.4.3`。
+> ⚠️ 已装 `T1.3.1` / `T2.0.0` / `T2.1.0` / `T2.2.0` / `T2.3.0` / `T2.3.1` / `T2.3.2` / `T2.4.0` / `T2.4.1` / `T2.4.2` / `T2.4.3`（固定签名 `CN=GYTV TV`）可直接 OTA 或覆盖安装 `T2.4.4`；已装 v1.3.0 及更早（旧调试签名）的电视盒子，请先**卸载旧版**再安装 `T2.4.4`。
+
+## 版本 T2.4.4（修复首次搜索总提示“搜索失败”，第二次才能搜到）
+
+- **问题现象**：手机端与 TV 端搜索页第 1 次搜索都会显示“搜索失败”，再次搜索才能返回结果。
+- **原因**：`/api/search` 需要服务端并发聚合全部可用片源，首次冷请求遇到慢源时经常超过 15 秒；搜索页复用普通接口 15 秒读超时且没有重试，第 1 次请求在客户端超时被当作失败，而服务端/CDN 缓存完成后第 2 次很快返回，表现为“第一次失败、第二次成功”。
+- **修复**：
+  - 搜索页 `/api/search` 单独使用 45 秒超时；详情页 `resolveByTitle` 按片名搜索同步改为 45 秒；
+  - 超时/网络异常/5xx/408/429 自动重试一次（30 秒超时、间隔 600ms），重试时状态栏提示“首次搜索响应较慢，正在自动重试…”；401/403/404 不重试；
+  - 增加请求序号 `searchSeq`，多次点击或重试时丢弃过期响应，避免旧结果覆盖新结果；
+  - 超时、登录过期给出明确提示（“服务器聚合片源超时，请检查网络后重试”/“登录已过期，请重新登录”）。
+- **实测**（Android 5.1.1 模拟器 + 本地 mock，`santi` → 三体）：mock 令首次 `/api/search` 返回 HTTP 500 时，TV 端自动发起第 2 次请求并成功显示 3 组聚合结果；mock 令首次延迟 18 秒（超过旧 15 秒超时）时，手机端第 1 次点击搜索直接成功显示结果。
+- **版本与发布**：`T2.4.4`（`versionCode 16`，tag `T2.4.4`，安装包 `gytv-tv-T2.4.4.apk` 183,239 字节 / SHA256 `c1c8e1c5b21a4d0edaaeea082d54adcc5e3b8106d02a841a5300ac19e992a1e7`，固定发布签名 `CN=GYTV TV`），已推送 GitHub Actions 发布 Release 供 OTA；发布前回滚点 `/workspace/rollback/T2.4.3-official/`，新版回滚快照见 `/workspace/rollback/T2.4.4-official/`。
 
 ## 版本 T2.4.3（搜索界面补上海报 + 新增与 Web 端一致的聚合按钮）
 
@@ -215,10 +228,10 @@ GYTV 的 **Android TV 独立客户端**。与手机端仓库 `GYTV-Mobile` 完�
 | 位置 | 当前值 |
 | --- | --- |
 | 应用名 | `GYTV-T` |
-| `app/build.gradle` → `versionName` | `T2.3.2`（TV 端固定 `T2.x.y`） |
-| `app/build.gradle` → `versionCode` | `11` |
-| Git tag | `T2.3.2` |
-| 安装包命名 | `gytv-tv-T2.3.2.apk` |
+| `app/build.gradle` → `versionName` | `T2.4.4`（TV 端固定 `T2.x.y`） |
+| `app/build.gradle` → `versionCode` | `16` |
+| Git tag | `T2.4.4` |
+| 安装包命名 | `gytv-tv-T2.4.4.apk` |
 | 发布签名证书 | `CN=GYTV TV`（SHA-256 `79:6B:5E:22:D3:DE:05:D3:7C:A5:CB:CA:24:F4:D0:C3:FD:D1:BE:57:2B:2A:CD:77:3A:FF:8A:F3:57:D0:1F:4C`） |
 
 手机端在 `GYTV-Mobile` 仓库独立维护自己的应用名（`GYTV-V`）/ `versionName`（固定 `V1.x.y`）/ `versionCode` / tag / 签名密钥；**两端主版本数字段互斥（TV `2.x`、手机 `1.x`），任何一端升级都不得复用另一端的数字段或前缀**。
