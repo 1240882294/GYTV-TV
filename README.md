@@ -8,14 +8,15 @@ GYTV 的 **Android TV 独立客户端**。与手机端仓库 `GYTV-Mobile` 完�
 
 > 直接点击下方链接即可下载安装包（进入 GitHub Release 后点击 Assets 里的 `.apk`）：
 >
-> ### 👉 [下载最新 TV 端 `gytv-tv-T2.4.10.apk`（201,885 字节）](https://github.com/1240882294/GYTV-TV/releases/download/T2.4.10/gytv-tv-T2.4.10.apk)
+> ### 👉 [下载最新 TV 端 `gytv-tv-T2.4.11.apk`（205,157 字节，本地构建待发布）](https://github.com/1240882294/GYTV-TV/releases/download/T2.4.11/gytv-tv-T2.4.11.apk)
 >
 > 全部版本列表：[Releases 页面](https://github.com/1240882294/GYTV-TV/releases)
 >
-> ✅ 发布状态：T2.4.10（含 T2.4.9 海报优化与本地运行日志）已推送 main / tag `T2.4.10`，GitHub Actions 构建并发布 Release（main 运行 `50591925560`、tag 运行 `50591925363` 均 success；Release 非草稿、非预发布）；安装包 201,885 字节 / SHA256 `8acabf314bc67c4c76d19092c1dad8a4dc965b106149c94ec88bbaa900f284c2`，固定发布签名 `CN=GYTV TV`。T2.4.9 未单独发布，改动随 T2.4.10 交付；回滚标签 `rollback-T2.4.9-official` / `rollback-T2.4.8-official` 已推送。
+> 🟡 发布状态：T2.4.11 本地正式签名构建与 Android 5.1.1 模拟器端到端实测已通过；安装包 205,157 字节 / SHA256 `ae21fd6b5d2269462fe9a5df6708507abac6dbd3d0458f817a0fa9cf354f4a51`，固定发布签名 `CN=GYTV TV`（versionCode 23 / versionName T2.4.11）；本地 tag `T2.4.11`、回滚标签 `rollback-T2.4.10-official` 已创建，GitHub Actions 构建与 Release 发布待重新提供写入权限 PAT 后执行。线上最新仍为 T2.4.10（201,885 字节 / SHA256 `8acabf314bc67c4c76d19092c1dad8a4dc965b106149c94ec88bbaa900f284c2`）。
 
 | 版本 | 安装包 | 说明 |
 | --- | --- | --- |
+| **T2.4.11（本地构建，待发布）** | [gytv-tv-T2.4.11.apk](https://github.com/1240882294/GYTV-TV/releases/download/T2.4.11/gytv-tv-T2.4.11.apk) | 起播流水线化（detail 返回即探测当前源、搜索并行）；沿用上次线路可用提前结束、不可用自动等待其它候选并回退；已知线路全失败自动补搜其它片源；补齐失败路径日志；主界面配置变化不重建防重复请求；固定发布签名 `CN=GYTV TV` |
 | **T2.4.10（线上最新）** | [gytv-tv-T2.4.10.apk](https://github.com/1240882294/GYTV-TV/releases/download/T2.4.10/gytv-tv-T2.4.10.apk) | 自动下一集/选集沿用当前线路 + 最近播放/继续播放优先沿用上次线路 + 线路面板测速按钮移到右侧；含 T2.4.9 冷启动/首次切账号主界面海报黑屏优化与本地运行日志；固定发布签名 `CN=GYTV TV` |
 | T2.4.8 | [gytv-tv-T2.4.8.apk](https://github.com/1240882294/GYTV-TV/releases/download/T2.4.8/gytv-tv-T2.4.8.apk) | 修复从热门电影/热门剧集海报进入详情页卡死、闪退及显示大段原始 JSON「乱码」：JSON 响应上限 2MB→16MB、超限不再静默截断而抛简短错误；解析异常不再携带原始响应体，错误提示统一清洗并限制显示行数；固定发布签名 `CN=GYTV TV` |
 | T2.4.7 | [gytv-tv-T2.4.7.apk](https://github.com/1240882294/GYTV-TV/releases/download/T2.4.7/gytv-tv-T2.4.7.apk) | 公共/用户分层本地海报固化 + 首页公共数据本地快照，修复切换账号后栏目切换海报不刷新（公共海报落公共目录全账号共用，最近播放海报按用户隔离目录固化，内存位图缓存 + 会话代次防串号）；固定发布签名 `CN=GYTV TV` |
@@ -35,7 +36,21 @@ GYTV 的 **Android TV 独立客户端**。与手机端仓库 `GYTV-Mobile` 完�
 | T1.3.1 | [gytv-tv-T1.3.1.apk](https://github.com/1240882294/GYTV-TV/releases/download/T1.3.1/gytv-tv-T1.3.1.apk) | 更早版本（固定签名）；可直接覆盖升级到 `T2.4.0` |
 | v1.0.0 ~ v1.3.0 | 历史归档（旧调试签名，请勿安装） | 与手机端历史 tag 重号，已标记预发布不再参与 OTA，仅仓库留档 |
 
-> ⚠️ 已装 `T1.3.1` / `T2.0.0` / `T2.1.0` / `T2.2.0` / `T2.3.0` / `T2.3.1` / `T2.3.2` / `T2.4.0` / `T2.4.1` / `T2.4.2` / `T2.4.3` / `T2.4.4` / `T2.4.5` / `T2.4.6` / `T2.4.7`（固定签名 `CN=GYTV TV`）可直接 OTA 或覆盖安装 `T2.4.10`；已装 v1.3.0 及更早（旧调试签名）的电视盒子，请先**卸载旧版**再安装 `T2.4.10`。
+> ⚠️ 已装 `T1.3.1` / `T2.0.0` / `T2.1.0` / `T2.2.0` / `T2.3.0` / `T2.3.1` / `T2.3.2` / `T2.4.0` / `T2.4.1` / `T2.4.2` / `T2.4.3` / `T2.4.4` / `T2.4.5` / `T2.4.6` / `T2.4.7`（固定签名 `CN=GYTV TV`）可直接 OTA 或覆盖安装 `T2.4.11`；已装 v1.3.0 及更早（旧调试签名）的电视盒子，请先**卸载旧版**再安装 `T2.4.11`。
+
+## 版本 T2.4.11（起播流水线化：detail 返回即探测当前源 + 沿用线路不可用自动回退 + 全线路失败自动补搜其它片源；本地构建完成，GitHub 待发布）
+
+- **问题现象**（与手机端 V1.5.20 同源日志）：起播时 `/api/search`（最长 8s）与 `/api/playback/probe`（5s 级超时）串行等待导致起播慢；修改线路参数后沿用上一条线路无法起播时直接提示所有线路不可用；从播放页返回主界面时 `MainActivity` 连续两次 `onCreate` + `onResume` 重复请求首页/记录/更新；失败路径缺少日志。
+- **实现**：
+  - `RouteFinder.find`（流水线）：`/api/search?...&budgetMs=2500` 与 `/api/detail` 并行，detail 返回立即探测当前源（日志「detail就绪 第N集 立即探测当前源 source=… 并行搜索=true」）；搜索返回后新候选追加同一完成队列并发探测；沿用上次线路探测可用立即提前结束等待（「沿用上次线路可用 … 提前结束等待」），不可用继续等待其它候选并按测速择优回退（「上次线路不可用 … 继续等待其它候选」）；探测 HTTP 超时 = 线路预算 + 800ms，取消后静默被中断探测日志；`searchAllAndProbe` 同步带 `budgetMs`；
+  - `PlayerActivity`：`startPlayback` 改为首帧渲染确认后才 `rememberRoute`；起播超时 / `onError` / `onPrepared start` 异常 / 初始化异常统一走 `tryNextRoute` 切备用线路；已知线路全部失败时每集自动补搜一次其它片源（`autoFallbackSearch` → `searchAllAndProbe`），有新可用线路则切换起播，否则提示「所有线路均不可用」；补齐「起播超时 / 播放失败 onError / 起播失败(onPrepared start) / 切换备用线路 / 自动补搜 / 所有线路均不可用 / 点击重试 / 首帧渲染 / 加载线路失败」日志；
+  - `MainActivity`：清单增加 `configChanges` 防止旋转或从播放页返回时重建，新增 `onDestroy finishing=… changingConfigurations=…` 日志；
+  - 配套服务端 v2.3.7：`/api/search` 默认 3s 总预算（到点返回 partial + 聚合缓存），`/api/playback/probe` 整体预算到点返回 `status=partial` 不判死线路。
+- **实测**（Android 5.1.1 模拟器 + 本地 mock，账号 alice，正式签名 T2.4.11 包）：
+  - 搜索挂起 8s：打开《三体》第 2 集沿用上次线路 gamma，detail/探测后「沿用上次线路可用 … 提前结束等待」→ 起播约 0.8s，搜索超时发生在起播之后；
+  - 沿用线路探测失败（`gamma_probe_fail`）：「上次线路不可用 -> gamma … 继续等待其它候选」→ 并行搜索新增 5 候选、6 源并发探测 508ms → 按测速择优 mock 起播；
+  - 从播放页返回主界面：`MainActivity onCreate` 仅 1 次、返回后 `onResume` 1 次，无重建、无重复首页/记录请求；自动下一集沿用当前线路正常。
+- **版本与发布**：`T2.4.11`（`versionCode 23`，tag `T2.4.11`，提交 `6bbac1c`）本地正式签名构建完成（`apksigner` 校验 `CN=GYTV TV`，`aapt` 校验包名 `com.gytv.tv`、versionCode 23、versionName `T2.4.11`、minSdk 14 / targetSdk 35），安装包 `gytv-tv-T2.4.11.apk` 205,157 字节 / SHA256 `ae21fd6b5d2269462fe9a5df6708507abac6dbd3d0458f817a0fa9cf354f4a51`；快照 `/workspace/rollback/T2.4.11-official/`，回滚标签 `rollback-T2.4.10-official`、`rollback-T2.4.9-official`、`rollback-T2.4.8-official`；GitHub 推送 / Actions 构建 / Release 发布待重新提供写入权限 PAT 后完成。
 
 ## 版本 T2.4.10（自动下一集/选集沿用当前线路 + 最近播放优先沿用上次线路 + 测速按钮居右；含 T2.4.9 海报优化与本地运行日志，已发布 GitHub Release）
 
