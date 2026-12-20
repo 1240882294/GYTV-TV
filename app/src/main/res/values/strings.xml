@@ -16,6 +16,7 @@
     <string name="action_user_manage">用户管理</string>
     <string name="action_back">返回</string>
     <string name="action_check_update">检查更新</string>
+    <string name="action_logs">查看运行日志</string>
     <string name="action_play_best">从第 1 集择优播放</string>
     <string name="action_choose_episode">选集播放</string>
     <string name="action_pause">暂停</string>

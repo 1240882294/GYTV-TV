@@ -124,6 +124,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        AppLog.init(this, ServerClient.versionName(this));
         client = new ServerClient(this);
         setContentView(R.layout.activity_main);
 
@@ -277,9 +278,15 @@ public class MainActivity extends Activity {
             userIcon.setIconColor(0xFFFFFFFF);
         }
 
-        PosterCache.trim(this, AppSettings.posterCacheMaxBytes(this));
+        PosterCache.trimAsync(this, AppSettings.posterCacheMaxBytes(this));
         // 公共首页数据（热门电影/剧集/综艺/新番）同一份数据所有账号共用：先读本地固化快照秒开
         homePage = HomeFeed.loadLocal(this);
+        AppLog.i("Main", "onCreate user=" + client.getSavedUsername() + " session=" + client.hasSession()
+                + " 本地首页快照=" + pageSummary(homePage));
+        if (homePage != null) {
+            // 冷启动先从快照提前预热公共海报，等用户切到热门栏目时尽量直接磁盘命中
+            prefetchHomePosters(homePage);
+        }
 
         if (client.hasSession()) {
             showMain();
@@ -294,6 +301,8 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        AppLog.i("Main", "onResume session=" + client.hasSession() + " mainVisible="
+                + (mainPanel != null && mainPanel.getVisibility() == View.VISIBLE) + " tab=" + tabName(activeTab));
         OtaUpdater.retryPendingInstall(this);
         if (client.hasSession() && mainPanel.getVisibility() == View.VISIBLE) {
             refreshAll(true);
@@ -407,6 +416,7 @@ public class MainActivity extends Activity {
             public void run() {
                 try {
                     client.login(username, password);
+                    AppLog.i("Session", "登录成功 user=" + username);
                     runOnUiThread(new Runnable() {
                         @Override
                         public void run() {
@@ -420,6 +430,7 @@ public class MainActivity extends Activity {
                         }
                     });
                 } catch (final Exception e) {
+                    AppLog.w("Session", "登录失败 user=" + username + ": " + ServerClient.describeError(e, "网络错误"));
                     runOnUiThread(new Runnable() {
                         @Override
                         public void run() {
@@ -443,11 +454,35 @@ public class MainActivity extends Activity {
      *  - 公共首页数据从本地快照恢复（所有账号共用），最近播放海报按新账号自己的目录读取
      */
     private void beginSessionChange() {
+        AppLog.i("Session", "会话重置 -> user=" + client.getSavedUsername() + " gen=" + (sessionGeneration + 1));
         sessionGeneration++;
         loadingRecords = false;
         loadingHome = false;
         records.clear();
         homePage = HomeFeed.loadLocal(this);
+    }
+
+    private static String pageSummary(HomeFeed.Page page) {
+        if (page == null) {
+            return "无";
+        }
+        return "电影" + page.hotMovies.size() + "/剧集" + page.hotTvShows.size()
+                + "/综艺" + page.hotVarietyShows.size() + "/新番" + page.bangumiToday.size();
+    }
+
+    private static String tabName(int tab) {
+        switch (tab) {
+            case TAB_MOVIES:
+                return "热门电影";
+            case TAB_TV:
+                return "热门剧集";
+            case TAB_VARIETY:
+                return "热门综艺";
+            case TAB_BANGUMI:
+                return "今日新番";
+            default:
+                return "最近播放";
+        }
     }
 
     private void handleAuthExpired(Exception e) {
@@ -466,12 +501,15 @@ public class MainActivity extends Activity {
         }
         loadingRecords = true;
         final int seq = sessionGeneration;
+        final long startAt = System.currentTimeMillis();
         new Thread(new Runnable() {
             @Override
             public void run() {
                 try {
                     final JSONObject root = client.getJson("/api/playrecords");
                     final List<HistoryRecord> parsed = HistoryRecord.parseAll(root);
+                    AppLog.i("Home", "观看记录 " + parsed.size() + " 条 "
+                            + (System.currentTimeMillis() - startAt) + "ms");
                     runOnUiThread(new Runnable() {
                         @Override
                         public void run() {
@@ -488,6 +526,9 @@ public class MainActivity extends Activity {
                         }
                     });
                 } catch (final Exception e) {
+                    AppLog.w("Home", "加载观看记录失败 "
+                            + (System.currentTimeMillis() - startAt) + "ms: "
+                            + ServerClient.describeError(e, "网络错误"));
                     runOnUiThread(new Runnable() {
                         @Override
                         public void run() {
@@ -517,6 +558,7 @@ public class MainActivity extends Activity {
         }
         if (!urls.isEmpty()) {
             // 最近播放海报按当前账号固化到各自本地目录
+            AppLog.i("Home", "预热最近播放海报 " + urls.size() + " 张 user=" + client.getSavedUsername());
             PosterCache.prefetchUserRecords(getApplicationContext(), client,
                     client.getSavedUsername(), urls, 16);
         }
@@ -533,6 +575,7 @@ public class MainActivity extends Activity {
         collectPosterUrls(page.hotVarietyShows, urls);
         collectPosterUrls(page.bangumiToday, urls);
         if (!urls.isEmpty()) {
+            AppLog.i("Home", "预热首页海报 " + urls.size() + " 张");
             PosterCache.prefetchRecent(getApplicationContext(), client, urls, 30);
         }
     }
@@ -557,6 +600,7 @@ public class MainActivity extends Activity {
             return;
         }
         activeTab = index;
+        AppLog.i("Main", "切换栏目 -> " + tabName(index));
         for (int i = 0; i < tabButtons.length; i++) {
             boolean selected = i == index;
             tabButtons[i].setBackgroundResource(selected ? R.drawable.tv_tab_selected_bg : R.drawable.tv_tab_bg);
@@ -639,6 +683,7 @@ public class MainActivity extends Activity {
             showEmpty(gridItems.isEmpty(), tip);
         }
         updateSectionHeader();
+        AppLog.i("Main", "渲染栏目 " + tabName(activeTab) + " " + gridItems.size() + " 项");
         scaledCard = null;
         gridAdapter.notifyDataSetChanged();
         gvContent.post(new Runnable() {
@@ -848,11 +893,14 @@ public class MainActivity extends Activity {
         }
         loadingHome = true;
         final int seq = sessionGeneration;
+        final long startAt = System.currentTimeMillis();
         new Thread(new Runnable() {
             @Override
             public void run() {
                 try {
                     final HomeFeed.Page page = HomeFeed.fetch(MainActivity.this, client, 20);
+                    AppLog.i("Home", "首页刷新成功 " + (System.currentTimeMillis() - startAt) + "ms "
+                            + pageSummary(page));
                     runOnUiThread(new Runnable() {
                         @Override
                         public void run() {
@@ -868,6 +916,8 @@ public class MainActivity extends Activity {
                         }
                     });
                 } catch (final Exception e) {
+                    AppLog.w("Home", "首页刷新失败 " + (System.currentTimeMillis() - startAt) + "ms: "
+                            + ServerClient.describeError(e, "网络错误"));
                     runOnUiThread(new Runnable() {
                         @Override
                         public void run() {
@@ -1013,6 +1063,7 @@ public class MainActivity extends Activity {
                 "设置海报缓存上限",
                 "清理海报缓存",
                 "检查更新",
+                "查看运行日志",
                 "退出登录"
         };
 
@@ -1024,8 +1075,8 @@ public class MainActivity extends Activity {
         TextView tvDetails = new TextView(this);
         tvDetails.setText(details);
         tvDetails.setTextColor(0xFFB7C4D3);
-        tvDetails.setTextSize(14);
-        tvDetails.setLineSpacing(dp(3), 1f);
+        tvDetails.setTextSize(13);
+        tvDetails.setLineSpacing(dp(1), 1f);
         box.addView(tvDetails);
 
         ScrollView scroll = new ScrollView(this);
@@ -1043,16 +1094,16 @@ public class MainActivity extends Activity {
             TextView row = new TextView(this);
             row.setText(items[i]);
             row.setTextColor(0xFFFFFFFF);
-            row.setTextSize(16);
+            row.setTextSize(15);
             row.setGravity(Gravity.CENTER_VERTICAL);
-            row.setPadding(dp(16), dp(12), dp(16), dp(12));
+            row.setPadding(dp(16), dp(8), dp(16), dp(8));
             row.setBackgroundResource(R.drawable.btn_ghost_bg);
             row.setFocusable(true);
             row.setFocusableInTouchMode(true);
             row.setClickable(true);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-            lp.topMargin = dp(8);
+            lp.topMargin = dp(5);
             row.setLayoutParams(lp);
             row.setOnClickListener(new View.OnClickListener() {
                 @Override
@@ -1067,6 +1118,8 @@ public class MainActivity extends Activity {
                     } else if (which == 3) {
                         checkUpdate(true);
                     } else if (which == 4) {
+                        showLogsDialog();
+                    } else if (which == 5) {
                         confirmLogout();
                     }
                 }
@@ -1184,12 +1237,100 @@ public class MainActivity extends Activity {
                 .show();
     }
 
+    // ==================== 运行日志 ====================
+
+    private void showLogsDialog() {
+        final View content = getLayoutInflater().inflate(R.layout.dialog_logs, null, false);
+        final Dialog dialog = new Dialog(this, R.style.AppDialog);
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        dialog.setContentView(content);
+        dialog.setCanceledOnTouchOutside(true);
+
+        final TextView tvContent = (TextView) content.findViewById(R.id.tv_logs_content);
+        final TextView tvPath = (TextView) content.findViewById(R.id.tv_logs_path);
+        final ScrollView scroll = (ScrollView) content.findViewById(R.id.scroll_logs);
+        final View btnCopy = content.findViewById(R.id.btn_logs_copy);
+        final View btnClear = content.findViewById(R.id.btn_logs_clear);
+        final View btnClose = content.findViewById(R.id.btn_logs_close);
+        final Runnable refresh = new Runnable() {
+            @Override
+            public void run() {
+                tvContent.setText(AppLog.readTail(MainActivity.this));
+                tvPath.setText(AppLog.logDirPath(MainActivity.this) + "/gytv.log · "
+                        + PosterCache.formatSize(AppLog.logSize(MainActivity.this)));
+                scroll.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        scroll.fullScroll(View.FOCUS_DOWN);
+                    }
+                });
+            }
+        };
+        refresh.run();
+
+        btnCopy.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                boolean ok = AppLog.copyToClipboard(MainActivity.this,
+                        AppLog.readTail(MainActivity.this));
+                Toast.makeText(MainActivity.this,
+                        ok ? "日志已复制到剪贴板" : "复制失败", Toast.LENGTH_SHORT).show();
+            }
+        });
+        btnClear.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                AppLog.clear(MainActivity.this);
+                refresh.run();
+                Toast.makeText(MainActivity.this, "日志已清空", Toast.LENGTH_SHORT).show();
+            }
+        });
+        btnClose.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                dialog.dismiss();
+            }
+        });
+        dialog.setOnDismissListener(new DialogInterface.OnDismissListener() {
+            @Override
+            public void onDismiss(DialogInterface d) {
+                if (gvContent != null && gvContent.getVisibility() == View.VISIBLE) {
+                    gvContent.requestFocus();
+                }
+            }
+        });
+
+        dialog.show();
+        Window window = dialog.getWindow();
+        if (window != null) {
+            window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+            int screenW = getResources().getDisplayMetrics().widthPixels;
+            int width = Math.min(dp(860), (int) (screenW * 0.9f));
+            window.setLayout(width, WindowManager.LayoutParams.WRAP_CONTENT);
+            window.setGravity(Gravity.CENTER);
+            WindowManager.LayoutParams lp = window.getAttributes();
+            lp.dimAmount = 0.68f;
+            window.setAttributes(lp);
+            window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+        }
+        View card = content;
+        if (content instanceof ViewGroup && ((ViewGroup) content).getChildCount() > 0) {
+            card = ((ViewGroup) content).getChildAt(0);
+        }
+        TvAnim.popIn(card);
+        btnCopy.setFocusableInTouchMode(true);
+        btnClear.setFocusableInTouchMode(true);
+        btnClose.setFocusableInTouchMode(true);
+        btnCopy.requestFocus();
+    }
+
     // ==================== 账号管理（本机账号，与手机端对齐） ====================
 
     private void showAccountsDialog() {
         AccountManager.showDialog(this, client, new AccountManager.Listener() {
             @Override
             public void onAccountSwitched(String username) {
+                AppLog.i("Session", "账号切换完成 -> " + username);
                 if (client.hasSession()) {
                     // 切换账号：清空上一账号的内存记录并递增会话代次，公共缓存继续复用
                     beginSessionChange();

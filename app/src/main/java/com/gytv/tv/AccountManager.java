@@ -445,12 +445,14 @@ final class AccountManager {
                                      final String username, final String password,
                                      final Listener listener, final boolean promptOnFailure) {
         final String oldUsername = client.getSavedUsername();
+        AppLog.i("Session", "切换账号开始 " + oldUsername + " -> " + username);
         client.configure(client.getBaseUrl(), username);
         new Thread(new Runnable() {
             @Override
             public void run() {
                 try {
                     client.login(username, password);
+                    AppLog.i("Session", "切换账号登录成功 " + username);
                     activity.runOnUiThread(new Runnable() {
                         @Override
                         public void run() {
@@ -463,6 +465,7 @@ final class AccountManager {
                     });
                 } catch (final Exception e) {
                     client.configure(client.getBaseUrl(), oldUsername);
+                    AppLog.w("Session", "切换账号登录失败 " + username + ": " + ServerClient.describeError(e, "网络错误"));
                     activity.runOnUiThread(new Runnable() {
                         @Override
                         public void run() {

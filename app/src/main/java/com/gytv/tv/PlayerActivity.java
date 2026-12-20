@@ -377,6 +377,8 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback {
         }
         episodeIndex = Math.max(1, getIntent().getIntExtra("episode_index", 1));
         initialPlayTime = Math.max(0, getIntent().getIntExtra("play_time", 0));
+        AppLog.i("Player", "打开播放 title=" + fallbackTitle + " source=" + source + " id=" + id
+                + " 集=" + episodeIndex + " 续播=" + initialPlayTime + "s");
 
         setContentView(R.layout.activity_player);
         bindViews();

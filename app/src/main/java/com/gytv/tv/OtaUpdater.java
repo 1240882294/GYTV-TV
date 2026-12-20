@@ -49,8 +49,12 @@ final class OtaUpdater {
             @Override
             public void run() {
                 try {
+                    long startAt = System.currentTimeMillis();
                     JSONObject j = client.getJson(
                             "/api/ota/check?platform=" + PLATFORM + "&current=" + ServerClient.enc(currentVersion));
+                    AppLog.i("Update", "检查更新完成 current=" + currentVersion + " latest="
+                            + j.optString("latestVersion", "") + " "
+                            + (System.currentTimeMillis() - startAt) + "ms");
                     if (!j.optBoolean("ok", false)) {
                         throw new IllegalStateException(extractMessage(j, "检查更新失败"));
                     }
@@ -105,6 +109,7 @@ final class OtaUpdater {
                         }
                     });
                 } catch (final Exception e) {
+                    AppLog.w("Update", "检查更新失败: " + ServerClient.describeError(e, "网络错误"));
                     main.post(new Runnable() {
                         @Override
                         public void run() {

@@ -98,6 +98,7 @@ final class HomeFeed {
             }
             return new JSONObject(new String(out.toByteArray(), "UTF-8"));
         } catch (Exception e) {
+            AppLog.w("Home", "读取本地首页快照失败: " + e.getClass().getSimpleName());
             return null;
         } finally {
             if (in != null) {
@@ -128,8 +129,10 @@ final class HomeFeed {
             }
             if (!tmp.renameTo(target)) {
                 tmp.delete();
+                AppLog.w("Home", "写入本地首页快照失败(重命名)");
             }
         } catch (Exception e) {
+            AppLog.w("Home", "保存本地首页快照失败: " + e.getClass().getSimpleName());
             try { if (fos != null) fos.close(); } catch (Exception ignored) { }
             try { tmp.delete(); } catch (Exception ignored) { }
         }

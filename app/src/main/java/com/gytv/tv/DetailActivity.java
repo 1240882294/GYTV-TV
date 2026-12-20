@@ -117,6 +117,8 @@ public class DetailActivity extends Activity {
         doubanId = safe(getIntent().getStringExtra("douban_id"));
         tmdbId = safe(getIntent().getStringExtra("tmdb_id"));
         fallbackPoster = safe(getIntent().getStringExtra("poster"));
+        AppLog.i("Detail", "打开详情 title=" + fallbackTitle + " year=" + fallbackYear
+                + " source=" + source + " id=" + id + " douban=" + doubanId + " tmdb=" + tmdbId);
 
         setContentView(R.layout.activity_detail);
         TvAnim.fadeIn(findViewById(R.id.root_detail), 0L, 260L);
@@ -922,6 +924,7 @@ public class DetailActivity extends Activity {
                             }
                         });
                     }
+                    long detailStartAt = System.currentTimeMillis();
                     final JSONObject detail = client.getJson(
                             "/api/detail?source=" + ServerClient.enc(useSource)
                                     + "&id=" + ServerClient.enc(useId) + "&adfilter=server", 30000);
@@ -949,6 +952,8 @@ public class DetailActivity extends Activity {
                             }
                         }
                     }
+                    AppLog.i("Detail", "详情接口成功 " + (System.currentTimeMillis() - detailStartAt)
+                            + "ms title=" + title + " 集数=" + urls.size());
                     runOnUiThread(new Runnable() {
                         @Override
                         public void run() {
@@ -994,6 +999,8 @@ public class DetailActivity extends Activity {
                         }
                     });
                 } catch (final Exception e) {
+                    AppLog.w("Detail", "详情加载失败 title=" + fallbackTitle + ": "
+                            + ServerClient.describeError(e, "网络错误"));
                     runOnUiThread(new Runnable() {
                         @Override
                         public void run() {

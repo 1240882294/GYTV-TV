@@ -82,9 +82,9 @@ final class ServerClient {
     static String versionName(Context context) {
         try {
             PackageInfo info = context.getPackageManager().getPackageInfo(context.getPackageName(), 0);
-            return info.versionName == null ? "T2.4.8" : info.versionName;
+            return info.versionName == null ? "T2.4.9" : info.versionName;
         } catch (Exception e) {
-            return "T2.4.8";
+            return "T2.4.9";
         }
     }
 
@@ -226,8 +226,11 @@ final class ServerClient {
 
     ApiResponse request(String method, String path, JSONObject body, int timeoutMs) throws Exception {
         String url = normalizeBaseUrl(baseUrl) + path;
-        HttpURLConnection conn = (HttpURLConnection) new URL(url).openConnection();
+        long startAt = System.currentTimeMillis();
+        HttpURLConnection conn = null;
+        boolean reusable = false;
         try {
+            conn = (HttpURLConnection) new URL(url).openConnection();
             conn.setRequestMethod(method);
             conn.setConnectTimeout(Math.min(timeoutMs, 10000));
             conn.setReadTimeout(timeoutMs);
@@ -243,18 +246,58 @@ final class ServerClient {
                 byte[] payload = body.toString().getBytes("UTF-8");
                 conn.setFixedLengthStreamingMode(payload.length);
                 OutputStream os = conn.getOutputStream();
-                os.write(payload);
-                os.flush();
-                os.close();
+                try {
+                    os.write(payload);
+                    os.flush();
+                } finally {
+                    try { os.close(); } catch (Exception ignored) { }
+                }
             }
             int code = conn.getResponseCode();
             captureCookie(conn);
             InputStream is = code >= 400 ? conn.getErrorStream() : conn.getInputStream();
             String text = readTextStrict(is, MAX_JSON_BYTES);
+            reusable = true;
+            long ms = System.currentTimeMillis() - startAt;
+            if (code >= 200 && code < 300) {
+                AppLog.i("Http", method + " " + shortenPath(path) + " -> " + code + " " + ms + "ms");
+            } else {
+                AppLog.w("Http", method + " " + shortenPath(path) + " -> " + code + " " + ms
+                        + "ms body=" + logPreview(text));
+            }
             return new ApiResponse(code, text);
+        } catch (Exception e) {
+            AppLog.w("Http", method + " " + shortenPath(path) + " 失败 "
+                    + (System.currentTimeMillis() - startAt) + "ms: " + describeError(e, "网络错误"));
+            throw e;
         } finally {
-            conn.disconnect();
+            // 成功读完响应后不主动断开，交给 HttpURLConnection 复用连接池（海报批量加载少做 TLS 握手）
+            if (conn != null && !reusable) {
+                try { conn.disconnect(); } catch (Exception ignored) { }
+            }
         }
+    }
+
+    private static String shortenPath(String path) {
+        if (path == null) {
+            return "";
+        }
+        String s = path.trim();
+        if (s.length() > 120) {
+            s = s.substring(0, 120) + "…";
+        }
+        return s;
+    }
+
+    private static String logPreview(String text) {
+        if (text == null) {
+            return "";
+        }
+        String s = text.replace('\r', ' ').replace('\n', ' ').trim();
+        if (s.length() > 100) {
+            s = s.substring(0, 100) + "…";
+        }
+        return s;
     }
 
     private void captureCookie(HttpURLConnection conn) {
@@ -339,8 +382,11 @@ final class ServerClient {
         String path = pathOrUrl == null ? "" : pathOrUrl.trim();
         String url = (path.startsWith("http://") || path.startsWith("https://"))
                 ? path : normalizeBaseUrl(baseUrl) + path;
-        HttpURLConnection conn = (HttpURLConnection) new URL(url).openConnection();
+        long startAt = System.currentTimeMillis();
+        HttpURLConnection conn = null;
+        boolean reusable = false;
         try {
+            conn = (HttpURLConnection) new URL(url).openConnection();
             conn.setRequestMethod("GET");
             conn.setConnectTimeout(Math.min(timeoutMs, 10000));
             conn.setReadTimeout(timeoutMs);
@@ -353,7 +399,8 @@ final class ServerClient {
             int code = conn.getResponseCode();
             captureCookie(conn);
             if (code < 200 || code >= 300) {
-                throw new ApiException(code, "下载失败 HTTP " + code);
+                String err = readText(conn.getErrorStream(), 4096);
+                throw new ApiException(code, extractError(err, "下载失败 HTTP " + code));
             }
             InputStream is = conn.getInputStream();
             ByteArrayOutputStream out = new ByteArrayOutputStream();
@@ -372,9 +419,17 @@ final class ServerClient {
             } finally {
                 try { is.close(); } catch (Exception ignored) { }
             }
+            reusable = true;
             return out.toByteArray();
+        } catch (Exception e) {
+            AppLog.w("HttpImg", "GET " + AppLog.shortUrl(url) + " 失败 "
+                    + (System.currentTimeMillis() - startAt) + "ms: " + describeError(e, "下载失败"));
+            throw e;
         } finally {
-            conn.disconnect();
+            // 正常读取完成后保留连接给连接池复用；失败/中断时才关闭
+            if (conn != null && !reusable) {
+                try { conn.disconnect(); } catch (Exception ignored) { }
+            }
         }
     }
 

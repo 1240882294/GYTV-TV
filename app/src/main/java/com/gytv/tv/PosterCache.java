@@ -12,6 +12,8 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 /**
  * GYTV-TV 海报本地缓存（磁盘 LRU，T2.4.7 分层）：
@@ -29,6 +31,8 @@ final class PosterCache {
     private static final long MIN_VALID_BYTES = 64L;
     /** 同一海报地址并发抓取锁：避免列表重复渲染/预取同时下载多份同一张海报 */
     private static final ConcurrentHashMap<String, Object> FETCH_LOCKS = new ConcurrentHashMap<String, Object>();
+    /** 后台预取独立线程池：不占用界面海报加载线程，避免切换标签/账号时被预取阻塞 */
+    private static final ExecutorService PREFETCH_POOL = Executors.newFixedThreadPool(2);
 
     private PosterCache() {
     }
@@ -152,12 +156,19 @@ final class PosterCache {
     /** 下载并写入分层缓存（观看记录海报写用户目录，其余写公共目录）。 */
     static File fetchNormalized(Context context, ServerClient client, String username,
                                 String normalizedUrl) throws Exception {
+        return fetchNormalized(context, client, username, normalizedUrl, 12000);
+    }
+
+    /** 下载并写入分层缓存，可指定单次超时（界面海报使用较短超时，预取保持 12 秒）。 */
+    static File fetchNormalized(Context context, ServerClient client, String username,
+                                String normalizedUrl, int timeoutMs) throws Exception {
         String n = normalizedUrl == null ? "" : normalizedUrl.trim();
         if (n.length() == 0) {
             throw new IllegalArgumentException("图片地址为空");
         }
         File target = fileForScope(context, username, n);
         String lockKey = target.getAbsolutePath();
+        String scopeLog = username == null || username.trim().length() == 0 ? "-" : username.trim();
         Object fresh = new Object();
         Object existingLock = FETCH_LOCKS.putIfAbsent(lockKey, fresh);
         Object lock = existingLock == null ? fresh : existingLock;
@@ -167,8 +178,18 @@ final class PosterCache {
                 target.setLastModified(System.currentTimeMillis());
                 return target;
             }
-            byte[] bytes = client.getBytes(n, 12000);
+            long startAt = System.currentTimeMillis();
+            byte[] bytes;
+            try {
+                bytes = client.getBytes(n, Math.max(1000, timeoutMs));
+            } catch (Exception e) {
+                AppLog.w("PosterStore", "下载失败 " + (System.currentTimeMillis() - startAt) + "ms scope="
+                        + scopeLog + " url=" + AppLog.shortUrl(n) + " err=" + ServerClient.describeError(e, "失败"));
+                throw e;
+            }
             if (bytes == null || bytes.length < MIN_VALID_BYTES) {
+                AppLog.w("PosterStore", "下载内容为空 " + (System.currentTimeMillis() - startAt)
+                        + "ms url=" + AppLog.shortUrl(n));
                 throw new IllegalStateException("图片内容为空");
             }
             // 并发加载同一海报时使用独立临时文件，避免互相覆盖导致写入失败
@@ -188,6 +209,8 @@ final class PosterCache {
                 throw new IllegalStateException("写入海报缓存失败");
             }
             target.setLastModified(System.currentTimeMillis());
+            AppLog.i("PosterStore", "下载完成 " + (System.currentTimeMillis() - startAt) + "ms "
+                    + bytes.length + "B scope=" + scopeLog + " url=" + AppLog.shortUrl(n));
             trim(context, AppSettings.posterCacheMaxBytes(context));
             return target;
         }
@@ -274,6 +297,19 @@ final class PosterCache {
         return list.size();
     }
 
+    /** 后台异步执行容量清理（启动时调用，避免主线程扫描大量缓存文件）。 */
+    static void trimAsync(final Context context, final long maxBytes) {
+        if (context == null) {
+            return;
+        }
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                trim(context.getApplicationContext(), maxBytes);
+            }
+        }, "poster-trim").start();
+    }
+
     /** 超出容量上限时，公共目录与各用户目录统一按最近使用时间从旧到新删除，直到占用不超过上限。 */
     static void trim(Context context, long maxBytes) {
         List<File> list = new ArrayList<File>();
@@ -288,6 +324,7 @@ final class PosterCache {
         if (total <= maxBytes) {
             return;
         }
+        long before = total;
         Collections.sort(list, new Comparator<File>() {
             @Override
             public int compare(File a, File b) {
@@ -299,6 +336,7 @@ final class PosterCache {
                 return da < db ? -1 : 1;
             }
         });
+        int deleted = 0;
         for (File f : list) {
             if (total <= maxBytes) {
                 break;
@@ -306,7 +344,12 @@ final class PosterCache {
             long len = f.length();
             if (f.delete()) {
                 total -= len;
+                deleted += 1;
             }
+        }
+        if (deleted > 0) {
+            AppLog.i("PosterStore", "LRU清理 " + deleted + " 张，清理前 " + formatSize(before)
+                    + "，保留 " + formatSize(total) + " / 上限 " + formatSize(maxBytes));
         }
     }
 
@@ -320,6 +363,7 @@ final class PosterCache {
         for (File f : files) {
             deleteRecursive(f);
         }
+        AppLog.i("PosterStore", "已清空全部海报缓存");
     }
 
     private static void deleteRecursive(File f) {
@@ -353,35 +397,43 @@ final class PosterCache {
 
     private static void prefetchScope(final Context context, final ServerClient client,
                                       final String username, final List<String> urls, final int limit) {
-        if (urls == null || urls.isEmpty()) {
+        if (urls == null || urls.isEmpty() || limit <= 0) {
             return;
         }
         final Context app = context.getApplicationContext();
         final String scopeUser = username == null ? "" : username.trim();
-        new Thread(new Runnable() {
+        PREFETCH_POOL.execute(new Runnable() {
             @Override
             public void run() {
-                int done = 0;
+                int submitted = 0;
                 for (String u : urls) {
-                    if (done >= limit) {
+                    if (submitted >= limit) {
                         break;
                     }
-                    String n = normalizeUrl(client, u);
+                    final String n = normalizeUrl(client, u);
                     if (n.length() == 0) {
                         continue;
                     }
-                    done += 1;
+                    submitted += 1;
                     if (getCachedNormalized(app, scopeUser, n) != null) {
                         continue;
                     }
-                    try {
-                        fetchNormalized(app, client, scopeUser, n);
-                    } catch (Exception ignored) {
-                    }
+                    PREFETCH_POOL.execute(new Runnable() {
+                        @Override
+                        public void run() {
+                            try {
+                                if (getCachedNormalized(app, scopeUser, n) == null) {
+                                    fetchNormalized(app, client, scopeUser, n, 12000);
+                                }
+                            } catch (Exception e) {
+                                AppLog.w("PosterStore", "预取失败 scope=" + (scopeUser.length() == 0 ? "-" : scopeUser)
+                                        + " url=" + AppLog.shortUrl(n) + " err=" + ServerClient.describeError(e, "失败"));
+                            }
+                        }
+                    });
                 }
-                trim(app, AppSettings.posterCacheMaxBytes(app));
             }
-        }).start();
+        });
     }
 
     static String formatSize(long bytes) {

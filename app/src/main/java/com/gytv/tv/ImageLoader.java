@@ -12,16 +12,25 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * TV 端海报加载器（T2.4.7）：
+ * TV 端海报加载器（T2.4.9）：
  *  - 内存位图 LRU（按用户+地址+尺寸区分，切换标签/账号即时显示，不闪白）
  *  - 磁盘分层缓存：观看记录海报读当前用户专属目录；公共海报（热门/详情/搜索）读公共目录
- *  - 磁盘未命中时：观看记录海报向服务端 /api/playrecords/poster 拉取并固化到用户目录；
- *    公共海报向服务端 /api/image-proxy 拉取并固化到公共目录
- *  - 主地址失败时回退原始 cover（公共目录）
+ *  - 磁盘命中走独立的本地磁盘线程池（3 线程），不再排在慢网络请求后面，冷启动/切换账号秒开
+ *  - 磁盘未命中才进入网络线程池（6 线程，并发加载可见海报）；后台预取独立 2 线程池，不抢占界面加载
+ *  - 主地址失败时回退原始 cover（公共目录）；网络请求复用 HttpURLConnection 连接池减少 TLS 握手
  */
 final class ImageLoader {
 
-    private static final ExecutorService POOL = Executors.newFixedThreadPool(3);
+    /** 本地磁盘命中/解码专用（绝不执行网络请求，避免被慢请求堵住） */
+    private static final ExecutorService DISK_POOL = Executors.newFixedThreadPool(3);
+    /** 界面可见海报网络下载（并发 6） */
+    private static final ExecutorService NET_POOL = Executors.newFixedThreadPool(6);
+    /** 后台预取（与界面加载隔离） */
+    private static final ExecutorService PREFETCH_POOL = Executors.newFixedThreadPool(2);
+    /** 界面海报单次请求超时：服务端图片代理超时 8 秒，留出余量；失败后回退原始地址 */
+    private static final int PRIMARY_TIMEOUT_MS = 10000;
+    private static final int FALLBACK_TIMEOUT_MS = 8000;
+
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
     private static final LruCache<String, Bitmap> MEMORY = createMemoryCache();
 
@@ -96,14 +105,47 @@ final class ImageLoader {
             return;
         }
         target.setImageDrawable(null);
-        POOL.execute(new Runnable() {
+        final long queuedAt = System.currentTimeMillis();
+        DISK_POOL.execute(new Runnable() {
             @Override
             public void run() {
+                long startAt = System.currentTimeMillis();
+                File file = PosterCache.getCachedNormalized(app, scopeUser, normalized);
+                if (file != null) {
+                    Bitmap bitmap = PosterCache.decode(file, reqWidth, reqHeight);
+                    if (bitmap != null) {
+                        MEMORY.put(memKey, bitmap);
+                        AppLog.i("Poster", "磁盘命中 " + (System.currentTimeMillis() - startAt)
+                                + "ms 排队" + (startAt - queuedAt) + "ms " + AppLog.shortUrl(normalized));
+                        showBitmap(target, normalized, bitmap);
+                        return;
+                    }
+                    AppLog.w("Poster", "缓存文件损坏，重新下载 " + AppLog.shortUrl(normalized));
+                    try { file.delete(); } catch (Exception ignored) { }
+                }
+                submitNetworkLoad(app, client, scopeUser, normalized, normalizedFallback, memKey,
+                        target, reqWidth, reqHeight, startAt);
+            }
+        });
+    }
+
+    private static void submitNetworkLoad(final Context app, final ServerClient client,
+                                          final String scopeUser, final String normalized,
+                                          final String normalizedFallback, final String memKey,
+                                          final ImageView target, final int reqWidth, final int reqHeight,
+                                          final long queuedAt) {
+        NET_POOL.execute(new Runnable() {
+            @Override
+            public void run() {
+                long startAt = System.currentTimeMillis();
                 File file = PosterCache.getCachedNormalized(app, scopeUser, normalized);
                 if (file == null) {
                     try {
-                        file = PosterCache.fetchNormalized(app, client, scopeUser, normalized);
+                        file = PosterCache.fetchNormalized(app, client, scopeUser, normalized,
+                                PRIMARY_TIMEOUT_MS);
                     } catch (Exception e) {
+                        AppLog.w("Poster", "主地址失败 " + AppLog.shortUrl(normalized)
+                                + " err=" + ServerClient.describeError(e, "下载失败"));
                         file = null;
                     }
                 }
@@ -112,26 +154,41 @@ final class ImageLoader {
                     file = PosterCache.getCachedNormalized(app, null, normalizedFallback);
                     if (file == null) {
                         try {
-                            file = PosterCache.fetchNormalized(app, client, null, normalizedFallback);
+                            file = PosterCache.fetchNormalized(app, client, null, normalizedFallback,
+                                    FALLBACK_TIMEOUT_MS);
                         } catch (Exception e) {
+                            AppLog.w("Poster", "备用地址失败 " + AppLog.shortUrl(normalizedFallback)
+                                    + " err=" + ServerClient.describeError(e, "下载失败"));
                             file = null;
                         }
                     }
                 }
-                final Bitmap bitmap = PosterCache.decode(file, reqWidth, reqHeight);
+                if (file == null) {
+                    AppLog.w("Poster", "加载最终失败 " + (System.currentTimeMillis() - queuedAt)
+                            + "ms " + AppLog.shortUrl(normalized));
+                    return;
+                }
+                Bitmap bitmap = PosterCache.decode(file, reqWidth, reqHeight);
                 if (bitmap == null) {
+                    AppLog.w("Poster", "解码失败 " + AppLog.shortUrl(normalized));
                     return;
                 }
                 MEMORY.put(memKey, bitmap);
-                MAIN.post(new Runnable() {
-                    @Override
-                    public void run() {
-                        Object tag = target.getTag();
-                        if (normalized.equals(tag)) {
-                            target.setImageBitmap(bitmap);
-                        }
-                    }
-                });
+                AppLog.i("Poster", "网络加载成功 " + (System.currentTimeMillis() - startAt)
+                        + "ms 排队" + (startAt - queuedAt) + "ms " + AppLog.shortUrl(normalized));
+                showBitmap(target, normalized, bitmap);
+            }
+        });
+    }
+
+    private static void showBitmap(final ImageView target, final String normalized, final Bitmap bitmap) {
+        MAIN.post(new Runnable() {
+            @Override
+            public void run() {
+                Object tag = target.getTag();
+                if (normalized.equals(tag)) {
+                    target.setImageBitmap(bitmap);
+                }
             }
         });
     }
@@ -141,7 +198,7 @@ final class ImageLoader {
         void onBitmap(Bitmap bitmap);
     }
 
-    static void loadBitmap(Context context, final ServerClient client, String url,
+    static void loadBitmap(final Context context, final ServerClient client, String url,
                            final int reqWidth, final int reqHeight, final BitmapCallback callback) {
         if (callback == null) {
             return;
@@ -163,46 +220,71 @@ final class ImageLoader {
             callback.onBitmap(cached);
             return;
         }
-        POOL.execute(new Runnable() {
+        DISK_POOL.execute(new Runnable() {
             @Override
             public void run() {
                 File file = PosterCache.getCachedNormalized(app, null, normalized);
-                if (file == null) {
-                    try {
-                        file = PosterCache.fetchNormalized(app, client, null, normalized);
-                    } catch (Exception e) {
-                        file = null;
+                if (file != null) {
+                    final Bitmap bitmap = PosterCache.decode(file, reqWidth, reqHeight);
+                    if (bitmap != null) {
+                        MEMORY.put(memKey, bitmap);
+                        MAIN.post(new Runnable() {
+                            @Override
+                            public void run() {
+                                callback.onBitmap(bitmap);
+                            }
+                        });
+                        return;
                     }
+                    try { file.delete(); } catch (Exception ignored) { }
                 }
-                final Bitmap bitmap = PosterCache.decode(file, reqWidth, reqHeight);
-                if (bitmap != null) {
-                    MEMORY.put(memKey, bitmap);
-                }
-                MAIN.post(new Runnable() {
+                NET_POOL.execute(new Runnable() {
                     @Override
                     public void run() {
-                        callback.onBitmap(bitmap);
+                        File fetched = null;
+                        try {
+                            fetched = PosterCache.fetchNormalized(app, client, null, normalized,
+                                    PRIMARY_TIMEOUT_MS);
+                        } catch (Exception e) {
+                            AppLog.w("Poster", "加载失败(bitmap) " + AppLog.shortUrl(normalized)
+                                    + " err=" + ServerClient.describeError(e, "下载失败"));
+                        }
+                        final Bitmap bitmap = fetched == null ? null
+                                : PosterCache.decode(fetched, reqWidth, reqHeight);
+                        if (bitmap != null) {
+                            MEMORY.put(memKey, bitmap);
+                        } else if (fetched != null) {
+                            AppLog.w("Poster", "解码失败(bitmap) " + AppLog.shortUrl(normalized));
+                        }
+                        MAIN.post(new Runnable() {
+                            @Override
+                            public void run() {
+                                callback.onBitmap(bitmap);
+                            }
+                        });
                     }
                 });
             }
         });
     }
 
-    static void prefetch(Context context, ServerClient client, String url) {
+    static void prefetch(final Context context, final ServerClient client, String url) {
         final Context app = context.getApplicationContext();
         final String normalized = PosterCache.normalizeUrl(client, url);
         if (normalized.length() == 0) {
             return;
         }
-        POOL.execute(new Runnable() {
+        PREFETCH_POOL.execute(new Runnable() {
             @Override
             public void run() {
                 if (PosterCache.getCachedNormalized(app, null, normalized) != null) {
                     return;
                 }
                 try {
-                    PosterCache.fetchNormalized(app, client, null, normalized);
-                } catch (Exception ignored) {
+                    PosterCache.fetchNormalized(app, client, null, normalized, 12000);
+                } catch (Exception e) {
+                    AppLog.w("Poster", "预取失败 " + AppLog.shortUrl(normalized)
+                            + " err=" + ServerClient.describeError(e, "下载失败"));
                 }
             }
         });
