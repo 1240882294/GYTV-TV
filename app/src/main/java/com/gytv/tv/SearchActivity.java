@@ -10,6 +10,7 @@ import android.os.Looper;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.view.LayoutInflater;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.inputmethod.InputMethodManager;
@@ -204,14 +205,35 @@ public class SearchActivity extends Activity {
                 scheduleSuggestions(q);
             }
         });
+        // 搜索页打开即展示二维码；点击/触摸/聚焦搜索框也会重新弹出。
+        // 注意：EditText 首次点击常被软键盘聚焦消费，仅靠 OnClickListener 不一定会回调，
+        // 因此同时监听 ACTION_UP 与焦点变化，保证电视遥控/触屏都能弹出。
         etQuery.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 showQrPanel();
             }
         });
+        etQuery.setOnTouchListener(new View.OnTouchListener() {
+            @Override
+            public boolean onTouch(View v, MotionEvent event) {
+                if (event != null && event.getAction() == MotionEvent.ACTION_UP) {
+                    showQrPanel();
+                }
+                return false;
+            }
+        });
+        etQuery.setOnFocusChangeListener(new View.OnFocusChangeListener() {
+            @Override
+            public void onFocusChange(View v, boolean hasFocus) {
+                if (hasFocus) {
+                    showQrPanel();
+                }
+            }
+        });
         etQuery.requestFocus();
         showHistory();
+        showQrPanel();
     }
 
     // ==================== 微信扫码投屏输入 ====================

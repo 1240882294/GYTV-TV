@@ -22,6 +22,7 @@ final class LanAddress {
     static String find(Context context) {
         final List<String> candidates = new ArrayList<String>();
         final List<String> preferred = new ArrayList<String>();
+        final List<String> others = new ArrayList<String>();
         try {
             Enumeration<NetworkInterface> ifaces = NetworkInterface.getNetworkInterfaces();
             if (ifaces != null) {
@@ -51,6 +52,8 @@ final class LanAddress {
                             preferred.add(ip);
                         } else if (siteLocal || isPreferred) {
                             candidates.add(ip);
+                        } else {
+                            others.add(ip);
                         }
                     }
                 }
@@ -62,6 +65,9 @@ final class LanAddress {
         }
         if (!candidates.isEmpty()) {
             return candidates.get(0);
+        }
+        if (!others.isEmpty()) {
+            return others.get(0);
         }
         return "";
     }
