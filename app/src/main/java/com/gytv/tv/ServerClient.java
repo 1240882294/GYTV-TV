@@ -78,9 +78,9 @@ final class ServerClient {
     static String versionName(Context context) {
         try {
             PackageInfo info = context.getPackageManager().getPackageInfo(context.getPackageName(), 0);
-            return info.versionName == null ? "T2.4.3" : info.versionName;
+            return info.versionName == null ? "T2.4.4" : info.versionName;
         } catch (Exception e) {
-            return "T2.4.3";
+            return "T2.4.4";
         }
     }
 

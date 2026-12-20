@@ -69,10 +69,15 @@ public class SearchActivity extends Activity {
     }
 
     private static final long SUGGEST_DEBOUNCE_MS = 300L;
+    /** 聚合搜索要等待服务端查询全部片源，首次冷聚合可能超过 15 秒，普通接口超时会误报“搜索失败”。 */
+    private static final int SEARCH_TIMEOUT_MS = 45000;
+    private static final int SEARCH_RETRY_TIMEOUT_MS = 30000;
+    private static final long SEARCH_RETRY_DELAY_MS = 600L;
     private static final String PREF_NAME = "gytv_tv_prefs";
     private static final String KEY_SEARCH_HISTORY = "search_history";
     private static final String KEY_AGGREGATE = "default_aggregate_search";
     private static final int MAX_HISTORY = 12;
+    private int searchSeq = 0;
 
     private ServerClient client;
     private EditText etQuery;
@@ -723,6 +728,32 @@ public class SearchActivity extends Activity {
         adapter.notifyDataSetChanged();
     }
 
+    /** 首次搜索失败后是否值得自动重试一次（超时/断网/5xx/429 重试，401/403/404 等直接提示）。 */
+    private static boolean shouldRetrySearch(Exception e) {
+        if (e instanceof java.net.UnknownHostException) {
+            return false;
+        }
+        if (e instanceof ServerClient.ApiException) {
+            int code = ((ServerClient.ApiException) e).code;
+            return code >= 500 || code == 408 || code == 429;
+        }
+        return true;
+    }
+
+    private static String describeSearchError(Exception e) {
+        if (e == null) {
+            return "网络错误";
+        }
+        if (e instanceof java.net.SocketTimeoutException) {
+            return "服务器聚合片源超时，请检查网络后重试";
+        }
+        if (e instanceof ServerClient.ApiException && ((ServerClient.ApiException) e).code == 401) {
+            return "登录已过期，请重新登录";
+        }
+        String msg = e.getMessage();
+        return msg == null || msg.length() == 0 ? "网络错误" : msg;
+    }
+
     private void runSearch() {
         hideQrPanel();
         hideSuggestions();
@@ -739,68 +770,103 @@ public class SearchActivity extends Activity {
             }
         } catch (Exception ignored) {
         }
-        tvStatus.setText("正在聚合搜索所有片源…");
+        final int seq = ++searchSeq;
+        tvStatus.setText("正在聚合搜索所有片源（首次聚合可能稍慢，请稍候）…");
         rawItems.clear();
         items.clear();
         adapter.notifyDataSetChanged();
         new Thread(new Runnable() {
             @Override
             public void run() {
-                try {
-                    final JSONObject root = client.getJson("/api/search?q=" + ServerClient.enc(q) + "&adfilter=server");
-                    final JSONArray results = root.optJSONArray("results");
-                    final String normalized = root.optString("normalizedQuery", q);
-                    final List<SearchItem> parsed = new ArrayList<SearchItem>();
-                    if (results != null) {
-                        for (int i = 0; i < results.length(); i++) {
-                            JSONObject o = results.optJSONObject(i);
-                            if (o == null) {
-                                continue;
-                            }
-                            SearchItem item = new SearchItem();
-                            item.source = o.optString("source", "");
-                            item.sourceName = o.optString("source_name", item.source);
-                            item.id = o.optString("id", "");
-                            item.title = o.optString("title", "");
-                            item.year = o.optString("year", "");
-                            item.resolution = o.optString("resolution", "");
-                            item.remarks = o.optString("remarks", "");
-                            item.poster = o.optString("poster", "");
-                            item.doubanId = o.optString("douban_id", o.optString("doubanId", ""));
-                            JSONArray eps = o.optJSONArray("episodes");
-                            item.episodesCount = eps == null ? 0 : eps.length();
-                            if (item.title.length() > 0) {
-                                parsed.add(item);
+                Exception lastError = null;
+                for (int attempt = 0; attempt < 2; attempt++) {
+                    if (seq != searchSeq || isFinishing()) {
+                        return;
+                    }
+                    try {
+                        int timeout = attempt == 0 ? SEARCH_TIMEOUT_MS : SEARCH_RETRY_TIMEOUT_MS;
+                        final JSONObject root = client.getJson(
+                                "/api/search?q=" + ServerClient.enc(q) + "&adfilter=server", timeout);
+                        final JSONArray results = root.optJSONArray("results");
+                        final String normalized = root.optString("normalizedQuery", q);
+                        final List<SearchItem> parsed = new ArrayList<SearchItem>();
+                        if (results != null) {
+                            for (int i = 0; i < results.length(); i++) {
+                                JSONObject o = results.optJSONObject(i);
+                                if (o == null) {
+                                    continue;
+                                }
+                                SearchItem item = new SearchItem();
+                                item.source = o.optString("source", "");
+                                item.sourceName = o.optString("source_name", item.source);
+                                item.id = o.optString("id", "");
+                                item.title = o.optString("title", "");
+                                item.year = o.optString("year", "");
+                                item.resolution = o.optString("resolution", "");
+                                item.remarks = o.optString("remarks", "");
+                                item.poster = o.optString("poster", "");
+                                item.doubanId = o.optString("douban_id", o.optString("doubanId", ""));
+                                JSONArray eps = o.optJSONArray("episodes");
+                                item.episodesCount = eps == null ? 0 : eps.length();
+                                if (item.title.length() > 0) {
+                                    parsed.add(item);
+                                }
                             }
                         }
-                    }
-                    runOnUiThread(new Runnable() {
-                        @Override
-                        public void run() {
-                            rawItems.clear();
-                            rawItems.addAll(parsed);
-                            lastQuery = q;
-                            lastNormalizedQuery = normalized;
-                            if (rawItems.isEmpty()) {
-                                items.clear();
-                                adapter.notifyDataSetChanged();
-                                tvStatus.setText("没有找到相关结果，换个关键词试试");
+                        runOnUiThread(new Runnable() {
+                            @Override
+                            public void run() {
+                                if (seq != searchSeq || isFinishing()) {
+                                    return;
+                                }
+                                rawItems.clear();
+                                rawItems.addAll(parsed);
+                                lastQuery = q;
+                                lastNormalizedQuery = normalized;
+                                if (rawItems.isEmpty()) {
+                                    items.clear();
+                                    adapter.notifyDataSetChanged();
+                                    tvStatus.setText("没有找到相关结果，换个关键词试试");
+                                    return;
+                                }
+                                rebuildDisplay();
+                                if (!items.isEmpty()) {
+                                    lvResults.requestFocus();
+                                }
+                            }
+                        });
+                        return;
+                    } catch (final Exception e) {
+                        lastError = e;
+                        if (attempt == 0 && shouldRetrySearch(e)) {
+                            runOnUiThread(new Runnable() {
+                                @Override
+                                public void run() {
+                                    if (seq == searchSeq && !isFinishing()) {
+                                        tvStatus.setText("首次搜索响应较慢，正在自动重试…");
+                                    }
+                                }
+                            });
+                            try {
+                                Thread.sleep(SEARCH_RETRY_DELAY_MS);
+                            } catch (InterruptedException ie) {
                                 return;
                             }
-                            rebuildDisplay();
-                            if (!items.isEmpty()) {
-                                lvResults.requestFocus();
-                            }
+                            continue;
                         }
-                    });
-                } catch (final Exception e) {
-                    runOnUiThread(new Runnable() {
-                        @Override
-                        public void run() {
-                            tvStatus.setText("搜索失败：" + (e.getMessage() == null ? "网络错误" : e.getMessage()));
-                        }
-                    });
+                        break;
+                    }
                 }
+                final Exception e = lastError;
+                runOnUiThread(new Runnable() {
+                    @Override
+                    public void run() {
+                        if (seq != searchSeq || isFinishing()) {
+                            return;
+                        }
+                        tvStatus.setText("搜索失败：" + describeSearchError(e));
+                    }
+                });
             }
         }).start();
     }
