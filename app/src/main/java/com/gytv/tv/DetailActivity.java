@@ -4,28 +4,52 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.DialogInterface;
 import android.content.Intent;
+import android.graphics.Bitmap;
+import android.graphics.Outline;
+import android.os.Build;
 import android.os.Bundle;
-import android.view.LayoutInflater;
+import android.text.Layout;
+import android.text.StaticLayout;
+import android.text.TextUtils;
+import android.view.Gravity;
 import android.view.View;
-import android.widget.Button;
+import android.view.ViewOutlineProvider;
+import android.widget.EditText;
+import android.widget.FrameLayout;
+import android.widget.HorizontalScrollView;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.Iterator;
 import java.util.List;
+import java.util.Set;
 
 /**
- * TV 端详情页 v1.2.0：
- *  - 顶部：海报 + 标题/来源/年份/集数 + 评分 + 标签 + 剧情简介
- *  - 中部：演职员、精彩短评（/api/media/info）
- *  - 底部：从第 1 集择优播放 / 选集播放（/api/detail 拉取剧集列表）
- *  - 支持仅带片名进入（首页热门点击）：自动 /api/search 聚合匹配片源后再拉取剧集
+ * TV 端影片详情页 T2.4.0（对齐手机端 V1.5.8~V1.5.9）：
+ *  - 顶部头图：模糊海报背景 + 暗化渐变 + 返回 + 竖版小海报 + 片名/年份·类型·时长/金色评分，随整页滚动
+ *  - 内容顺序：详细介绍（默认 4 行，可展开全文 / 收起）→ 演员信息（横滑圆形头像 + 姓名）
+ *    → 继续播放 / 从头播放 / 收藏（读取 /api/playrecords 定位上次观看集数与进度）
+ *    → 选集（每 50 集一组折叠，网格）→ 精彩短评
  */
 public class DetailActivity extends Activity {
+
+    private static final int SUMMARY_COLLAPSED_LINES = 4;
+    private static final int EPISODE_PAGE_SIZE = 50;
+    private static final int EPISODE_COLUMNS = 8; // TV 横屏宽屏：一行 8 集
+
+    private static final ViewOutlineProvider OVAL_OUTLINE = new ViewOutlineProvider() {
+        @Override
+        public void getOutline(View view, Outline outline) {
+            outline.setOval(0, 0, view.getWidth(), view.getHeight());
+        }
+    };
 
     private ServerClient client;
     private String source = "";
@@ -39,18 +63,24 @@ public class DetailActivity extends Activity {
     private TextView tvTitle;
     private TextView tvMeta;
     private TextView tvRating;
-    private TextView tvTags;
+    private BlurBackdropView heroBackdrop;
+    private ImageView ivPosterCard;
+    private String lastBackdropUrl = "";
     private TextView tvSummary;
-    private TextView tvCastTitle;
-    private TextView tvCast;
-    private TextView tvCommentsTitle;
+    private TextView tvSummaryToggle;
     private TextView tvStatus;
+    private TextView tvLastWatch;
+    private TextView tvBtnPlayMain;
+    private TextView tvBtnRestart;
+    private TextView tvBtnFavorite;
+    private TextView tvEpisodesTitle;
+    private TextView tvCommentsTitle;
+    private HorizontalScrollView hsCast;
+    private HorizontalScrollView hsEpisodeTabs;
+    private LinearLayout llCast;
+    private LinearLayout llEpisodeTabs;
+    private LinearLayout llEpisodes;
     private LinearLayout llComments;
-    private TextView tvRecTitle;
-    private View hsRecs;
-    private LinearLayout llRecs;
-    private ImageView ivPoster;
-    private Button btnEpisodes;
 
     private final List<String> episodes = new ArrayList<String>();
     private final List<String> titles = new ArrayList<String>();
@@ -58,8 +88,23 @@ public class DetailActivity extends Activity {
     private String detailYear = "";
     private String detailSourceName = "";
     private String detailPoster = "";
+    private String detailDesc = "";
     private ProgramInfo info;
     private boolean detailLoaded = false;
+
+    private String summaryText = "";
+    private boolean summaryExpanded = false;
+
+    private int episodeGroup = 0;
+    private boolean userPickedEpisodeGroup = false;
+
+    private final List<HistoryRecord> watchRecords = new ArrayList<HistoryRecord>();
+    private HistoryRecord currentRecord;
+    private boolean recordsLoading = false;
+
+    private final Set<String> favoriteKeys = new HashSet<String>();
+    private String favoritesLoadedKey = "";
+    private boolean favoriteBusy = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -74,55 +119,99 @@ public class DetailActivity extends Activity {
         fallbackPoster = safe(getIntent().getStringExtra("poster"));
 
         setContentView(R.layout.activity_detail);
-        TvAnim.fadeIn(findViewById(R.id.root_detail), 0L, 240L);
+        TvAnim.fadeIn(findViewById(R.id.root_detail), 0L, 260L);
+
         tvTitle = (TextView) findViewById(R.id.tv_title);
         tvMeta = (TextView) findViewById(R.id.tv_meta);
         tvRating = (TextView) findViewById(R.id.tv_rating);
-        tvTags = (TextView) findViewById(R.id.tv_tags);
+        heroBackdrop = (BlurBackdropView) findViewById(R.id.hero_backdrop);
+        ivPosterCard = (ImageView) findViewById(R.id.iv_poster_card);
         tvSummary = (TextView) findViewById(R.id.tv_summary);
-        tvCastTitle = (TextView) findViewById(R.id.tv_cast_title);
-        tvCast = (TextView) findViewById(R.id.tv_cast);
-        tvCommentsTitle = (TextView) findViewById(R.id.tv_comments_title);
+        tvSummaryToggle = (TextView) findViewById(R.id.tv_summary_toggle);
         tvStatus = (TextView) findViewById(R.id.tv_status);
+        tvLastWatch = (TextView) findViewById(R.id.tv_last_watch);
+        tvBtnPlayMain = (TextView) findViewById(R.id.btn_play_main);
+        tvBtnRestart = (TextView) findViewById(R.id.btn_restart);
+        tvBtnFavorite = (TextView) findViewById(R.id.btn_favorite);
+        tvEpisodesTitle = (TextView) findViewById(R.id.tv_episodes_title);
+        tvCommentsTitle = (TextView) findViewById(R.id.tv_comments_title);
+        hsCast = (HorizontalScrollView) findViewById(R.id.hs_cast);
+        hsEpisodeTabs = (HorizontalScrollView) findViewById(R.id.hs_episode_tabs);
+        llCast = (LinearLayout) findViewById(R.id.ll_cast);
+        llEpisodeTabs = (LinearLayout) findViewById(R.id.ll_episode_tabs);
+        llEpisodes = (LinearLayout) findViewById(R.id.ll_episodes);
         llComments = (LinearLayout) findViewById(R.id.ll_comments);
-        tvRecTitle = (TextView) findViewById(R.id.tv_rec_title);
-        hsRecs = findViewById(R.id.hs_recs);
-        llRecs = (LinearLayout) findViewById(R.id.ll_recs);
-        ivPoster = (ImageView) findViewById(R.id.iv_poster);
-        btnEpisodes = (Button) findViewById(R.id.btn_episodes);
-        Button btnBest = (Button) findViewById(R.id.btn_resume_best);
 
         tvTitle.setText(fallbackTitle);
-        ImageLoader.load(this, client, fallbackPoster, ivPoster, dp(128), dp(182));
+        tvMeta.setText("");
 
-        findViewById(R.id.btn_back).setOnClickListener(new View.OnClickListener() {
+        TvGlyphView btnBack = (TvGlyphView) findViewById(R.id.btn_back);
+        btnBack.setIcon(TvGlyphView.ICON_BACK);
+        btnBack.setIconColor(0xFFFFFFFF);
+        btnBack.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 finish();
             }
         });
-        TvAnim.focusScale(findViewById(R.id.btn_back));
-        TvAnim.focusScale(btnBest);
-        TvAnim.focusScale(btnEpisodes);
-        btnBest.setOnClickListener(new View.OnClickListener() {
+        TvAnim.focusScale(btnBack);
+        TvAnim.focusScale(tvBtnPlayMain);
+        TvAnim.focusScale(tvBtnRestart);
+        TvAnim.focusScale(tvBtnFavorite);
+        TvAnim.focusScale(tvSummaryToggle);
+        TvAnim.pressScale(tvBtnPlayMain);
+        TvAnim.pressScale(tvBtnRestart);
+        TvAnim.pressScale(tvBtnFavorite);
+
+        if (Build.VERSION.SDK_INT >= 21) {
+            final float posterRadius = 11f * getResources().getDisplayMetrics().density;
+            ivPosterCard.setClipToOutline(true);
+            ivPosterCard.setOutlineProvider(new ViewOutlineProvider() {
+                @Override
+                public void getOutline(View view, Outline outline) {
+                    outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), posterRadius);
+                }
+            });
+        }
+        renderPosterUi();
+        tvSummaryToggle.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                if (episodes.isEmpty()) {
-                    tvStatus.setText(detailLoaded ? "没有可播放的剧集" : "剧集列表尚未加载完成");
-                    return;
-                }
-                openPlayer(1, 0);
+                toggleSummary();
             }
         });
-        btnEpisodes.setOnClickListener(new View.OnClickListener() {
+        tvBtnPlayMain.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                showEpisodePicker();
+                onPlayMainClicked();
+            }
+        });
+        tvBtnRestart.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                onRestartClicked();
+            }
+        });
+        tvBtnFavorite.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                onFavoriteClicked();
             }
         });
 
+        refreshFavoriteUi();
+        tvStatus.setText("正在读取剧集列表…");
         loadProgramInfo();
         loadDetailAndEpisodes();
+        requestFavoritesIfNeeded();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        // 从播放页返回后重新读取最近播放，刷新「继续播放 / 上次看到第 N 集」
+        loadPlayRecords();
+        requestFavoritesIfNeeded();
     }
 
     private static String safe(String v) {
@@ -141,7 +230,184 @@ public class DetailActivity extends Activity {
         return (int) (value * getResources().getDisplayMetrics().density + 0.5f);
     }
 
-    // ==================== 节目信息 + 评论 ====================
+    // ==================== 最近播放（/api/playrecords） ====================
+
+    private void loadPlayRecords() {
+        if (recordsLoading || !client.hasSession()) {
+            return;
+        }
+        recordsLoading = true;
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                final List<HistoryRecord> parsed;
+                try {
+                    JSONObject root = client.getJson("/api/playrecords");
+                    parsed = HistoryRecord.parseAll(root);
+                } catch (Exception e) {
+                    runOnUiThread(new Runnable() {
+                        @Override
+                        public void run() {
+                            recordsLoading = false;
+                        }
+                    });
+                    return;
+                }
+                runOnUiThread(new Runnable() {
+                    @Override
+                    public void run() {
+                        recordsLoading = false;
+                        if (isFinishing()) {
+                            return;
+                        }
+                        watchRecords.clear();
+                        watchRecords.addAll(parsed);
+                        refreshWatchUi();
+                    }
+                });
+            }
+        }).start();
+    }
+
+    private String titleForRecord() {
+        if (detailTitle.length() > 0) {
+            return detailTitle;
+        }
+        if (info != null && info.title != null && info.title.length() > 0) {
+            return info.title;
+        }
+        return fallbackTitle;
+    }
+
+    private String yearForRecord() {
+        if (detailYear.length() > 0) {
+            return detailYear;
+        }
+        if (info != null && info.year != null && info.year.length() > 0) {
+            return info.year;
+        }
+        return fallbackYear;
+    }
+
+    /** 从最近播放接口结果中定位当前影片的记录（优先 source+id，其次标题+年份 content_key） */
+    private HistoryRecord findRecord() {
+        if (watchRecords.isEmpty()) {
+            return null;
+        }
+        if (source.length() > 0 && id.length() > 0) {
+            for (int i = 0; i < watchRecords.size(); i++) {
+                HistoryRecord r = watchRecords.get(i);
+                if (source.equals(r.source) && id.equals(r.id)) {
+                    return r;
+                }
+            }
+        }
+        String title = titleForRecord();
+        String year = yearForRecord();
+        String normTitle = HistoryRecord.normalizeTitle(title);
+        if (normTitle.length() == 0) {
+            return null;
+        }
+        String ck = HistoryRecord.contentKey(title, year);
+        for (int i = 0; i < watchRecords.size(); i++) {
+            HistoryRecord r = watchRecords.get(i);
+            if (ck.equals(r.contentKey) || ck.equals(HistoryRecord.contentKey(r.title, r.year))) {
+                return r;
+            }
+        }
+        String normYear = HistoryRecord.normalizeYear(year);
+        for (int i = 0; i < watchRecords.size(); i++) {
+            HistoryRecord r = watchRecords.get(i);
+            if (!normTitle.equals(HistoryRecord.normalizeTitle(r.title))) {
+                continue;
+            }
+            String ry = HistoryRecord.normalizeYear(r.year);
+            if ("unknown".equals(normYear) || "unknown".equals(ry) || normYear.equals(ry)) {
+                return r;
+            }
+        }
+        return null;
+    }
+
+    private void refreshWatchUi() {
+        currentRecord = findRecord();
+        if (currentRecord != null) {
+            tvBtnPlayMain.setText("▶ 继续播放");
+            tvBtnRestart.setVisibility(View.VISIBLE);
+            int ep = Math.max(1, currentRecord.index);
+            tvLastWatch.setText("上次看到 第 " + ep + " 集 · " + formatClock(currentRecord.playTime)
+                    + "，点「继续播放」接着看");
+            tvLastWatch.setVisibility(View.VISIBLE);
+        } else {
+            tvBtnPlayMain.setText("▶ 从第 1 集择优播放");
+            tvBtnRestart.setVisibility(View.GONE);
+            tvLastWatch.setVisibility(View.GONE);
+        }
+        if (!episodes.isEmpty()) {
+            if (currentRecord != null && !userPickedEpisodeGroup) {
+                int g = (Math.max(1, currentRecord.index) - 1) / EPISODE_PAGE_SIZE;
+                int maxGroup = (episodes.size() - 1) / EPISODE_PAGE_SIZE;
+                episodeGroup = Math.max(0, Math.min(g, maxGroup));
+            }
+            rebuildEpisodeSection();
+        }
+    }
+
+    private void onPlayMainClicked() {
+        if (currentRecord != null) {
+            openRecord(currentRecord);
+            return;
+        }
+        if (episodes.isEmpty()) {
+            postStatus(detailLoaded ? "没有可播放的剧集" : "剧集列表尚未加载完成");
+            return;
+        }
+        openPlayer(1, 0);
+    }
+
+    private void onRestartClicked() {
+        if (source.length() > 0 && id.length() > 0) {
+            openPlayer(1, 0);
+            return;
+        }
+        if (currentRecord != null) {
+            openPlayerFromRecord(currentRecord, 1, 0);
+            return;
+        }
+        postStatus("剧集列表尚未加载完成");
+    }
+
+    private void onEpisodeClicked(int episodeNo) {
+        if (episodeNo < 1) {
+            return;
+        }
+        if (source.length() > 0 && id.length() > 0) {
+            openPlayer(episodeNo, 0);
+        } else if (currentRecord != null) {
+            openPlayerFromRecord(currentRecord, episodeNo, 0);
+        } else {
+            postStatus("剧集列表尚未加载完成");
+        }
+    }
+
+    private void openRecord(HistoryRecord record) {
+        openPlayerFromRecord(record, Math.max(1, record.index), Math.max(0, record.playTime));
+    }
+
+    /** 按最近播放记录直接进入播放页，定位到该集与该播放进度 */
+    private void openPlayerFromRecord(HistoryRecord record, int episodeIndex, int playTime) {
+        Intent intent = new Intent(this, PlayerActivity.class);
+        intent.putExtra("source", record.source);
+        intent.putExtra("id", record.id);
+        intent.putExtra("title", record.title.length() > 0 ? record.title : titleForRecord());
+        intent.putExtra("year", record.year.length() > 0 ? record.year : yearForRecord());
+        intent.putExtra("episode_index", Math.max(1, episodeIndex));
+        intent.putExtra("play_time", Math.max(0, playTime));
+        intent.putExtra("search_title", record.searchTitle.length() > 0 ? record.searchTitle : titleForRecord());
+        startActivity(intent);
+    }
+
+    // ==================== 节目信息 + 简介 + 演员 + 评论 ====================
 
     private void loadProgramInfo() {
         final String title = detailTitle.length() > 0 ? detailTitle : fallbackTitle;
@@ -174,113 +440,222 @@ public class DetailActivity extends Activity {
         if (info == null) {
             return;
         }
-        if (info.title != null && info.title.length() > 0 && (detailTitle.length() == 0 || "".equals(detailTitle))) {
+        if (info.title != null && info.title.length() > 0 && detailTitle.length() == 0) {
             tvTitle.setText(info.title);
-        }
-        String poster = info.bestPoster().length() > 0 ? info.bestPoster() : detailPoster;
-        if (poster.length() == 0) {
-            poster = fallbackPoster;
-        }
-        if (poster.length() > 0) {
-            ImageLoader.load(this, client, poster, ivPoster, dp(128), dp(182));
         }
         if (info.year.length() > 0 && (fallbackYear.length() == 0 || "unknown".equals(fallbackYear))) {
             fallbackYear = info.year;
         }
 
-        if (info.rating.length() > 0) {
-            StringBuilder sb = new StringBuilder();
-            sb.append("评分 ").append(info.rating);
-            if (info.ratingCount > 0) {
-                sb.append("  ·  ").append(info.ratingCount).append(" 人评价");
-            }
-            tvRating.setText(sb.toString());
-            tvRating.setVisibility(View.VISIBLE);
-        } else {
-            tvRating.setVisibility(View.GONE);
+        String summary = info.summary == null ? "" : info.summary;
+        if (summary.length() == 0) {
+            summary = detailDesc;
         }
+        updateSummaryText(summary);
 
-        if (!info.tags.isEmpty()) {
-            StringBuilder sb = new StringBuilder();
-            for (int i = 0; i < info.tags.size(); i++) {
-                if (i > 0) {
-                    sb.append("  ·  ");
-                }
-                sb.append(info.tags.get(i));
-            }
-            tvTags.setText(sb.toString());
-            tvTags.setVisibility(View.VISIBLE);
-        } else {
-            tvTags.setVisibility(View.GONE);
-        }
-
-        if (info.summary.length() > 0) {
-            tvSummary.setText(info.summary);
-            tvSummary.setVisibility(View.VISIBLE);
-        }
-
-        renderCast();
+        renderPosterUi();
+        renderCastAvatars();
         renderComments();
-        renderRecommends();
         renderMeta();
+        refreshWatchUi();
+        refreshFavoriteUi();
     }
 
-    private void renderCast() {
-        if (info == null) {
+    /** 顶部背景海报 + 竖版小海报：优先详情接口 poster，其次节目信息，其次首页传入的海报 */
+    private void renderPosterUi() {
+        String poster = "";
+        if (detailPoster.length() > 0) {
+            poster = detailPoster;
+        } else if (info != null && info.bestPoster().length() > 0) {
+            poster = info.bestPoster();
+        } else if (fallbackPoster.length() > 0) {
+            poster = fallbackPoster;
+        }
+        if (poster.length() == 0) {
             return;
         }
-        StringBuilder sb = new StringBuilder();
-        if (!info.directors.isEmpty()) {
-            sb.append("导演：");
-            for (int i = 0; i < info.directors.size(); i++) {
-                if (i > 0) {
-                    sb.append(" / ");
-                }
-                sb.append(info.directors.get(i).name);
-            }
+        if (ivPosterCard != null) {
+            ImageLoader.load(this, client, poster, ivPosterCard, dp(260), dp(360));
         }
-        if (!info.casts.isEmpty()) {
-            if (sb.length() > 0) {
-                sb.append("\n");
-            }
-            sb.append("主演：");
-            int max = Math.min(info.casts.size(), 10);
-            for (int i = 0; i < max; i++) {
-                if (i > 0) {
-                    sb.append("、");
+        if (heroBackdrop != null && !poster.equals(lastBackdropUrl)) {
+            lastBackdropUrl = poster;
+            final String requestUrl = poster;
+            ImageLoader.loadBitmap(this, client, requestUrl, dp(160), dp(240), new ImageLoader.BitmapCallback() {
+                @Override
+                public void onBitmap(final Bitmap bitmap) {
+                    if (bitmap == null || isFinishing() || heroBackdrop == null) {
+                        return;
+                    }
+                    if (requestUrl.equals(lastBackdropUrl)) {
+                        heroBackdrop.setBitmap(bitmap);
+                    }
                 }
-                ProgramInfo.Person p = info.casts.get(i);
-                sb.append(p.name);
-                if (p.role != null && p.role.length() > 0) {
-                    sb.append("（").append(p.role).append("）");
-                }
-            }
+            });
         }
-        if (sb.length() > 0) {
-            tvCast.setText(sb.toString());
-            tvCastTitle.setVisibility(View.VISIBLE);
-            tvCast.setVisibility(View.VISIBLE);
+    }
+
+    private void updateSummaryText(String text) {
+        String t = text == null ? "" : text.trim();
+        if (t.length() == 0) {
+            summaryText = "";
+            tvSummary.setVisibility(View.GONE);
+            tvSummaryToggle.setVisibility(View.GONE);
+            return;
+        }
+        if (t.equals(summaryText)) {
+            return;
+        }
+        summaryText = t;
+        summaryExpanded = false;
+        tvSummary.setText(t);
+        tvSummary.setMaxLines(SUMMARY_COLLAPSED_LINES);
+        tvSummary.setEllipsize(TextUtils.TruncateAt.END);
+        tvSummary.setVisibility(View.VISIBLE);
+        tvSummaryToggle.setText("展开全文");
+        tvSummaryToggle.setVisibility(View.GONE);
+        tvSummary.post(new Runnable() {
+            @Override
+            public void run() {
+                checkSummaryOverflow();
+            }
+        });
+    }
+
+    private void checkSummaryOverflow() {
+        if (tvSummary == null || summaryText.length() == 0) {
+            return;
+        }
+        int width = tvSummary.getWidth() - tvSummary.getPaddingLeft() - tvSummary.getPaddingRight();
+        if (width <= 0) {
+            width = getResources().getDisplayMetrics().widthPixels - dp(64)
+                    - tvSummary.getPaddingLeft() - tvSummary.getPaddingRight();
+        }
+        if (width <= 0) {
+            return;
+        }
+        android.text.TextPaint paint = tvSummary.getPaint();
+        StaticLayout layout = new StaticLayout(summaryText, paint, width,
+                Layout.Alignment.ALIGN_NORMAL, 1f, tvSummary.getLineSpacingExtra(), false);
+        boolean overflow = layout.getLineCount() > SUMMARY_COLLAPSED_LINES;
+        tvSummaryToggle.setVisibility(overflow ? View.VISIBLE : View.GONE);
+    }
+
+    private void toggleSummary() {
+        if (summaryText.length() == 0) {
+            return;
+        }
+        summaryExpanded = !summaryExpanded;
+        if (summaryExpanded) {
+            tvSummary.setMaxLines(Integer.MAX_VALUE);
+            tvSummary.setEllipsize(null);
+            tvSummaryToggle.setText("收起");
         } else {
-            tvCastTitle.setVisibility(View.GONE);
-            tvCast.setVisibility(View.GONE);
+            tvSummary.setMaxLines(SUMMARY_COLLAPSED_LINES);
+            tvSummary.setEllipsize(TextUtils.TruncateAt.END);
+            tvSummaryToggle.setText("展开全文");
         }
+    }
+
+    /** 演员信息：横向滑动圆形头像 + 姓名（优先主演，无主演时展示导演） */
+    private void renderCastAvatars() {
+        if (llCast == null || hsCast == null) {
+            return;
+        }
+        llCast.removeAllViews();
+        if (info == null) {
+            hsCast.setVisibility(View.GONE);
+            return;
+        }
+        List<ProgramInfo.Person> people = !info.casts.isEmpty() ? info.casts : info.directors;
+        if (people.isEmpty()) {
+            hsCast.setVisibility(View.GONE);
+            return;
+        }
+        int max = Math.min(people.size(), 20);
+        for (int i = 0; i < max; i++) {
+            final ProgramInfo.Person p = people.get(i);
+            LinearLayout item = new LinearLayout(this);
+            item.setOrientation(LinearLayout.VERTICAL);
+            item.setGravity(Gravity.CENTER_HORIZONTAL);
+            LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+            ilp.rightMargin = dp(14);
+            item.setLayoutParams(ilp);
+
+            FrameLayout box = new FrameLayout(this);
+            FrameLayout.LayoutParams blp = new FrameLayout.LayoutParams(dp(58), dp(58));
+            box.setLayoutParams(blp);
+
+            TextView placeholder = new TextView(this);
+            placeholder.setLayoutParams(new FrameLayout.LayoutParams(dp(58), dp(58)));
+            placeholder.setBackgroundResource(R.drawable.tv_detail_avatar_placeholder);
+            placeholder.setGravity(Gravity.CENTER);
+            placeholder.setTextColor(0xFFFFFFFF);
+            placeholder.setTextSize(18);
+            placeholder.setTypeface(null, android.graphics.Typeface.BOLD);
+            placeholder.setText(firstChar(p.name));
+            box.addView(placeholder);
+
+            String avatar = safe(p.avatar).trim();
+            if (avatar.length() > 0) {
+                ImageView iv = new ImageView(this);
+                iv.setLayoutParams(new FrameLayout.LayoutParams(dp(58), dp(58)));
+                iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
+                if (Build.VERSION.SDK_INT >= 21) {
+                    iv.setClipToOutline(true);
+                    iv.setOutlineProvider(OVAL_OUTLINE);
+                }
+                ImageLoader.load(this, client, avatar, iv, dp(58), dp(58));
+                box.addView(iv);
+            }
+            item.addView(box);
+
+            TextView name = new TextView(this);
+            name.setLayoutParams(new LinearLayout.LayoutParams(dp(74), LinearLayout.LayoutParams.WRAP_CONTENT));
+            name.setGravity(Gravity.CENTER);
+            name.setSingleLine(true);
+            name.setEllipsize(TextUtils.TruncateAt.END);
+            name.setText(p.name);
+            name.setTextColor(0xFFE5EAF2);
+            name.setTextSize(12);
+            name.setPadding(0, dp(6), 0, 0);
+            if (p.role != null && p.role.length() > 0) {
+                name.setContentDescription(p.name + " " + p.role);
+            }
+            item.addView(name);
+
+            llCast.addView(item);
+        }
+        hsCast.setVisibility(View.VISIBLE);
+    }
+
+    private static String firstChar(String name) {
+        String s = name == null ? "" : name.trim();
+        if (s.length() == 0) {
+            return "?";
+        }
+        return s.substring(0, 1);
     }
 
     private void renderComments() {
+        if (llComments == null || tvCommentsTitle == null) {
+            return;
+        }
         llComments.removeAllViews();
         if (info == null || info.comments.isEmpty()) {
-            tvCommentsTitle.setText("精彩短评");
+            tvCommentsTitle.setVisibility(View.GONE);
             return;
         }
         int total = Math.max(info.commentsTotal, info.comments.size());
         tvCommentsTitle.setText("精彩短评（" + total + "）");
-        int max = Math.min(info.comments.size(), 8);
+        tvCommentsTitle.setVisibility(View.VISIBLE);
+        int max = Math.min(info.comments.size(), 10);
         for (int i = 0; i < max; i++) {
             ProgramInfo.Comment c = info.comments.get(i);
             LinearLayout box = new LinearLayout(this);
             box.setOrientation(LinearLayout.VERTICAL);
-            box.setPadding(dp(14), dp(10), dp(14), dp(10));
-            box.setBackgroundResource(R.drawable.card_bg);
+            box.setPadding(dp(16), dp(12), dp(16), dp(12));
+            box.setBackgroundResource(R.drawable.tv_detail_card_bg);
 
             TextView header = new TextView(this);
             StringBuilder hs = new StringBuilder();
@@ -293,7 +668,8 @@ public class DetailActivity extends Activity {
             }
             header.setText(hs.toString());
             header.setTextColor(0xFFF5C451);
-            header.setTextSize(14);
+            header.setTextSize(15);
+            header.setTypeface(null, android.graphics.Typeface.BOLD);
             box.addView(header);
 
             TextView body = new TextView(this);
@@ -301,7 +677,7 @@ public class DetailActivity extends Activity {
             body.setTextColor(0xFFE5EAF2);
             body.setTextSize(15);
             body.setLineSpacing(3f, 1f);
-            body.setPadding(0, dp(4), 0, 0);
+            body.setPadding(0, dp(6), 0, 0);
             box.addView(body);
 
             if (c.usefulCount > 0) {
@@ -309,99 +685,201 @@ public class DetailActivity extends Activity {
                 useful.setText(c.usefulCount + " 人认为有用");
                 useful.setTextColor(0xFF8A94A6);
                 useful.setTextSize(12);
-                useful.setPadding(0, dp(4), 0, 0);
+                useful.setPadding(0, dp(6), 0, 0);
                 box.addView(useful);
             }
 
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-            lp.topMargin = dp(8);
+            lp.topMargin = dp(10);
             llComments.addView(box, lp);
         }
     }
 
-    /** 相关推荐：横向海报卡片，点击进入对应节目详情页。 */
-    private void renderRecommends() {
-        if (llRecs == null || tvRecTitle == null || hsRecs == null) {
-            return;
-        }
-        llRecs.removeAllViews();
-        if (info == null || info.recommends.isEmpty()) {
-            tvRecTitle.setVisibility(View.GONE);
-            hsRecs.setVisibility(View.GONE);
-            return;
-        }
-        int max = Math.min(info.recommends.size(), 10);
-        for (int i = 0; i < max; i++) {
-            final ProgramInfo.Recommend rec = info.recommends.get(i);
-            View card = LayoutInflater.from(this).inflate(R.layout.item_poster, llRecs, false);
-            TextView title = (TextView) card.findViewById(R.id.tv_poster_title);
-            TextView meta = (TextView) card.findViewById(R.id.tv_poster_meta);
-            ImageView poster = (ImageView) card.findViewById(R.id.iv_poster);
-            title.setText(rec.title);
-            meta.setText(rec.year == null ? "" : rec.year);
-            ImageLoader.load(this, client, rec.poster, poster, dp(112), dp(158));
-            TvAnim.focusScale(card);
-            TvAnim.pressScale(card);
-            card.setOnClickListener(new View.OnClickListener() {
-                @Override
-                public void onClick(View v) {
-                    Intent intent = new Intent(DetailActivity.this, DetailActivity.class);
-                    intent.putExtra("title", rec.title);
-                    intent.putExtra("year", rec.year);
-                    intent.putExtra("douban_id", rec.id);
-                    intent.putExtra("poster", rec.poster);
-                    startActivity(intent);
-                }
-            });
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-            lp.rightMargin = dp(8);
-            card.setLayoutParams(lp);
-            llRecs.addView(card);
-        }
-        TvAnim.stagger(llRecs);
-        tvRecTitle.setVisibility(View.VISIBLE);
-        hsRecs.setVisibility(View.VISIBLE);
-    }
-
+    /** 顶部信息行（年份 · 类型 · 时长；评分单列金色展示） */
     private void renderMeta() {
         StringBuilder meta = new StringBuilder();
-        if (detailSourceName.length() > 0) {
-            meta.append("片源：").append(detailSourceName);
-        }
         String year = detailYear.length() > 0 && !"unknown".equals(detailYear) ? detailYear : fallbackYear;
         if (year.length() > 0 && !"unknown".equals(year)) {
-            if (meta.length() > 0) {
-                meta.append("  ·  ");
-            }
             meta.append(year);
         }
-        if (detailLoaded) {
-            if (meta.length() > 0) {
-                meta.append("  ·  ");
-            }
-            meta.append("共 ").append(episodes.size()).append(" 集");
-        }
-        if (info != null && !info.countries.isEmpty()) {
-            if (meta.length() > 0) {
-                meta.append("  ·  ");
-            }
-            for (int i = 0; i < info.countries.size(); i++) {
-                if (i > 0) {
-                    meta.append("/");
+        if (info != null) {
+            if (!info.genres.isEmpty()) {
+                StringBuilder genres = new StringBuilder();
+                for (int i = 0; i < info.genres.size() && i < 3; i++) {
+                    if (genres.length() > 0) {
+                        genres.append(" / ");
+                    }
+                    genres.append(info.genres.get(i));
                 }
-                meta.append(info.countries.get(i));
+                appendMeta(meta, genres.toString());
+            } else if (!info.countries.isEmpty()) {
+                appendMeta(meta, info.countries.get(0));
             }
+            if (!info.durations.isEmpty()) {
+                appendMeta(meta, info.durations.get(0));
+            }
+        }
+        if (meta.length() == 0 && episodes.size() > 0) {
+            appendMeta(meta, "共 " + episodes.size() + " 集");
         }
         tvMeta.setText(meta.toString());
-        btnEpisodes.setText(episodes.isEmpty() ? "选集播放" : "选集播放（共 " + episodes.size() + " 集）");
+        if (tvRating != null) {
+            if (info != null && info.rating.length() > 0) {
+                tvRating.setText("★ " + info.rating);
+                tvRating.setVisibility(View.VISIBLE);
+            } else {
+                tvRating.setVisibility(View.GONE);
+            }
+        }
     }
 
-    // ==================== 剧集列表 ====================
+    private static void appendMeta(StringBuilder meta, String value) {
+        if (value == null || value.length() == 0) {
+            return;
+        }
+        if (meta.length() > 0) {
+            meta.append(" · ");
+        }
+        meta.append(value);
+    }
+
+    // ==================== 收藏（/api/favorites） ====================
+
+    private String favoriteKey() {
+        if (source.length() == 0 || id.length() == 0) {
+            return "";
+        }
+        return source + "+" + id;
+    }
+
+    private void requestFavoritesIfNeeded() {
+        final String key = favoriteKey();
+        if (key.length() == 0 || key.equals(favoritesLoadedKey) || !client.hasSession()) {
+            return;
+        }
+        favoritesLoadedKey = key;
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    final JSONObject all = client.getJson("/api/favorites");
+                    final Set<String> keys = new HashSet<String>();
+                    if (all != null) {
+                        Iterator<String> it = all.keys();
+                        while (it.hasNext()) {
+                            keys.add(it.next());
+                        }
+                    }
+                    runOnUiThread(new Runnable() {
+                        @Override
+                        public void run() {
+                            if (isFinishing()) {
+                                return;
+                            }
+                            favoriteKeys.clear();
+                            favoriteKeys.addAll(keys);
+                            refreshFavoriteUi();
+                        }
+                    });
+                } catch (Exception e) {
+                    runOnUiThread(new Runnable() {
+                        @Override
+                        public void run() {
+                            if (key.equals(favoritesLoadedKey)) {
+                                favoritesLoadedKey = "";
+                            }
+                        }
+                    });
+                }
+            }
+        }).start();
+    }
+
+    private void refreshFavoriteUi() {
+        if (tvBtnFavorite == null) {
+            return;
+        }
+        String key = favoriteKey();
+        boolean fav = key.length() > 0 && favoriteKeys.contains(key);
+        tvBtnFavorite.setText(fav ? "已收藏" : "收藏");
+        tvBtnFavorite.setTextColor(fav ? 0xFFF5C451 : 0xFFFFFFFF);
+        tvBtnFavorite.setBackgroundResource(fav
+                ? R.drawable.tv_detail_btn_fav_active_bg : R.drawable.tv_detail_btn_dark_bg);
+    }
+
+    private void onFavoriteClicked() {
+        final String key = favoriteKey();
+        if (key.length() == 0) {
+            postStatus("剧集信息尚未加载完成，请稍候再试");
+            return;
+        }
+        if (favoriteBusy) {
+            return;
+        }
+        final boolean wasFav = favoriteKeys.contains(key);
+        favoriteBusy = true;
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    if (wasFav) {
+                        ServerClient.ApiResponse resp = client.request("DELETE",
+                                "/api/favorites?key=" + ServerClient.enc(key), null, 15000);
+                        if (resp.code < 200 || resp.code >= 300) {
+                            throw new Exception("请求失败(" + resp.code + ")");
+                        }
+                    } else {
+                        String title = titleForRecord();
+                        JSONObject fav = new JSONObject();
+                        fav.put("source_name", detailSourceName.length() > 0 ? detailSourceName : source);
+                        fav.put("total_episodes", Math.max(1, episodes.size()));
+                        fav.put("title", title);
+                        fav.put("year", yearForRecord());
+                        String cover = detailPoster.length() > 0 ? detailPoster
+                                : (info != null ? info.bestPoster() : fallbackPoster);
+                        fav.put("cover", cover == null ? "" : cover);
+                        fav.put("save_time", System.currentTimeMillis());
+                        fav.put("search_title", title);
+                        JSONObject body = new JSONObject();
+                        body.put("key", key);
+                        body.put("favorite", fav);
+                        client.postJson("/api/favorites", body);
+                    }
+                    runOnUiThread(new Runnable() {
+                        @Override
+                        public void run() {
+                            favoriteBusy = false;
+                            if (wasFav) {
+                                favoriteKeys.remove(key);
+                            } else {
+                                favoriteKeys.add(key);
+                            }
+                            refreshFavoriteUi();
+                            Toast.makeText(DetailActivity.this,
+                                    wasFav ? "已取消收藏" : "已收藏", Toast.LENGTH_SHORT).show();
+                        }
+                    });
+                } catch (final Exception e) {
+                    runOnUiThread(new Runnable() {
+                        @Override
+                        public void run() {
+                            favoriteBusy = false;
+                            String msg = e.getMessage() == null ? "网络错误" : e.getMessage();
+                            Toast.makeText(DetailActivity.this,
+                                    (wasFav ? "取消收藏失败：" : "收藏失败：") + msg,
+                                    Toast.LENGTH_SHORT).show();
+                        }
+                    });
+                }
+            }
+        }).start();
+    }
+
+    // ==================== 剧集列表 + 分段折叠选集 ====================
 
     private void loadDetailAndEpisodes() {
-        tvStatus.setText("正在读取剧集列表…");
+        postStatus("正在读取剧集列表…");
         new Thread(new Runnable() {
             @Override
             public void run() {
@@ -420,7 +898,8 @@ public class DetailActivity extends Activity {
                                 public void run() {
                                     detailLoaded = true;
                                     renderMeta();
-                                    tvStatus.setText("暂未找到可播放片源，仅展示节目信息");
+                                    refreshWatchUi();
+                                    postStatus("暂未找到可播放片源，仅展示节目信息");
                                 }
                             });
                             return;
@@ -438,6 +917,8 @@ public class DetailActivity extends Activity {
                                 source = fs;
                                 id = fi;
                                 renderMeta();
+                                requestFavoritesIfNeeded();
+                                refreshFavoriteUi();
                             }
                         });
                     }
@@ -476,6 +957,7 @@ public class DetailActivity extends Activity {
                             detailYear = year;
                             detailSourceName = sourceName;
                             detailPoster = poster;
+                            detailDesc = desc;
                             boolean idChanged = false;
                             if (doubanId.length() == 0 && dId.length() > 0) {
                                 doubanId = dId;
@@ -492,26 +974,30 @@ public class DetailActivity extends Activity {
                             if (title.length() > 0) {
                                 tvTitle.setText(title);
                             }
-                            if (poster.length() > 0 && (info == null || info.bestPoster().length() == 0)) {
-                                ImageLoader.load(DetailActivity.this, client, poster, ivPoster, dp(128), dp(182));
-                            }
                             episodes.clear();
                             episodes.addAll(urls);
                             titles.clear();
                             titles.addAll(names);
                             if ((info == null || info.summary.length() == 0) && desc.length() > 0) {
-                                tvSummary.setText(desc);
-                                tvSummary.setVisibility(View.VISIBLE);
+                                updateSummaryText(desc);
                             }
+                            requestFavoritesIfNeeded();
+                            refreshFavoriteUi();
+                            renderPosterUi();
                             renderMeta();
-                            tvStatus.setText(urls.isEmpty() ? "没有可播放的剧集" : "选择「从第 1 集择优播放」或「选集播放」，播放时自动测速择优线路");
+                            refreshWatchUi();
+                            if (urls.isEmpty()) {
+                                postStatus("没有可播放的剧集");
+                            } else {
+                                tvStatus.setVisibility(View.GONE);
+                            }
                         }
                     });
                 } catch (final Exception e) {
                     runOnUiThread(new Runnable() {
                         @Override
                         public void run() {
-                            tvStatus.setText("读取详情失败：" + (e.getMessage() == null ? "网络错误" : e.getMessage()));
+                            postStatus("读取详情失败：" + (e.getMessage() == null ? "网络错误" : e.getMessage()));
                         }
                     });
                 }
@@ -519,11 +1005,129 @@ public class DetailActivity extends Activity {
         }).start();
     }
 
+    private void rebuildEpisodeSection() {
+        if (llEpisodes == null || tvEpisodesTitle == null || hsEpisodeTabs == null) {
+            return;
+        }
+        if (episodes.isEmpty()) {
+            tvEpisodesTitle.setVisibility(View.GONE);
+            hsEpisodeTabs.setVisibility(View.GONE);
+            llEpisodes.setVisibility(View.GONE);
+            llEpisodes.removeAllViews();
+            llEpisodeTabs.removeAllViews();
+            return;
+        }
+        tvEpisodesTitle.setVisibility(View.VISIBLE);
+        tvEpisodesTitle.setText("选集 · 共 " + episodes.size() + " 集");
+        int total = episodes.size();
+        int groups = (total + EPISODE_PAGE_SIZE - 1) / EPISODE_PAGE_SIZE;
+        if (episodeGroup >= groups) {
+            episodeGroup = groups - 1;
+        }
+        if (episodeGroup < 0) {
+            episodeGroup = 0;
+        }
+        rebuildEpisodeTabs(groups, total);
+        rebuildEpisodeGrid(total);
+        hsEpisodeTabs.setVisibility(groups > 0 ? View.VISIBLE : View.GONE);
+        llEpisodes.setVisibility(View.VISIBLE);
+    }
+
+    private void rebuildEpisodeTabs(int groups, int total) {
+        llEpisodeTabs.removeAllViews();
+        for (int i = 0; i < groups; i++) {
+            final int groupIndex = i;
+            int start = i * EPISODE_PAGE_SIZE + 1;
+            int end = Math.min(total, (i + 1) * EPISODE_PAGE_SIZE);
+            TextView tab = new TextView(this);
+            tab.setText(start + "-" + end);
+            tab.setTextSize(14);
+            tab.setGravity(Gravity.CENTER);
+            tab.setPadding(dp(18), dp(8), dp(18), dp(8));
+            tab.setSingleLine(true);
+            tab.setBackgroundResource(R.drawable.tv_detail_tab_bg);
+            tab.setSelected(i == episodeGroup);
+            tab.setTextColor(i == episodeGroup ? 0xFFF5C451 : 0xFFC7D2DE);
+            tab.setTypeface(null, i == episodeGroup
+                    ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL);
+            tab.setClickable(true);
+            tab.setFocusable(true);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+            lp.rightMargin = dp(10);
+            tab.setLayoutParams(lp);
+            TvAnim.focusScale(tab);
+            tab.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    if (episodeGroup == groupIndex) {
+                        return;
+                    }
+                    episodeGroup = groupIndex;
+                    userPickedEpisodeGroup = true;
+                    rebuildEpisodeSection();
+                }
+            });
+            llEpisodeTabs.addView(tab);
+        }
+    }
+
+    private void rebuildEpisodeGrid(int total) {
+        llEpisodes.removeAllViews();
+        int start = episodeGroup * EPISODE_PAGE_SIZE + 1;
+        int end = Math.min(total, start + EPISODE_PAGE_SIZE - 1);
+        int watchedIndex = currentRecord == null ? -1 : Math.max(1, currentRecord.index);
+        int rows = (end - start + EPISODE_COLUMNS) / EPISODE_COLUMNS;
+        for (int r = 0; r < rows; r++) {
+            LinearLayout rowView = new LinearLayout(this);
+            rowView.setOrientation(LinearLayout.HORIZONTAL);
+            rowView.setLayoutParams(new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+            for (int c = 0; c < EPISODE_COLUMNS; c++) {
+                final int ep = start + r * EPISODE_COLUMNS + c;
+                LinearLayout.LayoutParams cellLp = new LinearLayout.LayoutParams(
+                        0, dp(46), 1f);
+                cellLp.setMargins(dp(4), dp(4), dp(4), dp(4));
+                if (ep > end) {
+                    View empty = new View(this);
+                    empty.setLayoutParams(cellLp);
+                    empty.setVisibility(View.INVISIBLE);
+                    rowView.addView(empty);
+                    continue;
+                }
+                TextView cell = new TextView(this);
+                cell.setLayoutParams(cellLp);
+                cell.setGravity(Gravity.CENTER);
+                cell.setSingleLine(true);
+                cell.setText("第" + ep + "集");
+                cell.setTextSize(14);
+                cell.setBackgroundResource(R.drawable.tv_detail_ep_bg);
+                boolean selected = ep == watchedIndex;
+                cell.setSelected(selected);
+                cell.setTextColor(selected ? 0xFF1A1200 : 0xFFE5EAF2);
+                cell.setTypeface(null, selected
+                        ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL);
+                cell.setClickable(true);
+                cell.setFocusable(true);
+                TvAnim.focusScale(cell);
+                cell.setOnClickListener(new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        onEpisodeClicked(ep);
+                    }
+                });
+                rowView.addView(cell);
+            }
+            llEpisodes.addView(rowView);
+        }
+    }
+
     private void postStatus(final String message) {
         runOnUiThread(new Runnable() {
             @Override
             public void run() {
                 tvStatus.setText(message);
+                tvStatus.setVisibility(View.VISIBLE);
             }
         });
     }
@@ -583,25 +1187,15 @@ public class DetailActivity extends Activity {
         return best;
     }
 
-    private void showEpisodePicker() {
-        if (episodes.isEmpty()) {
-            tvStatus.setText(detailLoaded ? "没有可播放的剧集" : "剧集列表尚未加载完成");
-            return;
+    private static String formatClock(int seconds) {
+        int s = Math.max(0, seconds);
+        int h = s / 3600;
+        int m = (s % 3600) / 60;
+        int sec = s % 60;
+        if (h > 0) {
+            return String.format(java.util.Locale.ROOT, "%d:%02d:%02d", h, m, sec);
         }
-        final String[] labels = new String[titles.size()];
-        for (int i = 0; i < titles.size(); i++) {
-            labels[i] = titles.get(i) + "  ·  第 " + (i + 1) + " 集";
-        }
-        new AlertDialog.Builder(this)
-                .setTitle("选集播放（共 " + episodes.size() + " 集）")
-                .setItems(labels, new DialogInterface.OnClickListener() {
-                    @Override
-                    public void onClick(DialogInterface dialog, int which) {
-                        openPlayer(which + 1, 0);
-                    }
-                })
-                .setNegativeButton("取消", null)
-                .show();
+        return String.format(java.util.Locale.ROOT, "%02d:%02d", m, sec);
     }
 
     private void openPlayer(int episodeIndex, int playTime) {

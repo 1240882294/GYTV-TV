@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 主界面背景：深蓝黑底 + 顶部柔和的墨绿光晕，增加层次感 -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="#0B1118" />
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:centerX="0.5"
+                android:centerY="0.0"
+                android:endColor="#000B1118"
+                android:gradientRadius="420dp"
+                android:startColor="#2616A34A"
+                android:type="radial" />
+        </shape>
+    </item>
+</layer-list>

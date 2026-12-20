@@ -38,6 +38,22 @@ final class TvAnim {
                 .start();
     }
 
+    /** 弹窗卡片弹入：轻微放大淡入（对齐手机端 UiAnim.popIn）。 */
+    static void popIn(final View view) {
+        if (view == null) {
+            return;
+        }
+        view.setAlpha(0f);
+        view.setScaleX(0.9f);
+        view.setScaleY(0.9f);
+        view.animate()
+                .alpha(1f)
+                .scaleX(1f)
+                .scaleY(1f)
+                .setDuration(200)
+                .start();
+    }
+
     static void fadeIn(View view, long delay, long duration) {
         if (view == null) {
             return;

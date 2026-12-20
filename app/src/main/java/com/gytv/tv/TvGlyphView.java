@@ -30,6 +30,8 @@ public class TvGlyphView extends View {
     public static final int ICON_REPLAY = 17;
     public static final int ICON_FF = 18;
     public static final int ICON_REW = 19;
+    public static final int ICON_SEARCH = 20;
+    public static final int ICON_USER = 21;
 
     private int icon = ICON_PLAY;
     private int iconColor = Color.WHITE;
@@ -241,6 +243,20 @@ public class TvGlyphView extends View {
                 path.lineTo(cx - s * 0.05f, cy + s * 0.7f);
                 path.close();
                 canvas.drawPath(path, paint);
+                break;
+            case ICON_SEARCH:
+                paint.setStyle(Paint.Style.STROKE);
+                paint.setStrokeWidth(s * 0.28f);
+                canvas.drawCircle(cx - s * 0.14f, cy - s * 0.14f, s * 0.58f, paint);
+                canvas.drawLine(cx + s * 0.28f, cy + s * 0.28f, cx + s * 0.85f, cy + s * 0.85f, paint);
+                break;
+            case ICON_USER:
+                paint.setStyle(Paint.Style.FILL);
+                canvas.drawCircle(cx, cy - s * 0.42f, s * 0.38f, paint);
+                paint.setStyle(Paint.Style.STROKE);
+                paint.setStrokeWidth(s * 0.32f);
+                rect.set(cx - s * 0.78f, cy + s * 0.08f, cx + s * 0.78f, cy + s * 1.42f);
+                canvas.drawArc(rect, 190, 160, false, paint);
                 break;
             default:
                 break;

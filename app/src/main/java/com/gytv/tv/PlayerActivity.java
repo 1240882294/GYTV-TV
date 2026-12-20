@@ -2,6 +2,7 @@ package com.gytv.tv;
 
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
+import android.animation.ValueAnimator;
 import android.app.Activity;
 import android.content.Context;
 import android.media.AudioManager;
@@ -85,7 +86,9 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback {
     private ProgressBar loadingBar;
     private TextView loadingText;
     private TextView loadingSub;
-    private TvGlyphView loadingSpinner;
+    private LoadingAnimView loadingSpinner;
+    private View loadingContent;
+    private ValueAnimator loadingBarAnimator;
     private LinearLayout bufferingBox;
     private TvGlyphView bufferingSpinner;
     private LinearLayout topBar;
@@ -110,6 +113,9 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback {
     private LinearLayout hudBox;
     private TextView hudText;
     private TextView hudSub;
+    private View hudProgressTrack;
+    private View hudProgressFill;
+    private boolean hudShowing = false;
     private View panelScrim;
     private LinearLayout panelSheet;
     private TextView tvPanelTitle;
@@ -276,8 +282,10 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback {
         @Override
         public void run() {
             if (hudBox == null || hudBox.getVisibility() != View.VISIBLE) {
+                hudShowing = false;
                 return;
             }
+            hudShowing = false;
             hudBox.animate().setListener(null).alpha(0f).setDuration(180).setListener(new AnimatorListenerAdapter() {
                 @Override
                 public void onAnimationEnd(Animator animation) {
@@ -405,7 +413,8 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback {
         loadingBar = (ProgressBar) findViewById(R.id.loading_bar);
         loadingText = (TextView) findViewById(R.id.loading_text);
         loadingSub = (TextView) findViewById(R.id.loading_sub);
-        loadingSpinner = (TvGlyphView) findViewById(R.id.loading_spinner);
+        loadingSpinner = (LoadingAnimView) findViewById(R.id.loading_spinner);
+        loadingContent = findViewById(R.id.loading_content);
         bufferingBox = (LinearLayout) findViewById(R.id.buffering_box);
         bufferingSpinner = (TvGlyphView) findViewById(R.id.buffering_spinner);
         topBar = (LinearLayout) findViewById(R.id.top_bar);
@@ -427,6 +436,8 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback {
         hudIcon = (TvGlyphView) findViewById(R.id.hud_icon);
         hudText = (TextView) findViewById(R.id.hud_text);
         hudSub = (TextView) findViewById(R.id.hud_sub);
+        hudProgressTrack = findViewById(R.id.hud_progress_track);
+        hudProgressFill = findViewById(R.id.hud_progress_fill);
         panelScrim = findViewById(R.id.panel_scrim);
         panelSheet = (LinearLayout) findViewById(R.id.panel_sheet);
         tvPanelTitle = (TextView) findViewById(R.id.tv_panel_title);
@@ -455,12 +466,9 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback {
         btnVolume.setIcon(TvGlyphView.ICON_VOLUME);
         btnSettings.setIcon(TvGlyphView.ICON_GEAR);
         btnPanelClose.setIcon(TvGlyphView.ICON_CLOSE);
-        loadingSpinner.setIcon(TvGlyphView.ICON_LOADING);
-        loadingSpinner.setIconColor(0xFF22C55E);
         bufferingSpinner.setIcon(TvGlyphView.ICON_LOADING);
         bufferingSpinner.setIconColor(0xFF06B6D4);
         hudIcon.setIcon(TvGlyphView.ICON_PLAY);
-        startRotate(loadingSpinner);
         startRotate(bufferingSpinner);
 
         btnBack.setOnClickListener(new View.OnClickListener() {
@@ -1001,7 +1009,7 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback {
                             showPlaybackError("没有找到可用播放线路", "请返回重试或切换其它片源");
                             return;
                         }
-                        loadingBar.setProgress(72);
+                        setLoadingProgress(72);
                         if (loadingSub != null) {
                             loadingSub.setText("线路已就绪，正在起播…");
                         }
@@ -1382,9 +1390,7 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback {
         }
         int target = Math.max(0, Math.min(dur, cur + deltaSec));
         seekTo(target);
-        showHud(deltaSec >= 0 ? TvGlyphView.ICON_FF : TvGlyphView.ICON_REW,
-                (deltaSec >= 0 ? "快进 +" : "快退 -") + Math.abs(deltaSec) + " 秒",
-                formatTime(target) + " / " + formatTime(dur));
+        showSeekHud(deltaSec, target, dur, 1100L);
     }
 
     private void seekTo(int sec) {
@@ -2077,10 +2083,10 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback {
             }
             ViewGroup.LayoutParams lp = v.getLayoutParams();
             if (lp == null) {
-                v.setLayoutParams(new GridView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(76)));
-            } else if (lp.height != dp(76) || lp.width != ViewGroup.LayoutParams.MATCH_PARENT) {
+                v.setLayoutParams(new GridView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(60)));
+            } else if (lp.height != dp(60) || lp.width != ViewGroup.LayoutParams.MATCH_PARENT) {
                 lp.width = ViewGroup.LayoutParams.MATCH_PARENT;
-                lp.height = dp(76);
+                lp.height = dp(60);
                 v.setLayoutParams(lp);
             }
             if (position >= routes.size()) {
@@ -2266,6 +2272,18 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback {
     }
 
     private void showHud(int icon, String text, String sub, long durationMs) {
+        showHudInternal(icon, text, sub, durationMs, -1f);
+    }
+
+    /** T2.4.0：快进/快退专用 HUD，附带屏幕中央实时进度条（对齐手机端 V1.5.12） */
+    private void showSeekHud(int deltaSec, int targetSec, int durSec, long durationMs) {
+        float progress = durSec > 0 ? Math.max(0f, Math.min(1f, targetSec / (float) durSec)) : 0f;
+        showHudInternal(deltaSec >= 0 ? TvGlyphView.ICON_FF : TvGlyphView.ICON_REW,
+                (deltaSec >= 0 ? "快进 +" : "快退 -") + Math.abs(deltaSec) + " 秒",
+                formatTime(targetSec) + " / " + formatTime(durSec), durationMs, progress);
+    }
+
+    private void showHudInternal(int icon, String text, String sub, long durationMs, float progress) {
         if (hudBox == null) {
             return;
         }
@@ -2278,13 +2296,67 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback {
         } else {
             hudSub.setVisibility(View.GONE);
         }
+        if (hudProgressTrack != null && hudProgressFill != null) {
+            if (progress >= 0f) {
+                hudProgressTrack.setVisibility(View.VISIBLE);
+                int trackW = hudProgressTrack.getWidth();
+                if (trackW <= 0) {
+                    trackW = dp(260);
+                }
+                int fillW = Math.max(dp(4), Math.round(trackW * Math.max(0f, Math.min(1f, progress))));
+                ViewGroup.LayoutParams lp = hudProgressFill.getLayoutParams();
+                if (lp != null) {
+                    lp.width = fillW;
+                    hudProgressFill.setLayoutParams(lp);
+                }
+            } else {
+                hudProgressTrack.setVisibility(View.GONE);
+            }
+        }
         hudBox.setVisibility(View.VISIBLE);
-        hudBox.animate().setListener(null).cancel();
-        hudBox.setAlpha(0f);
-        hudBox.setScaleX(0.92f);
-        hudBox.setScaleY(0.92f);
-        hudBox.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(120).start();
+        if (hudShowing) {
+            hudBox.animate().setListener(null).cancel();
+            hudBox.setAlpha(1f);
+            hudBox.setScaleX(1f);
+            hudBox.setScaleY(1f);
+        } else {
+            hudShowing = true;
+            hudBox.animate().setListener(null).cancel();
+            hudBox.setAlpha(0f);
+            hudBox.setScaleX(0.92f);
+            hudBox.setScaleY(0.92f);
+            hudBox.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(120).start();
+        }
         handler.postDelayed(hudHideRunnable, durationMs);
+    }
+
+    /** 进度条平滑过渡：避免 35 → 47 → 59 的跳动生硬感（对齐手机端 V1.5.9） */
+    private void setLoadingProgress(final int target) {
+        if (loadingBar == null) {
+            return;
+        }
+        final int value = Math.max(0, Math.min(100, target));
+        if (loadingBarAnimator != null) {
+            loadingBarAnimator.cancel();
+            loadingBarAnimator = null;
+        }
+        int current = loadingBar.getProgress();
+        if (Math.abs(value - current) <= 1) {
+            loadingBar.setProgress(value);
+            return;
+        }
+        loadingBarAnimator = ValueAnimator.ofInt(current, value);
+        loadingBarAnimator.setDuration(240L);
+        loadingBarAnimator.setInterpolator(new DecelerateInterpolator());
+        loadingBarAnimator.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() {
+            @Override
+            public void onAnimationUpdate(ValueAnimator animation) {
+                if (loadingBar != null) {
+                    loadingBar.setProgress((Integer) animation.getAnimatedValue());
+                }
+            }
+        });
+        loadingBarAnimator.start();
     }
 
     private void showLoading(String title, String sub) {
@@ -2301,12 +2373,37 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback {
             loadingSub.setText(sub);
         }
         if (loadingBar != null) {
-            loadingBar.setProgress(35);
+            setLoadingProgress(35);
         }
         if (loadingOverlay != null) {
+            boolean appearing = loadingOverlay.getVisibility() != View.VISIBLE;
             loadingOverlay.animate().setListener(null).cancel();
+            loadingOverlay.setClickable(false);
             loadingOverlay.setVisibility(View.VISIBLE);
-            loadingOverlay.setAlpha(1f);
+            if (appearing) {
+                loadingOverlay.setAlpha(0f);
+                loadingOverlay.animate().alpha(1f).setDuration(220L).start();
+                if (loadingContent != null) {
+                    loadingContent.animate().cancel();
+                    loadingContent.setAlpha(0f);
+                    loadingContent.setScaleX(0.92f);
+                    loadingContent.setScaleY(0.92f);
+                    loadingContent.setTranslationY(dp(14));
+                    loadingContent.animate()
+                            .alpha(1f)
+                            .scaleX(1f)
+                            .scaleY(1f)
+                            .translationY(0f)
+                            .setDuration(340L)
+                            .setInterpolator(new DecelerateInterpolator())
+                            .start();
+                }
+            } else {
+                loadingOverlay.setAlpha(1f);
+            }
+            if (loadingSpinner != null) {
+                loadingSpinner.start();
+            }
         }
     }
 
@@ -2318,7 +2415,8 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback {
         if (loadingOverlay == null) {
             return;
         }
-        loadingOverlay.animate().setListener(null).alpha(0f).setDuration(220)
+        loadingOverlay.animate().setListener(null).cancel();
+        loadingOverlay.animate().alpha(0f).setDuration(240L)
                 .setListener(new AnimatorListenerAdapter() {
                     @Override
                     public void onAnimationEnd(Animator animation) {
@@ -2326,8 +2424,24 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback {
                             loadingOverlay.setVisibility(View.GONE);
                         }
                         loadingOverlay.setAlpha(1f);
+                        if (loadingContent != null) {
+                            loadingContent.setAlpha(1f);
+                            loadingContent.setScaleX(1f);
+                            loadingContent.setScaleY(1f);
+                            loadingContent.setTranslationY(0f);
+                        }
                     }
                 }).start();
+        if (loadingContent != null) {
+            loadingContent.animate().cancel();
+            loadingContent.animate()
+                    .alpha(0f)
+                    .scaleX(1.08f)
+                    .scaleY(1.08f)
+                    .translationY(-dp(10))
+                    .setDuration(240L)
+                    .start();
+        }
     }
 
     private void showBuffering(boolean show) {

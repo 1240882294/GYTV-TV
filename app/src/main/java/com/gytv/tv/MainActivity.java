@@ -16,6 +16,8 @@ import android.view.KeyEvent;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewOutlineProvider;
+import android.graphics.Outline;
 import android.widget.FrameLayout;
 import android.widget.AdapterView;
 import android.widget.BaseAdapter;
@@ -63,7 +65,7 @@ public class MainActivity extends Activity {
     private TextView tvSetupMessage;
     private GridView gvContent;
     private TextView tvEmpty;
-    private Button[] tabButtons;
+    private TextView[] tabButtons;
     private int activeTab = TAB_RECORDS;
     private PosterGridAdapter gridAdapter;
     private final List<GridEntry> gridItems = new ArrayList<GridEntry>();
@@ -75,11 +77,20 @@ public class MainActivity extends Activity {
     private boolean loadingHome = false;
     private final Handler main = new Handler(Looper.getMainLooper());
 
+    private static final ViewOutlineProvider CARD_OUTLINE = new ViewOutlineProvider() {
+        @Override
+        public void getOutline(View view, Outline outline) {
+            float r = 14f * view.getResources().getDisplayMetrics().density;
+            outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), r);
+        }
+    };
+
     private static final class GridEntry {
         String title = "";
         String rating = "";
         String meta = "";
         String poster = "";
+        int progress = -1;
         HistoryRecord record;
         HomeFeed.Item item;
     }
@@ -136,12 +147,12 @@ public class MainActivity extends Activity {
                 }
             }
         });
-        tabButtons = new Button[] {
-                (Button) findViewById(R.id.tab_records),
-                (Button) findViewById(R.id.tab_movies),
-                (Button) findViewById(R.id.tab_tv),
-                (Button) findViewById(R.id.tab_variety),
-                (Button) findViewById(R.id.tab_bangumi)
+        tabButtons = new TextView[] {
+                (TextView) findViewById(R.id.tab_records),
+                (TextView) findViewById(R.id.tab_movies),
+                (TextView) findViewById(R.id.tab_tv),
+                (TextView) findViewById(R.id.tab_variety),
+                (TextView) findViewById(R.id.tab_bangumi)
         };
         for (int i = 0; i < tabButtons.length; i++) {
             final int index = i;
@@ -201,6 +212,31 @@ public class MainActivity extends Activity {
         TvAnim.focusScale(findViewById(R.id.btn_settings));
         TvAnim.focusScale(findViewById(R.id.btn_users));
         TvAnim.focusScale(findViewById(R.id.btn_login));
+        TvGlyphView brandGlyph = (TvGlyphView) findViewById(R.id.brand_glyph);
+        if (brandGlyph != null) {
+            brandGlyph.setIcon(TvGlyphView.ICON_PLAY);
+            brandGlyph.setIconColor(0xFF052E1A);
+        }
+        TvGlyphView searchIcon = (TvGlyphView) findViewById(R.id.iv_search_icon);
+        if (searchIcon != null) {
+            searchIcon.setIcon(TvGlyphView.ICON_SEARCH);
+            searchIcon.setIconColor(0xFF7E91A6);
+        }
+        TvGlyphView refreshIcon = (TvGlyphView) findViewById(R.id.btn_refresh);
+        if (refreshIcon != null) {
+            refreshIcon.setIcon(TvGlyphView.ICON_REPLAY);
+            refreshIcon.setIconColor(0xFFFFFFFF);
+        }
+        TvGlyphView settingsIcon = (TvGlyphView) findViewById(R.id.btn_settings);
+        if (settingsIcon != null) {
+            settingsIcon.setIcon(TvGlyphView.ICON_GEAR);
+            settingsIcon.setIconColor(0xFFFFFFFF);
+        }
+        TvGlyphView userIcon = (TvGlyphView) findViewById(R.id.btn_users);
+        if (userIcon != null) {
+            userIcon.setIcon(TvGlyphView.ICON_USER);
+            userIcon.setIconColor(0xFFFFFFFF);
+        }
 
         PosterCache.trim(this, AppSettings.posterCacheMaxBytes(this));
 
@@ -400,7 +436,8 @@ public class MainActivity extends Activity {
         for (int i = 0; i < tabButtons.length; i++) {
             boolean selected = i == index;
             tabButtons[i].setBackgroundResource(selected ? R.drawable.tv_tab_selected_bg : R.drawable.tv_tab_bg);
-            tabButtons[i].setTextColor(selected ? 0xFFFFFFFF : 0xFFD7E1EC);
+            tabButtons[i].setTextColor(selected ? 0xFF052E1A : 0xFFC7D2DE);
+            tabButtons[i].setTypeface(null, selected ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL);
         }
         if (index != TAB_RECORDS && homePage == null && !loadingHome) {
             loadHome(true);
@@ -433,6 +470,9 @@ public class MainActivity extends Activity {
                     meta.append(" · ").append(r.sourceName);
                 }
                 entry.meta = meta.toString();
+                if (r.totalTime > 0) {
+                    entry.progress = (int) Math.max(0, Math.min(100, r.playTime * 100L / Math.max(1, r.totalTime)));
+                }
                 entry.poster = r.cover;
                 entry.record = r;
                 gridItems.add(entry);
@@ -467,6 +507,7 @@ public class MainActivity extends Activity {
             String tip = (homePage == null && loadingHome) ? "正在加载…" : "暂无数据";
             showEmpty(gridItems.isEmpty(), tip);
         }
+        updateSectionHeader();
         scaledCard = null;
         gridAdapter.notifyDataSetChanged();
         gvContent.post(new Runnable() {
@@ -494,6 +535,52 @@ public class MainActivity extends Activity {
             final View old = scaledCard;
             scaledCard = null;
             TvAnim.applyFocusVisual(old, false);
+        }
+    }
+
+    /** 栏目标题行：栏目名 + 数量徽标 + 右侧提示语（对齐手机端 V1.5.9） */
+    private void updateSectionHeader() {
+        TextView tvTitle = (TextView) findViewById(R.id.tv_section_title);
+        TextView tvCount = (TextView) findViewById(R.id.tv_section_count);
+        TextView tvTip = (TextView) findViewById(R.id.tv_section_tip);
+        String title;
+        String tip;
+        switch (activeTab) {
+            case TAB_MOVIES:
+                title = getString(R.string.title_hot_movies);
+                tip = "高分佳片 · 每日更新";
+                break;
+            case TAB_TV:
+                title = getString(R.string.title_hot_tv);
+                tip = "热播好剧 · 一次看爽";
+                break;
+            case TAB_VARIETY:
+                title = getString(R.string.title_hot_variety);
+                tip = "下饭综艺 · 实时热播";
+                break;
+            case TAB_BANGUMI:
+                title = getString(R.string.title_bangumi);
+                tip = "新番速递 · 追番不迷路";
+                break;
+            default:
+                title = getString(R.string.title_recent_play);
+                tip = "接着上次继续看";
+                break;
+        }
+        if (tvTitle != null) {
+            tvTitle.setText(title);
+        }
+        if (tvTip != null) {
+            tvTip.setText(tip);
+        }
+        if (tvCount != null) {
+            int count = gridItems.size();
+            if (count > 0 && !(activeTab != TAB_RECORDS && homePage == null)) {
+                tvCount.setText(count + (activeTab == TAB_RECORDS ? " 条" : " 部"));
+                tvCount.setVisibility(View.VISIBLE);
+            } else {
+                tvCount.setVisibility(View.GONE);
+            }
         }
     }
 
@@ -528,11 +615,11 @@ public class MainActivity extends Activity {
         }
         int gridH = gvContent != null ? gvContent.getHeight() : 0;
         int spacing = dp(8);
-        int padding = dp(6);
+        int padding = dp(4);
         int colW = (gridW - padding * 2 - spacing * (GRID_COLS - 1)) / GRID_COLS;
-        int h = colW * 4 / 3;
+        int h = colW * 3 / 2;
         if (gridH > 0) {
-            int maxH = (gridH - padding * 2 - spacing * (GRID_ROWS - 1) - dp(27) * GRID_ROWS) / GRID_ROWS;
+            int maxH = (gridH - padding * 2 - spacing * (GRID_ROWS - 1) - dp(36) * GRID_ROWS) / GRID_ROWS;
             if (maxH > dp(60) && h > maxH) {
                 h = maxH;
             }
@@ -576,16 +663,29 @@ public class MainActivity extends Activity {
                 tvMeta.setVisibility(View.GONE);
             }
             if (entry.rating != null && entry.rating.length() > 0) {
-                SpannableString rating = new SpannableString("★ " + entry.rating);
-                rating.setSpan(new ForegroundColorSpan(0xFFFBBF24), 0, 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-                tvRating.setText(rating);
+                tvRating.setText("★ " + entry.rating);
                 tvRating.setVisibility(View.VISIBLE);
             } else {
                 tvRating.setVisibility(View.GONE);
             }
+            View progressTrack = card.findViewById(R.id.poster_progress_track);
+            View progressFill = card.findViewById(R.id.poster_progress_fill);
+            View progressRest = card.findViewById(R.id.poster_progress_rest);
+            if (entry.progress >= 0) {
+                progressTrack.setVisibility(View.VISIBLE);
+                int percent = Math.max(0, Math.min(100, entry.progress));
+                LinearLayout.LayoutParams fillLp = (LinearLayout.LayoutParams) progressFill.getLayoutParams();
+                fillLp.weight = percent;
+                progressFill.setLayoutParams(fillLp);
+                LinearLayout.LayoutParams restLp = (LinearLayout.LayoutParams) progressRest.getLayoutParams();
+                restLp.weight = 100 - percent;
+                progressRest.setLayoutParams(restLp);
+            } else {
+                progressTrack.setVisibility(View.GONE);
+            }
             int gridW = gvContent.getWidth();
             int spacing = dp(8);
-            int padding = dp(6);
+            int padding = dp(4);
             int colW = gridW > 0 ? (gridW - padding * 2 - spacing * (GRID_COLS - 1)) / GRID_COLS : dp(138);
             int posterH = computePosterHeight();
             lastPosterHeight = posterH;
@@ -596,8 +696,9 @@ public class MainActivity extends Activity {
                 posterWrap.setLayoutParams(wrapLp);
             }
             if (Build.VERSION.SDK_INT >= 21) {
-                // 让海报图片与评分角标一起被裁成圆角（与 Web/手机端海报一致）
-                posterWrap.setClipToOutline(true);
+                // 圆角裁剪加在整张卡片上：海报与评分角标、进度条都随卡片圆角裁切（对齐手机端 V1.5.10）
+                card.setClipToOutline(true);
+                card.setOutlineProvider(CARD_OUTLINE);
             }
             ImageLoader.load(MainActivity.this, client, entry.poster, ivPoster, Math.max(1, colW), Math.max(1, posterH));
             return card;
