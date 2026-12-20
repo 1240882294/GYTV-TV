@@ -8,13 +8,14 @@ GYTV 的 **Android TV 独立客户端**。与手机端仓库 `GYTV-Mobile` 完�
 
 > 直接点击下方链接即可下载安装包（进入 GitHub Release 后点击 Assets 里的 `.apk`）：
 >
-> ### 👉 [下载最新 TV 端 `gytv-tv-T2.4.0.apk`（177,952 字节）](https://github.com/1240882294/GYTV-TV/releases/download/T2.4.0/gytv-tv-T2.4.0.apk)
+> ### 👉 [下载最新 TV 端 `gytv-tv-T2.4.1.apk`（178,120 字节）](https://github.com/1240882294/GYTV-TV/releases/download/T2.4.1/gytv-tv-T2.4.1.apk)
 >
 > 全部版本列表：[Releases 页面](https://github.com/1240882294/GYTV-TV/releases)
 
 | 版本 | 安装包 | 说明 |
 | --- | --- | --- |
-| **T2.4.0（最新）** | [gytv-tv-T2.4.0.apk](https://github.com/1240882294/GYTV-TV/releases/download/T2.4.0/gytv-tv-T2.4.0.apk) | 同步手机端 V1.5.8~V1.5.12-beta 全部 UI 与功能：首页全新顶栏/胶囊 Tab/栏目标题行/6 列 2:3 圆角海报卡（评分徽章+进度条）、详情页模糊头图+折叠简介+圆头像演员+金色继续播放+收藏+分段选集 8 列、播放页新加载动画+横滑 HUD 实时进度条、账号管理深色弹窗重做、线路气泡改版；固定发布签名 `CN=GYTV TV` |
+| **T2.4.1（最新）** | [gytv-tv-T2.4.1.apk](https://github.com/1240882294/GYTV-TV/releases/download/T2.4.1/gytv-tv-T2.4.1.apk) | 修复搜索页不出现微信扫码投屏二维码：进入搜索页即自动显示二维码（同时监听搜索框触摸/点击/聚焦，解决 EditText 首次点击被软键盘聚焦消费不回调 OnClickListener）+ 局域网地址兜底；固定发布签名 `CN=GYTV TV` |
+| T2.4.0 | [gytv-tv-T2.4.0.apk](https://github.com/1240882294/GYTV-TV/releases/download/T2.4.0/gytv-tv-T2.4.0.apk) | 同步手机端 V1.5.8~V1.5.12-beta 全部 UI 与功能：首页全新顶栏/胶囊 Tab/栏目标题行/6 列 2:3 圆角海报卡（评分徽章+进度条）、详情页模糊头图+折叠简介+圆头像演员+金色继续播放+收藏+分段选集 8 列、播放页新加载动画+横滑 HUD 实时进度条、账号管理深色弹窗重做、线路气泡改版；固定发布签名 `CN=GYTV TV` |
 | T2.3.2 | [gytv-tv-T2.3.2.apk](https://github.com/1240882294/GYTV-TV/releases/download/T2.3.2/gytv-tv-T2.3.2.apk) | 设置弹窗移除「服务器」地址显示（仅保留版本/账号/海报缓存/缓冲模式与功能项）；固定发布签名 `CN=GYTV TV` |
 | T2.3.1 | [gytv-tv-T2.3.1.apk](https://github.com/1240882294/GYTV-TV/releases/download/T2.3.1/gytv-tv-T2.3.1.apk) | 修复播放画面被拉伸放大：按原视频宽高比完整显示（letterbox / pillarbox），不拉伸、不裁切 |
 | T2.3.0 | [gytv-tv-T2.3.0.apk](https://github.com/1240882294/GYTV-TV/releases/download/T2.3.0/gytv-tv-T2.3.0.apk) | 功能对齐手机端 V1.5.4（起播提速 / 线路气泡面板 + 全源测速 / 15 秒防呆修复 / 右上角网速 / 设置精简）+ 首页竖版圆角海报 + 搜索页微信扫码投屏输入；固定发布签名 `CN=GYTV TV` |
@@ -24,7 +25,20 @@ GYTV 的 **Android TV 独立客户端**。与手机端仓库 `GYTV-Mobile` 完�
 | T1.3.1 | [gytv-tv-T1.3.1.apk](https://github.com/1240882294/GYTV-TV/releases/download/T1.3.1/gytv-tv-T1.3.1.apk) | 更早版本（固定签名）；可直接覆盖升级到 `T2.4.0` |
 | v1.0.0 ~ v1.3.0 | 历史归档（旧调试签名，请勿安装） | 与手机端历史 tag 重号，已标记预发布不再参与 OTA，仅仓库留档 |
 
-> ⚠️ 已装 `T1.3.1` / `T2.0.0` / `T2.1.0` / `T2.2.0` / `T2.3.0` / `T2.3.1` / `T2.3.2`（固定签名 `CN=GYTV TV`）可直接 OTA 或覆盖安装 `T2.4.0`；已装 v1.3.0 及更早（旧调试签名）的电视盒子，请先**卸载旧版**再安装 `T2.4.0`。
+> ⚠️ 已装 `T1.3.1` / `T2.0.0` / `T2.1.0` / `T2.2.0` / `T2.3.0` / `T2.3.1` / `T2.3.2` / `T2.4.0`（固定签名 `CN=GYTV TV`）可直接 OTA 或覆盖安装 `T2.4.1`；已装 v1.3.0 及更早（旧调试签名）的电视盒子，请先**卸载旧版**再安装 `T2.4.1`。
+
+## 版本 T2.4.1（修复搜索页不出现微信扫码二维码）
+
+- **问题现象**：进入搜索页 / 点击搜索框弹出软键盘后，屏幕上看不到二维码卡片，无法微信扫码投屏输入。
+- **根因**：二维码只在 `etQuery.setOnClickListener` 里调用 `showQrPanel()` 展示；但 `EditText` 首次点击会被软键盘聚焦流程消费事件，`OnClickListener` 不保证回调（电视触屏/遥控点击同样可能只聚焦不触发 click），因此二维码一直不显示。
+- **修复（`SearchActivity.java` / `LanAddress.java`）**：
+  - 进入搜索页（`onCreate` 末尾）即自动调用 `showQrPanel()` 展示二维码，位于搜索栏下方、软键盘上方（`top|center_horizontal`、marginTop 80dp），不遮挡搜索框与软键盘；
+  - 搜索框同时注册 `OnTouchListener`（`ACTION_UP` 即显示）、`OnFocusChangeListener`（获得焦点即显示）与 `OnClickListener`，点击搜索框、软键盘弹出或重新聚焦都会再次弹出二维码；
+  - 点击二维码卡片或按返回键收起；点击「搜索」开始搜索时自动收起；收到手机投送文字后填入搜索框并立即搜索，同时收起二维码；
+  - `LanAddress.find()` 增加兜底：优先 wlan/eth/en/ap 的局域网 IPv4，其次 site-local 地址，再其次任意非回环 IPv4，避免个别电视网卡命名/私网段判断导致取不到地址（取不到时提示「未检测到局域网地址，请先连接网络」）。
+- **实测**：Android 5.1.1 模拟器 + 本地 mock：进入搜索页二维码自动弹出（地址 `http://10.0.2.15:8787/`）；点击卡片关闭后点击搜索框，二维码再次出现在软键盘上方且完整无裁切；通过扫码页面接口投送「长剧测试」→ 电视弹出「已接收手机输入：长剧测试」、自动填入并搜索出结果、二维码自动收起；`GET /` 页面与 `POST /send` 均返回 200。
+- 版本号升至 `T2.4.1`（`versionCode 13`，tag `T2.4.1`，安装包 `gytv-tv-T2.4.1.apk` 178,120 字节 / SHA256 `5c6590c68658bfb75452b9ff2ea7888f41f5aca692e81df67ca58945041e04a0`，minSdk 14 / targetSdk 35 不变，固定签名 `CN=GYTV TV`）。服务端保持 `v2.3.4` 不变；手机端正式版 `V1.5.7`、本地测试版 `V1.5.12-beta` 均未改动。
+- **回滚点**：新版本发布前已建立 `T2.4.0` 回滚点（本地标签 `rollback-T2.4.0-official` + `/workspace/rollback/T2.4.0-official/` 快照：APK 177,952 字节 + 源码 tar.gz + ROLLBACK.txt）。
 
 ## 版本 T2.4.0（同步手机端 V1.5.8~V1.5.12-beta 全部 UI 与功能）
 
