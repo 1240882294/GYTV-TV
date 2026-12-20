@@ -8,13 +8,14 @@ GYTV 的 **Android TV 独立客户端**。与手机端仓库 `GYTV-Mobile` 完�
 
 > 直接点击下方链接即可下载安装包（进入 GitHub Release 后点击 Assets 里的 `.apk`）：
 >
-> ### 👉 [下载最新 TV 端 `gytv-tv-T2.4.5.apk`（185,023 字节）](https://github.com/1240882294/GYTV-TV/releases/download/T2.4.5/gytv-tv-T2.4.5.apk)
+> ### 👉 [下载最新 TV 端 `gytv-tv-T2.4.6.apk`（185,305 字节）](https://github.com/1240882294/GYTV-TV/releases/download/T2.4.6/gytv-tv-T2.4.6.apk)
 >
 > 全部版本列表：[Releases 页面](https://github.com/1240882294/GYTV-TV/releases)
 
 | 版本 | 安装包 | 说明 |
 | --- | --- | --- |
-| **T2.4.5（最新）** | [gytv-tv-T2.4.5.apk](https://github.com/1240882294/GYTV-TV/releases/download/T2.4.5/gytv-tv-T2.4.5.apk) | 首页「最近播放」长按海报（遥控器长按确认键约 600ms / 触屏长按）弹出确认框删除观看记录（`DELETE /api/playrecords?key=`，成功即时移除并刷新网格计数）；固定发布签名 `CN=GYTV TV` |
+| **T2.4.6（最新）** | [gytv-tv-T2.4.6.apk](https://github.com/1240882294/GYTV-TV/releases/download/T2.4.6/gytv-tv-T2.4.6.apk) | 最近播放海报优先从服务端持久化地址加载（解析 `cover_server`，`/api/playrecords/poster` 服务端已保存海报直接命中，失败自动回退原始 `cover`）；固定发布签名 `CN=GYTV TV` |
+| T2.4.5 | [gytv-tv-T2.4.5.apk](https://github.com/1240882294/GYTV-TV/releases/download/T2.4.5/gytv-tv-T2.4.5.apk) | 首页「最近播放」长按海报（遥控器长按确认键约 600ms / 触屏长按）弹出确认框删除观看记录（`DELETE /api/playrecords?key=`，成功即时移除并刷新网格计数）；固定发布签名 `CN=GYTV TV` |
 | T2.4.4 | [gytv-tv-T2.4.4.apk](https://github.com/1240882294/GYTV-TV/releases/download/T2.4.4/gytv-tv-T2.4.4.apk) | 修复首次搜索总提示“搜索失败”、第二次才能搜到：`/api/search` 聚合请求超时 15s→45s + 超时/5xx 自动重试一次 + 请求序号防串结果 + 明确错误提示；固定发布签名 `CN=GYTV TV` |
 | T2.4.3 | [gytv-tv-T2.4.3.apk](https://github.com/1240882294/GYTV-TV/releases/download/T2.4.3/gytv-tv-T2.4.3.apk) | 修复搜索界面没有海报（结果行新增 64×96dp 海报缩略图 + 解析 `poster` 缓存加载）+ 新增与 Web 一致的「聚合」开关（默认开启：相关性过滤 + 同名同年按标题/年份/类型分组 + 播放源列表/集数统计），聚合卡片点击后按片名+年份优选播放源；固定发布签名 `CN=GYTV TV` |
 | T2.4.2 | [gytv-tv-T2.4.2.apk](https://github.com/1240882294/GYTV-TV/releases/download/T2.4.2/gytv-tv-T2.4.2.apk) | 修复首页圆角卡片裁切海报四角（卡片内缩 6dp 留边 + 海报按内宽 2:3 计算）+ 详情页小海报框 104×156dp 改 `fitCenter` 完整显示；固定发布签名 `CN=GYTV TV` |
@@ -29,7 +30,18 @@ GYTV 的 **Android TV 独立客户端**。与手机端仓库 `GYTV-Mobile` 完�
 | T1.3.1 | [gytv-tv-T1.3.1.apk](https://github.com/1240882294/GYTV-TV/releases/download/T1.3.1/gytv-tv-T1.3.1.apk) | 更早版本（固定签名）；可直接覆盖升级到 `T2.4.0` |
 | v1.0.0 ~ v1.3.0 | 历史归档（旧调试签名，请勿安装） | 与手机端历史 tag 重号，已标记预发布不再参与 OTA，仅仓库留档 |
 
-> ⚠️ 已装 `T1.3.1` / `T2.0.0` / `T2.1.0` / `T2.2.0` / `T2.3.0` / `T2.3.1` / `T2.3.2` / `T2.4.0` / `T2.4.1` / `T2.4.2` / `T2.4.3` / `T2.4.4`（固定签名 `CN=GYTV TV`）可直接 OTA 或覆盖安装 `T2.4.5`；已装 v1.3.0 及更早（旧调试签名）的电视盒子，请先**卸载旧版**再安装 `T2.4.5`。
+> ⚠️ 已装 `T1.3.1` / `T2.0.0` / `T2.1.0` / `T2.2.0` / `T2.3.0` / `T2.3.1` / `T2.3.2` / `T2.4.0` / `T2.4.1` / `T2.4.2` / `T2.4.3` / `T2.4.4` / `T2.4.5`（固定签名 `CN=GYTV TV`）可直接 OTA 或覆盖安装 `T2.4.6`；已装 v1.3.0 及更早（旧调试签名）的电视盒子，请先**卸载旧版**再安装 `T2.4.6`。
+
+## 版本 T2.4.6（最近播放海报优先从服务端持久化地址加载）
+
+- **需求**：换新设备后首次进入首页「最近播放」时，海报需要逐张向原图床/图片代理回源，加载时间特别长；要求把各用户观看记录海报保存到服务端，新设备直接从服务端获取。
+- **客户端实现**：
+  - `HistoryRecord` 解析 `/api/playrecords` 新增的 `cover_server` 字段并新增 `preferredCover()`：优先返回服务端海报地址 `/api/playrecords/poster?key=<key>&v=<cover版本>`，服务端未返回时回退原 `cover`（兼容旧服务端）；
+  - 最近播放网格渲染与 `prefetchRecordPosters` 后台预取改用 `preferredCover()`；
+  - `ImageLoader.load` 新增 `fallbackUrl` 重载：服务端海报请求失败/为空时自动回退加载原始 `cover`，本地 `PosterCache` 磁盘 LRU 缓存策略不变。
+- **配合服务端（v2.3.5）**：`/api/playrecords` 保存记录时异步抓取海报落盘、读取列表时后台回填历史记录海报，新增 `GET /api/playrecords/poster` 直接返回服务端已保存图片（按用户鉴权，默认持久化目录 `.cache/playrecord-posters`）；删除记录同步清理对应海报文件。
+- **实测**（Android 5.1.1 模拟器 + 本地 mock，清空 App 本地海报缓存模拟新设备，mock 令原始 `/poster/` 延迟 6 秒）：TV 端启动后仅请求 `/api/playrecords/poster?...`（3 条记录 3 次请求、1 秒内返回，原图床 `/poster/` 请求 0 次），3 张海报正常显示。真实 Next 服务端 v2.3.5 联调通过：POST 记录后海报落盘并命中、GET 列表带 `cover_server`、未登录 401、DELETE 后文件清理且海报接口返回 404。
+- **版本与发布**：`T2.4.6`（`versionCode 18`，tag `T2.4.6`，安装包 `gytv-tv-T2.4.6.apk` 185,305 字节 / SHA256 `d7a689cf87103bf351cb5444b9afce0fc28687470352802d9bd643c28953bae2`，固定发布签名 `CN=GYTV TV`），已推送 GitHub Actions 发布 Release 供 OTA；发布前回滚标签 `rollback-T2.4.5-official`，新版回滚快照见 `/workspace/rollback/T2.4.6-official/`。
 
 ## 版本 T2.4.5（最近播放长按海报弹出确认框删除观看记录）
 
@@ -240,10 +252,10 @@ GYTV 的 **Android TV 独立客户端**。与手机端仓库 `GYTV-Mobile` 完�
 | 位置 | 当前值 |
 | --- | --- |
 | 应用名 | `GYTV-T` |
-| `app/build.gradle` → `versionName` | `T2.4.5`（TV 端固定 `T2.x.y`） |
-| `app/build.gradle` → `versionCode` | `17` |
-| Git tag | `T2.4.5` |
-| 安装包命名 | `gytv-tv-T2.4.5.apk` |
+| `app/build.gradle` → `versionName` | `T2.4.6`（TV 端固定 `T2.x.y`） |
+| `app/build.gradle` → `versionCode` | `18` |
+| Git tag | `T2.4.6` |
+| 安装包命名 | `gytv-tv-T2.4.6.apk` |
 | 发布签名证书 | `CN=GYTV TV`（SHA-256 `79:6B:5E:22:D3:DE:05:D3:7C:A5:CB:CA:24:F4:D0:C3:FD:D1:BE:57:2B:2A:CD:77:3A:FF:8A:F3:57:D0:1F:4C`） |
 
 手机端在 `GYTV-Mobile` 仓库独立维护自己的应用名（`GYTV-V`）/ `versionName`（固定 `V1.x.y`）/ `versionCode` / tag / 签名密钥；**两端主版本数字段互斥（TV `2.x`、手机 `1.x`），任何一端升级都不得复用另一端的数字段或前缀**。
