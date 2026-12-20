@@ -8,13 +8,14 @@ GYTV 的 **Android TV 独立客户端**。与手机端仓库 `GYTV-Mobile` 完�
 
 > 直接点击下方链接即可下载安装包（进入 GitHub Release 后点击 Assets 里的 `.apk`）：
 >
-> ### 👉 [下载最新 TV 端 `gytv-tv-T2.4.2.apk`（178,192 字节）](https://github.com/1240882294/GYTV-TV/releases/download/T2.4.2/gytv-tv-T2.4.2.apk)
+> ### 👉 [下载最新 TV 端 `gytv-tv-T2.4.3.apk`（182,622 字节）](https://github.com/1240882294/GYTV-TV/releases/download/T2.4.3/gytv-tv-T2.4.3.apk)
 >
 > 全部版本列表：[Releases 页面](https://github.com/1240882294/GYTV-TV/releases)
 
 | 版本 | 安装包 | 说明 |
 | --- | --- | --- |
-| **T2.4.2（最新）** | [gytv-tv-T2.4.2.apk](https://github.com/1240882294/GYTV-TV/releases/download/T2.4.2/gytv-tv-T2.4.2.apk) | 修复首页圆角卡片裁切海报四角（卡片内缩 6dp 留边 + 海报按内宽 2:3 计算）+ 详情页小海报框 104×156dp 改 `fitCenter` 完整显示；固定发布签名 `CN=GYTV TV` |
+| **T2.4.3（最新）** | [gytv-tv-T2.4.3.apk](https://github.com/1240882294/GYTV-TV/releases/download/T2.4.3/gytv-tv-T2.4.3.apk) | 修复搜索界面没有海报（结果行新增 64×96dp 海报缩略图 + 解析 `poster` 缓存加载）+ 新增与 Web 一致的「聚合」开关（默认开启：相关性过滤 + 同名同年按标题/年份/类型分组 + 播放源列表/集数统计），聚合卡片点击后按片名+年份优选播放源；固定发布签名 `CN=GYTV TV` |
+| T2.4.2 | [gytv-tv-T2.4.2.apk](https://github.com/1240882294/GYTV-TV/releases/download/T2.4.2/gytv-tv-T2.4.2.apk) | 修复首页圆角卡片裁切海报四角（卡片内缩 6dp 留边 + 海报按内宽 2:3 计算）+ 详情页小海报框 104×156dp 改 `fitCenter` 完整显示；固定发布签名 `CN=GYTV TV` |
 | T2.4.1 | [gytv-tv-T2.4.1.apk](https://github.com/1240882294/GYTV-TV/releases/download/T2.4.1/gytv-tv-T2.4.1.apk) | 修复搜索页不出现微信扫码投屏二维码：进入搜索页即自动显示二维码（同时监听搜索框触摸/点击/聚焦，解决 EditText 首次点击被软键盘聚焦消费不回调 OnClickListener）+ 局域网地址兜底；固定发布签名 `CN=GYTV TV` |
 | T2.4.0 | [gytv-tv-T2.4.0.apk](https://github.com/1240882294/GYTV-TV/releases/download/T2.4.0/gytv-tv-T2.4.0.apk) | 同步手机端 V1.5.8~V1.5.12-beta 全部 UI 与功能：首页全新顶栏/胶囊 Tab/栏目标题行/6 列 2:3 圆角海报卡（评分徽章+进度条）、详情页模糊头图+折叠简介+圆头像演员+金色继续播放+收藏+分段选集 8 列、播放页新加载动画+横滑 HUD 实时进度条、账号管理深色弹窗重做、线路气泡改版；固定发布签名 `CN=GYTV TV` |
 | T2.3.2 | [gytv-tv-T2.3.2.apk](https://github.com/1240882294/GYTV-TV/releases/download/T2.3.2/gytv-tv-T2.3.2.apk) | 设置弹窗移除「服务器」地址显示（仅保留版本/账号/海报缓存/缓冲模式与功能项）；固定发布签名 `CN=GYTV TV` |
@@ -26,7 +27,18 @@ GYTV 的 **Android TV 独立客户端**。与手机端仓库 `GYTV-Mobile` 完�
 | T1.3.1 | [gytv-tv-T1.3.1.apk](https://github.com/1240882294/GYTV-TV/releases/download/T1.3.1/gytv-tv-T1.3.1.apk) | 更早版本（固定签名）；可直接覆盖升级到 `T2.4.0` |
 | v1.0.0 ~ v1.3.0 | 历史归档（旧调试签名，请勿安装） | 与手机端历史 tag 重号，已标记预发布不再参与 OTA，仅仓库留档 |
 
-> ⚠️ 已装 `T1.3.1` / `T2.0.0` / `T2.1.0` / `T2.2.0` / `T2.3.0` / `T2.3.1` / `T2.3.2` / `T2.4.0` / `T2.4.1`（固定签名 `CN=GYTV TV`）可直接 OTA 或覆盖安装 `T2.4.2`；已装 v1.3.0 及更早（旧调试签名）的电视盒子，请先**卸载旧版**再安装 `T2.4.2`。
+> ⚠️ 已装 `T1.3.1` / `T2.0.0` / `T2.1.0` / `T2.2.0` / `T2.3.0` / `T2.3.1` / `T2.3.2` / `T2.4.0` / `T2.4.1` / `T2.4.2`（固定签名 `CN=GYTV TV`）可直接 OTA 或覆盖安装 `T2.4.3`；已装 v1.3.0 及更早（旧调试签名）的电视盒子，请先**卸载旧版**再安装 `T2.4.3`。
+
+## 版本 T2.4.3（搜索界面补上海报 + 新增与 Web 端一致的聚合按钮）
+
+- **修复搜索界面没有海报**：TV 搜索页原先复用纯文字 `item_simple` 行且未解析 `/api/search` 返回的 `poster`。现新增 `item_search_result.xml`（64×96dp 海报缩略图 + 标题 + 来源/年份/清晰度/备注/集数 + 播放源列表行），解析 `poster`/`douban_id`，海报经 `ImageLoader` 走本地 `PosterCache` 缓存加载；「聚合」与「全部结果」两种模式都显示海报缩略图。
+- **新增聚合按钮（与 Web 端相同聚合功能）**：
+  - 搜索状态行右侧新增「聚合：开 / 聚合：关」按钮，默认开启并持久化（`default_aggregate_search`），点击即切换；
+  - 聚合逻辑与 Web `src/app/search/page.tsx` 一致：相关性过滤（标题包含关键词/服务端 `normalizedQuery`，或按顺序包含关键词全部字符）→ 按「标题（去空格）- 年份 - 类型（1 集=电影，多集=剧集）」分组 → 组内统计（出现次数最多的非零集数、去重播放源列表、出现次数最多的有效豆瓣 ID、组内首个有效海报）；
+  - 聚合卡片展示海报、标题、`年份 · N 个播放源 · 共 X 集` 与 `播放源：…`；点击后携带片名/年份/海报进入详情页，由 `DetailActivity.resolveByTitle` 聚合匹配并优选播放源（对应 Web `prefer=true`）；关闭聚合展示全部原始片源（单条点击进入指定源）；
+  - 同时移除结果行上的焦点化（原先 `focusScale` 会把行设为 focusable 导致 TV 遥控确认/点击无法触发 `OnItemClickListener`），使用 ListView 原生选中高亮，遥控与触屏点击均可正常进入详情。
+- **实测**（Android 5.1.1 模拟器 + 本地 mock，搜索“三体”返回 7 个同名同年源 + 1 个旧版电影 + 1 个第 2 部 + 1 个无关项）：默认聚合显示 3 组（三体 2024 合并 7 个播放源共 3 集、三体 2023 电影、三体 第2部 2025 20 集），无关项被过滤；切换关闭后显示全部 10 条原始结果且每条带海报；点击聚合卡片正确进入详情页并加载剧集。
+- **版本与发布**：`T2.4.3`（`versionCode 15`，tag `T2.4.3`，安装包 `gytv-tv-T2.4.3.apk` 182,622 字节 / SHA256 `26ca39dfa2779caef0d0f9b10c1ca317b60b2366bcb58895b694f7ed5397e6ef`，固定发布签名 `CN=GYTV TV`），已推送 GitHub Actions 发布 Release 供 OTA；发布前回滚点保留 `/workspace/rollback/T2.4.2-official/`，新版回滚快照见 `/workspace/rollback/T2.4.3-official/`。
 
 ## 版本 T2.4.2（修复首页圆角卡片裁切海报四角 + 详情小海报完整显示）
 
