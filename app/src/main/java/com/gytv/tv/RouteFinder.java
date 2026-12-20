@@ -103,6 +103,14 @@ final class RouteFinder {
         void onDone(Result result);
     }
 
+    private static boolean routeUsable(Route r) {
+        if (r == null || r.hasError || "failed".equals(r.status)) {
+            return false;
+        }
+        String url = (r.playbackUrl != null && r.playbackUrl.length() > 0) ? r.playbackUrl : r.episodeUrl;
+        return url != null && url.length() > 0;
+    }
+
     static int tier(Route r) {
         if (r == null) {
             return 4;
@@ -160,6 +168,15 @@ final class RouteFinder {
                      final String fallbackTitle, final String fallbackYear,
                      final int episodeIndex, final String searchTitle,
                      final int probeTimeoutMs, final Callback callback) {
+        find(client, source, id, fallbackTitle, fallbackYear, episodeIndex, searchTitle,
+                probeTimeoutMs, false, callback);
+    }
+
+    static void find(final ServerClient client, final String source, final String id,
+                     final String fallbackTitle, final String fallbackYear,
+                     final int episodeIndex, final String searchTitle,
+                     final int probeTimeoutMs, final boolean preferSavedSource,
+                     final Callback callback) {
         final Handler main = new Handler(Looper.getMainLooper());
         new Thread(new Runnable() {
             @Override
@@ -246,10 +263,21 @@ final class RouteFinder {
                         }
                     });
                     Route best = null;
-                    for (Route r : result.routes) {
-                        if (!r.hasError && !"failed".equals(r.status)) {
-                            best = r;
-                            break;
+                    if (preferSavedSource) {
+                        // 优先沿用上一次线路（最近播放 / 自动下一集 / 切换选集），不可用时再按测速择优回退
+                        for (Route r : result.routes) {
+                            if (r.savedSource && routeUsable(r)) {
+                                best = r;
+                                break;
+                            }
+                        }
+                    }
+                    if (best == null) {
+                        for (Route r : result.routes) {
+                            if (routeUsable(r)) {
+                                best = r;
+                                break;
+                            }
                         }
                     }
                     if (best == null) {
@@ -266,6 +294,8 @@ final class RouteFinder {
                     if (best != null && (best.playbackUrl == null || best.playbackUrl.length() == 0)) {
                         best.playbackUrl = best.episodeUrl;
                     }
+                    AppLog.i("Router", (preferSavedSource ? "优先沿用上次线路" : "按测速择优")
+                            + " -> " + (best == null ? "无" : best.source) + " 共 " + result.routes.size() + " 条");
                     result.best = best;
                 } catch (Exception e) {
                     result.error = ServerClient.describeError(e, "加载失败");

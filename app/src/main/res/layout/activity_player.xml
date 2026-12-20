@@ -390,7 +390,7 @@
                 android:verticalSpacing="10dp" />
         </LinearLayout>
 
-        <!-- 换源：顶部手动全源测速按钮 + 一行 4 个的线路气泡网格（对齐手机端 V1.5.4） -->
+        <!-- 换源：一行 4 个的线路气泡网格 + 右侧手动全源测速按钮（对齐手机端按钮居右） -->
         <LinearLayout
             android:id="@+id/panel_routes_box"
             android:layout_width="match_parent"
@@ -404,6 +404,17 @@
                 android:layout_height="wrap_content"
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/tv_routes_hint"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginRight="14dp"
+                    android:layout_weight="1"
+                    android:ellipsize="end"
+                    android:singleLine="true"
+                    android:textColor="#94A3B8"
+                    android:textSize="14sp" />
 
                 <TextView
                     android:id="@+id/btn_search_all_routes"
@@ -422,17 +433,6 @@
                     android:textColor="#FFFFFF"
                     android:textSize="15sp"
                     android:textStyle="bold" />
-
-                <TextView
-                    android:id="@+id/tv_routes_hint"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginLeft="14dp"
-                    android:layout_weight="1"
-                    android:ellipsize="end"
-                    android:singleLine="true"
-                    android:textColor="#94A3B8"
-                    android:textSize="14sp" />
             </LinearLayout>
 
             <GridView

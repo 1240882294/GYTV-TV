@@ -1390,6 +1390,7 @@ public class MainActivity extends Activity {
         intent.putExtra("episode_index", record.index);
         intent.putExtra("play_time", record.playTime);
         intent.putExtra("search_title", record.searchTitle);
+        intent.putExtra("prefer_route", true);
         startActivity(intent);
     }
 }

@@ -42,7 +42,8 @@ import java.util.Locale;
 import java.util.Set;
 
 /**
- * TV 端播放页（T2.3.1：画面以原视频宽高比完整显示（letterbox / pillarbox），不拉伸、不裁切；
+ * TV 端播放页（T2.4.10：自动播放下一集/切换选集沿用当前线路，最近播放/继续播放优先沿用上一次线路；
+ * T2.3.1：画面以原视频宽高比完整显示（letterbox / pillarbox），不拉伸、不裁切；
  * T2.3.0 对齐手机端 V1.5.4，Java + 系统 MediaPlayer，零第三方依赖，兼容 API 14）：
  *  - UI 对齐 Web 端播放器：进入加载动画（Logo/圆环/进度条/「准备就绪，即将开始播放…」）、
  *    顶部标题 + 「播放中：线路」，底部玻璃拟态 dock（进度条 + 播放/暂停/上一集/下一集/音量/时间/倍速/选集/线路/设置），
@@ -135,6 +136,8 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback {
     // 播放参数
     private String source = "";
     private String id = "";
+    /** T2.4.10：是否优先沿用上一次线路（最近播放/继续播放/自动下一集） */
+    private boolean preferAnchorRoute = false;
     private String fallbackTitle = "";
     private String fallbackYear = "";
     private String searchTitle = "";
@@ -377,8 +380,22 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback {
         }
         episodeIndex = Math.max(1, getIntent().getIntExtra("episode_index", 1));
         initialPlayTime = Math.max(0, getIntent().getIntExtra("play_time", 0));
+        preferAnchorRoute = getIntent().getBooleanExtra("prefer_route", false);
+        String memTitle = fallbackTitle.length() > 0 ? fallbackTitle : searchTitle;
+        RouteMemory.Entry remembered = RouteMemory.load(this, client.getSavedUsername(),
+                memTitle, fallbackYear);
+        if (remembered == null && searchTitle.length() > 0 && !searchTitle.equals(memTitle)) {
+            remembered = RouteMemory.load(this, client.getSavedUsername(), searchTitle, fallbackYear);
+        }
+        if (remembered != null) {
+            source = remembered.source;
+            id = remembered.id;
+            preferAnchorRoute = true;
+        }
         AppLog.i("Player", "打开播放 title=" + fallbackTitle + " source=" + source + " id=" + id
-                + " 集=" + episodeIndex + " 续播=" + initialPlayTime + "s");
+                + " 集=" + episodeIndex + " 续播=" + initialPlayTime + "s"
+                + " 沿用上次线路=" + preferAnchorRoute
+                + (remembered != null ? "(" + remembered.sourceName + ")" : ""));
 
         setContentView(R.layout.activity_player);
         bindViews();
@@ -965,7 +982,7 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback {
         }
         final int timeout = AppSettings.probeTimeoutMs(this);
         RouteFinder.find(client, source, id, fallbackTitle, fallbackYear, episodeIndex, searchTitle,
-                timeout, new RouteFinder.Callback() {
+                timeout, preferAnchorRoute, new RouteFinder.Callback() {
                     @Override
                     public void onProgress(final String message) {
                         if (loadingSub != null && loadingVisible) {
@@ -1011,6 +1028,9 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback {
                             showPlaybackError("没有找到可用播放线路", "请返回重试或切换其它片源");
                             return;
                         }
+                        AppLog.i("Player", "线路选择 第" + episodeIndex + "集 best=" + result.best.source
+                                + " 共" + result.routes.size() + "条 沿用=" + preferAnchorRoute
+                                + " title=" + result.title);
                         setLoadingProgress(72);
                         if (loadingSub != null) {
                             loadingSub.setText("线路已就绪，正在起播…");
@@ -1087,6 +1107,15 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback {
             tvMeta.setText("该线路没有可用播放地址");
             return;
         }
+        if (route.source != null && route.source.length() > 0
+                && route.id != null && route.id.length() > 0) {
+            source = route.source;
+            id = route.id;
+        }
+        preferAnchorRoute = true;
+        rememberRoute(route);
+        AppLog.i("Player", "起播线路 第" + episodeIndex + "集 source=" + route.source + " id=" + route.id
+                + " name=" + route.sourceName + " 续播=" + startPosSec + "s");
         // 切换源：重置防呆计时（旧记录保留在服务端，直到新源拿到首帧并看满 15 秒才覆盖）
         releasePlayer();
         resetGate();
@@ -1211,6 +1240,9 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback {
                     if (episodeIndex < totalEpisodes) {
                         showHud(TvGlyphView.ICON_NEXT, "播放结束 · 自动播放下一集",
                                 "第 " + (episodeIndex + 1) + " / " + totalEpisodes + " 集");
+                        AppLog.i("Player", "自动播放下一集 第" + (episodeIndex + 1) + "集 沿用线路="
+                                + (currentRoute == null ? "" : currentRoute.source) + "/"
+                                + (currentRoute == null ? "" : currentRoute.sourceName));
                         loadRoutesForEpisode(episodeIndex + 1, 0, true);
                     } else {
                         tvMeta.setText("播放结束 · " + activeLabel(currentRoute));
@@ -1243,6 +1275,24 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback {
             tvMeta.setText("播放初始化失败：" + ServerClient.describeError(e, "未知错误"));
             postFailover(AppSettings.failoverDelayMs(this));
         }
+    }
+
+    /** 记住当前起播线路（按账号 + 内容维度），下次自动下一集或从最近播放进入时沿用 */
+    private void rememberRoute(RouteFinder.Route route) {
+        if (route == null) {
+            return;
+        }
+        String s = safe(route.source);
+        String rid = safe(route.id);
+        if (s.length() == 0 || rid.length() == 0) {
+            return;
+        }
+        String title = detailTitle.length() > 0 ? detailTitle : fallbackTitle;
+        String year = detailYear.length() > 0 ? detailYear : fallbackYear;
+        if (title.length() == 0) {
+            return;
+        }
+        RouteMemory.save(this, client.getSavedUsername(), title, year, s, rid, safe(route.sourceName));
     }
 
     private void markRenderingStarted() {
