@@ -1,11 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- TV 首页海报卡片 T2.4.0（对齐手机端 V1.5.10）：完整比例封面不裁切 + 右上评分徽章 + 底部观看进度条 + 标题/副信息 -->
+<!-- TV 首页海报卡片 T2.4.2（对齐手机端 V1.5.13）：内缩留边完整比例封面不被圆角裁切 + 右上评分徽章 + 底部观看进度条 + 标题/副信息 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:background="@drawable/tv_poster_card_bg"
     android:descendantFocusability="blocksDescendants"
-    android:orientation="vertical">
+    android:orientation="vertical"
+    android:padding="6dp">
 
     <FrameLayout
         android:id="@+id/poster_wrap"
@@ -66,10 +67,10 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:paddingLeft="8dp"
+        android:paddingLeft="2dp"
         android:paddingTop="5dp"
-        android:paddingRight="8dp"
-        android:paddingBottom="7dp">
+        android:paddingRight="2dp"
+        android:paddingBottom="2dp">
 
         <TextView
             android:id="@+id/tv_poster_title"

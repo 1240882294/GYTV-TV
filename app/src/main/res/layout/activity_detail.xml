@@ -58,7 +58,7 @@
                     android:paddingBottom="16dp">
 
                     <FrameLayout
-                        android:layout_width="112dp"
+                        android:layout_width="104dp"
                         android:layout_height="156dp"
                         android:background="@drawable/tv_detail_poster_frame"
                         android:padding="1dp">
@@ -69,7 +69,7 @@
                             android:layout_height="match_parent"
                             android:background="#1B232D"
                             android:contentDescription="@null"
-                            android:scaleType="centerCrop" />
+                            android:scaleType="fitCenter" />
                     </FrameLayout>
 
                     <LinearLayout

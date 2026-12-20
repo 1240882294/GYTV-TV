@@ -607,7 +607,7 @@ public class MainActivity extends Activity {
 
     private int lastPosterHeight = 0;
 
-    /** 按 16:9 电视屏幕实际宽高计算海报高度：保持 3:4 竖版比例，并保证 2 行完整显示不裁切。 */
+    /** 按 16:9 电视屏幕实际宽高计算海报高度：扣除卡片 6dp 内缩留边，保持 2:3 竖版比例，2 行完整显示不裁切。 */
     private int computePosterHeight() {
         int gridW = gvContent != null ? gvContent.getWidth() : 0;
         if (gridW <= 0) {
@@ -617,9 +617,10 @@ public class MainActivity extends Activity {
         int spacing = dp(8);
         int padding = dp(4);
         int colW = (gridW - padding * 2 - spacing * (GRID_COLS - 1)) / GRID_COLS;
-        int h = colW * 3 / 2;
+        int posterW = Math.max(dp(50), colW - dp(12));
+        int h = posterW * 3 / 2;
         if (gridH > 0) {
-            int maxH = (gridH - padding * 2 - spacing * (GRID_ROWS - 1) - dp(36) * GRID_ROWS) / GRID_ROWS;
+            int maxH = (gridH - padding * 2 - spacing * (GRID_ROWS - 1) - dp(12) * GRID_ROWS - dp(28) * GRID_ROWS) / GRID_ROWS;
             if (maxH > dp(60) && h > maxH) {
                 h = maxH;
             }
@@ -687,6 +688,7 @@ public class MainActivity extends Activity {
             int spacing = dp(8);
             int padding = dp(4);
             int colW = gridW > 0 ? (gridW - padding * 2 - spacing * (GRID_COLS - 1)) / GRID_COLS : dp(138);
+            int posterW = Math.max(dp(50), colW - dp(12));
             int posterH = computePosterHeight();
             lastPosterHeight = posterH;
             ViewGroup.LayoutParams wrapLp = posterWrap.getLayoutParams();
@@ -696,11 +698,11 @@ public class MainActivity extends Activity {
                 posterWrap.setLayoutParams(wrapLp);
             }
             if (Build.VERSION.SDK_INT >= 21) {
-                // 圆角裁剪加在整张卡片上：海报与评分角标、进度条都随卡片圆角裁切（对齐手机端 V1.5.10）
+                // 圆角裁剪加在整张卡片上；卡片内缩 6dp 留边，海报四角完整落在圆角内不被裁切
                 card.setClipToOutline(true);
                 card.setOutlineProvider(CARD_OUTLINE);
             }
-            ImageLoader.load(MainActivity.this, client, entry.poster, ivPoster, Math.max(1, colW), Math.max(1, posterH));
+            ImageLoader.load(MainActivity.this, client, entry.poster, ivPoster, Math.max(1, posterW), Math.max(1, posterH));
             return card;
         }
     }
