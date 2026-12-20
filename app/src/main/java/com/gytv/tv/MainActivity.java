@@ -313,6 +313,13 @@ public class MainActivity extends Activity {
         }
     }
 
+    @Override
+    protected void onDestroy() {
+        AppLog.i("Main", "onDestroy finishing=" + isFinishing()
+                + " changingConfigurations=" + isChangingConfigurations());
+        super.onDestroy();
+    }
+
     /**
      * 遥控器确认键：GridView 持有焦点时，短按打开当前选中海报（兼容触屏模式下 GridView 不回调 onItemClick），
      * 长按最近播放海报（约 600ms）弹出删除观看记录确认框。
