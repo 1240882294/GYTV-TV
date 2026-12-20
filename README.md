@@ -11,10 +11,13 @@ GYTV 的 **Android TV 独立客户端**。与手机端仓库 `GYTV-Mobile` 完�
 > ### 👉 [下载最新 TV 端 `gytv-tv-T2.4.8.apk`（188,211 字节）](https://github.com/1240882294/GYTV-TV/releases/download/T2.4.8/gytv-tv-T2.4.8.apk)
 >
 > 全部版本列表：[Releases 页面](https://github.com/1240882294/GYTV-TV/releases)
+>
+> ⚠️ 发布状态：T2.4.9 / T2.4.10 已完成本地正式签名构建与模拟器实测，但当前 GitHub 连接器令牌只有只读权限（`git push` 403 / API `Resource not accessible by integration`），尚未推送 main/tag 与 GitHub Release；下方下载入口仍为线上最新已发布版 T2.4.8。本地包位于 `/workspace/APK/gytv-tv-T2.4.10.apk`（上一构建 T2.4.9：`gytv-tv-T2.4.9.apk`）。
 
 | 版本 | 安装包 | 说明 |
 | --- | --- | --- |
-| **T2.4.8（最新）** | [gytv-tv-T2.4.8.apk](https://github.com/1240882294/GYTV-TV/releases/download/T2.4.8/gytv-tv-T2.4.8.apk) | 修复从热门电影/热门剧集海报进入详情页卡死、闪退及显示大段原始 JSON「乱码」：JSON 响应上限 2MB→16MB、超限不再静默截断而抛简短错误；解析异常不再携带原始响应体，错误提示统一清洗并限制显示行数；固定发布签名 `CN=GYTV TV` |
+| **T2.4.10（本地构建，待发布）** | `gytv-tv-T2.4.10.apk` | 自动下一集/选集沿用当前线路 + 最近播放/继续播放优先沿用上次线路 + 线路面板测速按钮移到右侧；含 T2.4.9 冷启动/首次切账号主界面海报黑屏优化与本地运行日志；固定发布签名 `CN=GYTV TV` |
+| **T2.4.8（线上最新）** | [gytv-tv-T2.4.8.apk](https://github.com/1240882294/GYTV-TV/releases/download/T2.4.8/gytv-tv-T2.4.8.apk) | 修复从热门电影/热门剧集海报进入详情页卡死、闪退及显示大段原始 JSON「乱码」：JSON 响应上限 2MB→16MB、超限不再静默截断而抛简短错误；解析异常不再携带原始响应体，错误提示统一清洗并限制显示行数；固定发布签名 `CN=GYTV TV` |
 | T2.4.7 | [gytv-tv-T2.4.7.apk](https://github.com/1240882294/GYTV-TV/releases/download/T2.4.7/gytv-tv-T2.4.7.apk) | 公共/用户分层本地海报固化 + 首页公共数据本地快照，修复切换账号后栏目切换海报不刷新（公共海报落公共目录全账号共用，最近播放海报按用户隔离目录固化，内存位图缓存 + 会话代次防串号）；固定发布签名 `CN=GYTV TV` |
 | T2.4.6 | [gytv-tv-T2.4.6.apk](https://github.com/1240882294/GYTV-TV/releases/download/T2.4.6/gytv-tv-T2.4.6.apk) | 最近播放海报优先从服务端持久化地址加载（解析 `cover_server`，`/api/playrecords/poster` 服务端已保存海报直接命中，失败自动回退原始 `cover`）；固定发布签名 `CN=GYTV TV` |
 | T2.4.5 | [gytv-tv-T2.4.5.apk](https://github.com/1240882294/GYTV-TV/releases/download/T2.4.5/gytv-tv-T2.4.5.apk) | 首页「最近播放」长按海报（遥控器长按确认键约 600ms / 触屏长按）弹出确认框删除观看记录（`DELETE /api/playrecords?key=`，成功即时移除并刷新网格计数）；固定发布签名 `CN=GYTV TV` |
@@ -33,6 +36,18 @@ GYTV 的 **Android TV 独立客户端**。与手机端仓库 `GYTV-Mobile` 完�
 | v1.0.0 ~ v1.3.0 | 历史归档（旧调试签名，请勿安装） | 与手机端历史 tag 重号，已标记预发布不再参与 OTA，仅仓库留档 |
 
 > ⚠️ 已装 `T1.3.1` / `T2.0.0` / `T2.1.0` / `T2.2.0` / `T2.3.0` / `T2.3.1` / `T2.3.2` / `T2.4.0` / `T2.4.1` / `T2.4.2` / `T2.4.3` / `T2.4.4` / `T2.4.5` / `T2.4.6` / `T2.4.7`（固定签名 `CN=GYTV TV`）可直接 OTA 或覆盖安装 `T2.4.8`；已装 v1.3.0 及更早（旧调试签名）的电视盒子，请先**卸载旧版**再安装 `T2.4.8`。
+
+## 版本 T2.4.10（自动下一集/选集沿用当前线路 + 最近播放优先沿用上次线路 + 测速按钮居右；含 T2.4.9 海报优化与本地运行日志，本地构建待发布）
+
+- **需求**：视频播放结束自动下一集时继续沿用之前的线路；从「最近播放」界面观看影片时也优先使用上一次线路；TV 端播放页切换线路面板的测速按钮移到右侧（对齐手机端）。
+- **实现**：
+  - 新增 `RouteMemory`（按账号 + 内容规范化标题/年份记录 `source / id / sourceName`，最多 120 条，独立 SharedPreferences `gytv_route_memory`）；每次起播线路立即写入本机记忆；
+  - `PlayerActivity`：启动时优先读取 `RouteMemory` 恢复上次线路；`startPlayback` 更新当前线路 `source/id` 并置 `preferAnchorRoute=true`，后续自动下一集、上一集、手动选集均以当前线路为基准查询详情与线路；`MainActivity.openRecord`、`DetailActivity.openPlayerFromRecord` 传入 `prefer_route=true`；
+  - `RouteFinder.find` 新增 `preferSavedSource` 重载：传入源（上次线路）探测可用时优先选择该源，`hasError/failed` 不可用时才回退到按测速排序的最优线路；`AppLog` 记录「线路选择 / 起播线路 / 自动播放下一集」等关键日志；
+  - `res/layout/activity_player.xml`：线路面板顶部改为左侧提示文字（`layout_weight=1`）、右侧「搜索所有源并测速」按钮，保持遥控器上键从网格聚焦按钮、确认键触发全源测速不变。
+- **实测**（Android 5.1.1 模拟器 + 本地 mock，账号 alice）：从最近播放打开《三体》时按记录源 gamma 优先矩阵（日志「打开播放 … 沿用上次线路=true」「优先沿用上次线路 -> gamma」）；第 2 集播完自动下一集日志「自动播放下一集 第3集 沿用线路=gamma/gamma源」→ 第 3 集仍以 `source=gamma&id=4001` 请求详情/探测并起播 gamma；线路面板截图确认提示在左、测速按钮在右且无遮挡，遥控器上移确认按钮触发全源测速（7 条线路按测速排序）；`gytv_route_memory.xml` 已落盘 gamma 记录。
+- **同时包含 T2.4.9（未单独发布，随本版交付）**：`ImageLoader/PosterCache` 分层线程池（磁盘命中 / 网络下载 / 后台预取隔离）+ 冷启动首页快照后立即预热公共海报 + HTTP 成功读完响应保留连接复用，修复冷启动/首次切换账号主界面海报约 30 秒黑屏；新增本地运行日志 `files/logs/gytv.log`（512KB 轮转 `.1`、崩溃捕获、设置弹窗第 5 项「查看运行日志」查看/复制/清空）。
+- **版本与构建**：`T2.4.10`（`versionCode 22`，本地 tag `T2.4.10`，提交 `2b14c82`，安装包 `gytv-tv-T2.4.10.apk` 201,885 字节 / SHA256 `ec3e26e44b0a4932e47ea6cf72c1dc8c94940d0a681bc0a1ee24f35ada80b0bc`，固定发布签名 `CN=GYTV TV`）；T2.4.9 快照 `/workspace/rollback/T2.4.9-official/`，T2.4.10 快照 `/workspace/rollback/T2.4.10-official/`；**GitHub 推送与 Release 尚未完成（连接器令牌只读），待写入权限恢复后补推 main / tag / Release。**
 
 ## 版本 T2.4.8（修复海报进入详情页卡死/闪退/原始 JSON 乱码）
 
