@@ -8,13 +8,14 @@ GYTV 的 **Android TV 独立客户端**。与手机端仓库 `GYTV-Mobile` 完�
 
 > 直接点击下方链接即可下载安装包（进入 GitHub Release 后点击 Assets 里的 `.apk`）：
 >
-> ### 👉 [下载最新 TV 端 `gytv-tv-T2.4.7.apk`（187,859 字节）](https://github.com/1240882294/GYTV-TV/releases/download/T2.4.7/gytv-tv-T2.4.7.apk)
+> ### 👉 [下载最新 TV 端 `gytv-tv-T2.4.8.apk`（188,211 字节）](https://github.com/1240882294/GYTV-TV/releases/download/T2.4.8/gytv-tv-T2.4.8.apk)
 >
 > 全部版本列表：[Releases 页面](https://github.com/1240882294/GYTV-TV/releases)
 
 | 版本 | 安装包 | 说明 |
 | --- | --- | --- |
-| **T2.4.7（最新）** | [gytv-tv-T2.4.7.apk](https://github.com/1240882294/GYTV-TV/releases/download/T2.4.7/gytv-tv-T2.4.7.apk) | 公共/用户分层本地海报固化 + 首页公共数据本地快照，修复切换账号后栏目切换海报不刷新（公共海报落公共目录全账号共用，最近播放海报按用户隔离目录固化，内存位图缓存 + 会话代次防串号）；固定发布签名 `CN=GYTV TV` |
+| **T2.4.8（最新）** | [gytv-tv-T2.4.8.apk](https://github.com/1240882294/GYTV-TV/releases/download/T2.4.8/gytv-tv-T2.4.8.apk) | 修复从热门电影/热门剧集海报进入详情页卡死、闪退及显示大段原始 JSON「乱码」：JSON 响应上限 2MB→16MB、超限不再静默截断而抛简短错误；解析异常不再携带原始响应体，错误提示统一清洗并限制显示行数；固定发布签名 `CN=GYTV TV` |
+| T2.4.7 | [gytv-tv-T2.4.7.apk](https://github.com/1240882294/GYTV-TV/releases/download/T2.4.7/gytv-tv-T2.4.7.apk) | 公共/用户分层本地海报固化 + 首页公共数据本地快照，修复切换账号后栏目切换海报不刷新（公共海报落公共目录全账号共用，最近播放海报按用户隔离目录固化，内存位图缓存 + 会话代次防串号）；固定发布签名 `CN=GYTV TV` |
 | T2.4.6 | [gytv-tv-T2.4.6.apk](https://github.com/1240882294/GYTV-TV/releases/download/T2.4.6/gytv-tv-T2.4.6.apk) | 最近播放海报优先从服务端持久化地址加载（解析 `cover_server`，`/api/playrecords/poster` 服务端已保存海报直接命中，失败自动回退原始 `cover`）；固定发布签名 `CN=GYTV TV` |
 | T2.4.5 | [gytv-tv-T2.4.5.apk](https://github.com/1240882294/GYTV-TV/releases/download/T2.4.5/gytv-tv-T2.4.5.apk) | 首页「最近播放」长按海报（遥控器长按确认键约 600ms / 触屏长按）弹出确认框删除观看记录（`DELETE /api/playrecords?key=`，成功即时移除并刷新网格计数）；固定发布签名 `CN=GYTV TV` |
 | T2.4.4 | [gytv-tv-T2.4.4.apk](https://github.com/1240882294/GYTV-TV/releases/download/T2.4.4/gytv-tv-T2.4.4.apk) | 修复首次搜索总提示“搜索失败”、第二次才能搜到：`/api/search` 聚合请求超时 15s→45s + 超时/5xx 自动重试一次 + 请求序号防串结果 + 明确错误提示；固定发布签名 `CN=GYTV TV` |
@@ -31,7 +32,18 @@ GYTV 的 **Android TV 独立客户端**。与手机端仓库 `GYTV-Mobile` 完�
 | T1.3.1 | [gytv-tv-T1.3.1.apk](https://github.com/1240882294/GYTV-TV/releases/download/T1.3.1/gytv-tv-T1.3.1.apk) | 更早版本（固定签名）；可直接覆盖升级到 `T2.4.0` |
 | v1.0.0 ~ v1.3.0 | 历史归档（旧调试签名，请勿安装） | 与手机端历史 tag 重号，已标记预发布不再参与 OTA，仅仓库留档 |
 
-> ⚠️ 已装 `T1.3.1` / `T2.0.0` / `T2.1.0` / `T2.2.0` / `T2.3.0` / `T2.3.1` / `T2.3.2` / `T2.4.0` / `T2.4.1` / `T2.4.2` / `T2.4.3` / `T2.4.4` / `T2.4.5` / `T2.4.6`（固定签名 `CN=GYTV TV`）可直接 OTA 或覆盖安装 `T2.4.7`；已装 v1.3.0 及更早（旧调试签名）的电视盒子，请先**卸载旧版**再安装 `T2.4.7`。
+> ⚠️ 已装 `T1.3.1` / `T2.0.0` / `T2.1.0` / `T2.2.0` / `T2.3.0` / `T2.3.1` / `T2.3.2` / `T2.4.0` / `T2.4.1` / `T2.4.2` / `T2.4.3` / `T2.4.4` / `T2.4.5` / `T2.4.6` / `T2.4.7`（固定签名 `CN=GYTV TV`）可直接 OTA 或覆盖安装 `T2.4.8`；已装 v1.3.0 及更早（旧调试签名）的电视盒子，请先**卸载旧版**再安装 `T2.4.8`。
+
+## 版本 T2.4.8（修复海报进入详情页卡死/闪退/原始 JSON 乱码）
+
+- **问题现象**：在热门电影、热门剧集等栏目从海报进入详情页后，页面卡死、闪退并出现大段“乱码”；重新打开应用再次进入仍复现，且重进后海报加载很慢。
+- **根因**：部分源站详情接口的剧集地址列表很大，`/api/detail` 响应超过 2MB；`ServerClient.readText` 上限为 2MB 且超限时只 `break` 静默截断，截断后的 JSON 触发 Android `JSONException`，其 `getMessage()` 会附带整段原始响应体；`DetailActivity` 将异常原文直接 `setText` 到 `tvStatus`，巨大 `TextView` 导致布局卡死/内存溢出闪退，界面显示的即截断的原始 JSON。
+- **实现**：
+  - `ServerClient`：新增 `MAX_JSON_BYTES = 16MB` 与 `readTextStrict`（超过上限抛简短 `ApiException(413, "服务器返回数据过大")`，不再静默截断）；`getJson`/`postJson`/`deleteJson` 统一经 `parseJsonObject` 解析，解析失败只抛「服务器返回数据格式异常」；新增 `describeError` 去除换行并限制 120 字符；
+  - `DetailActivity`：`/api/detail` 请求超时提升至 30 秒；`postStatus` 增加 `cleanStatus`（单行、最多 160 字符）；详情页 `tv_status` 布局增加 `maxLines=4` + `ellipsize=end`；
+  - 详情、搜索、播放、登录、收藏/删除、首页/记录加载、线路发现等界面错误提示统一改用 `ServerClient.describeError`，彻底避免原始响应体/异常堆栈直接上屏。
+- **实测**（Android 5.1.1 模拟器 + 本地 mock，详情响应 >2MB）：从热门电影海报进入详情正常显示标题、海报、简介、演员与播放按钮，无原始 JSON、无卡死无闪退；返回与再次进入正常。
+- **版本与发布**：`T2.4.8`（`versionCode 20`，tag `T2.4.8`，安装包 `gytv-tv-T2.4.8.apk` 188,211 字节 / SHA256 `9a62bbfc4c3ebf3dd34085cc506adfc8699175a7a871c941dabc0e223df24495`，固定发布签名 `CN=GYTV TV`），已推送 GitHub Actions 发布 Release 供 OTA（main 构建 `50585841601`、tag 发布 `50585843920` 均 success）；发布前回滚标签 `rollback-T2.4.7-official`，新版回滚快照见 `/workspace/rollback/T2.4.8-official/`。
 
 ## 版本 T2.4.7（公共/用户分层本地海报固化 + 首页公共数据快照，修复切换账号后栏目切换海报不刷新）
 
@@ -266,10 +278,10 @@ GYTV 的 **Android TV 独立客户端**。与手机端仓库 `GYTV-Mobile` 完�
 | 位置 | 当前值 |
 | --- | --- |
 | 应用名 | `GYTV-T` |
-| `app/build.gradle` → `versionName` | `T2.4.7`（TV 端固定 `T2.x.y`） |
-| `app/build.gradle` → `versionCode` | `19` |
-| Git tag | `T2.4.7` |
-| 安装包命名 | `gytv-tv-T2.4.7.apk` |
+| `app/build.gradle` → `versionName` | `T2.4.8`（TV 端固定 `T2.x.y`） |
+| `app/build.gradle` → `versionCode` | `20` |
+| Git tag | `T2.4.8` |
+| 安装包命名 | `gytv-tv-T2.4.8.apk` |
 | 发布签名证书 | `CN=GYTV TV`（SHA-256 `79:6B:5E:22:D3:DE:05:D3:7C:A5:CB:CA:24:F4:D0:C3:FD:D1:BE:57:2B:2A:CD:77:3A:FF:8A:F3:57:D0:1F:4C`） |
 
 手机端在 `GYTV-Mobile` 仓库独立维护自己的应用名（`GYTV-V`）/ `versionName`（固定 `V1.x.y`）/ `versionCode` / tag / 签名密钥；**两端主版本数字段互斥（TV `2.x`、手机 `1.x`），任何一端升级都不得复用另一端的数字段或前缀**。
