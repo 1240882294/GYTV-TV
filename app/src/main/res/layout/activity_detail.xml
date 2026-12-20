@@ -246,6 +246,8 @@
                     android:id="@+id/tv_status"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:maxLines="4"
+                    android:ellipsize="end"
                     android:layout_marginTop="8dp"
                     android:textColor="#8A94A6"
                     android:textSize="14sp" />

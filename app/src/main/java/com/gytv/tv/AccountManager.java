@@ -466,7 +466,7 @@ final class AccountManager {
                     activity.runOnUiThread(new Runnable() {
                         @Override
                         public void run() {
-                            String msg = e.getMessage() == null ? "网络错误" : e.getMessage();
+                            String msg = ServerClient.describeError(e, "网络错误");
                             Toast.makeText(activity, "登录失败：" + msg, Toast.LENGTH_LONG).show();
                             if (promptOnFailure) {
                                 showPasswordDialog(activity, client, username, listener);

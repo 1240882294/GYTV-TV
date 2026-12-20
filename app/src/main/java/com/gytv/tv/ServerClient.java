@@ -4,6 +4,7 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.content.pm.PackageInfo;
 
+import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.io.ByteArrayOutputStream;
@@ -35,6 +36,9 @@ final class ServerClient {
     private String baseUrl;
     private String cookie;
     private final String userAgent;
+
+    /** JSON 接口响应上限：详情接口的剧集地址列表可能超过 2MB，过小会被截断导致解析失败 */
+    private static final int MAX_JSON_BYTES = 16 * 1024 * 1024;
 
     static final class ApiException extends Exception {
         final int code;
@@ -78,9 +82,9 @@ final class ServerClient {
     static String versionName(Context context) {
         try {
             PackageInfo info = context.getPackageManager().getPackageInfo(context.getPackageName(), 0);
-            return info.versionName == null ? "T2.4.7" : info.versionName;
+            return info.versionName == null ? "T2.4.8" : info.versionName;
         } catch (Exception e) {
-            return "T2.4.7";
+            return "T2.4.8";
         }
     }
 
@@ -150,7 +154,7 @@ final class ServerClient {
         if (r.code < 200 || r.code >= 300) {
             throw new ApiException(r.code, extractError(r.body, "请求失败(" + r.code + ")"));
         }
-        return new JSONObject(r.body);
+        return parseJsonObject(r.body);
     }
 
     JSONObject postJson(String path, JSONObject body) throws Exception {
@@ -161,7 +165,7 @@ final class ServerClient {
         if (r.code < 200 || r.code >= 300) {
             throw new ApiException(r.code, extractError(r.body, "请求失败(" + r.code + ")"));
         }
-        return new JSONObject(r.body);
+        return parseJsonObject(r.body);
     }
 
     JSONObject deleteJson(String path) throws Exception {
@@ -175,7 +179,35 @@ final class ServerClient {
         if (r.body == null || r.body.trim().length() == 0) {
             return new JSONObject();
         }
-        return new JSONObject(r.body);
+        return parseJsonObject(r.body);
+    }
+
+    private static JSONObject parseJsonObject(String body) throws Exception {
+        if (body == null || body.trim().length() == 0) {
+            throw new ApiException(502, "服务器返回为空");
+        }
+        try {
+            return new JSONObject(body);
+        } catch (JSONException e) {
+            // 不能把 JSONException 原文（包含整段响应体）抛给界面，否则会显示大段原始数据并卡死
+            throw new ApiException(502, "服务器返回数据格式异常");
+        }
+    }
+
+    /** 生成适合界面展示的简短错误信息（去掉换行并限制长度）。 */
+    static String describeError(Throwable e, String fallback) {
+        if (e == null) {
+            return fallback;
+        }
+        String msg = e.getMessage();
+        if (msg == null) {
+            msg = fallback;
+        }
+        msg = msg.replace('\r', ' ').replace('\n', ' ').trim();
+        if (msg.length() > 120) {
+            msg = msg.substring(0, 120) + "…";
+        }
+        return msg.length() == 0 ? fallback : msg;
     }
 
     private static String extractError(String body, String fallback) {
@@ -218,7 +250,7 @@ final class ServerClient {
             int code = conn.getResponseCode();
             captureCookie(conn);
             InputStream is = code >= 400 ? conn.getErrorStream() : conn.getInputStream();
-            String text = readText(is, 2 * 1024 * 1024);
+            String text = readTextStrict(is, MAX_JSON_BYTES);
             return new ApiResponse(code, text);
         } finally {
             conn.disconnect();
@@ -344,6 +376,29 @@ final class ServerClient {
         } finally {
             conn.disconnect();
         }
+    }
+
+    /** 读取完整响应文本；超过上限直接报错，绝不静默截断成非法 JSON。 */
+    private static String readTextStrict(InputStream is, int limit) throws Exception {
+        if (is == null) {
+            return "";
+        }
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        byte[] buf = new byte[16384];
+        int n;
+        int total = 0;
+        try {
+            while ((n = is.read(buf)) != -1) {
+                total += n;
+                if (total > limit) {
+                    throw new ApiException(413, "服务器返回数据过大");
+                }
+                out.write(buf, 0, n);
+            }
+        } finally {
+            try { is.close(); } catch (Exception ignored) { }
+        }
+        return new String(out.toByteArray(), "UTF-8");
     }
 
     private static String readText(InputStream is, int limit) throws Exception {

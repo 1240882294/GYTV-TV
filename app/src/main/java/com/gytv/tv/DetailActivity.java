@@ -865,7 +865,7 @@ public class DetailActivity extends Activity {
                         @Override
                         public void run() {
                             favoriteBusy = false;
-                            String msg = e.getMessage() == null ? "网络错误" : e.getMessage();
+                            String msg = ServerClient.describeError(e, "网络错误");
                             Toast.makeText(DetailActivity.this,
                                     (wasFav ? "取消收藏失败：" : "收藏失败：") + msg,
                                     Toast.LENGTH_SHORT).show();
@@ -924,7 +924,7 @@ public class DetailActivity extends Activity {
                     }
                     final JSONObject detail = client.getJson(
                             "/api/detail?source=" + ServerClient.enc(useSource)
-                                    + "&id=" + ServerClient.enc(useId) + "&adfilter=server");
+                                    + "&id=" + ServerClient.enc(useId) + "&adfilter=server", 30000);
                     final String title = detail.optString("title", resolvedTitle);
                     final String year = detail.optString("year", resolvedYear);
                     final String sourceName = detail.optString("source_name", useSource);
@@ -997,7 +997,7 @@ public class DetailActivity extends Activity {
                     runOnUiThread(new Runnable() {
                         @Override
                         public void run() {
-                            postStatus("读取详情失败：" + (e.getMessage() == null ? "网络错误" : e.getMessage()));
+                            postStatus("读取详情失败：" + ServerClient.describeError(e, "网络错误"));
                         }
                     });
                 }
@@ -1123,13 +1123,26 @@ public class DetailActivity extends Activity {
     }
 
     private void postStatus(final String message) {
+        final String text = cleanStatus(message);
         runOnUiThread(new Runnable() {
             @Override
             public void run() {
-                tvStatus.setText(message);
+                tvStatus.setText(text);
                 tvStatus.setVisibility(View.VISIBLE);
             }
         });
+    }
+
+    /** 状态栏只显示单行短消息，避免异常堆栈/原始响应撑爆布局导致卡死。 */
+    private static String cleanStatus(String message) {
+        if (message == null) {
+            return "";
+        }
+        String s = message.replace('\r', ' ').replace('\n', ' ').trim();
+        if (s.length() > 160) {
+            s = s.substring(0, 160) + "…";
+        }
+        return s;
     }
 
     /** 首页热门条目没有 CMS 源信息：用片名聚合搜索并挑选最匹配的片源 */
