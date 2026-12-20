@@ -8,7 +8,7 @@ GYTV 的 **Android TV 独立客户端**。与手机端仓库 `GYTV-Mobile` 完�
 
 > 直接点击下方链接即可下载安装包（进入 GitHub Release 后点击 Assets 里的 `.apk`）：
 >
-> ### 👉 [下载最新 TV 端 `gytv-tv-T2.4.1.apk`（178,120 字节）](https://github.com/1240882294/GYTV-TV/releases/download/T2.4.1/gytv-tv-T2.4.1.apk)
+> ### 👉 [下载最新 TV 端 `gytv-tv-T2.4.1.apk`（178,122 字节）](https://github.com/1240882294/GYTV-TV/releases/download/T2.4.1/gytv-tv-T2.4.1.apk)
 >
 > 全部版本列表：[Releases 页面](https://github.com/1240882294/GYTV-TV/releases)
 
@@ -37,7 +37,7 @@ GYTV 的 **Android TV 独立客户端**。与手机端仓库 `GYTV-Mobile` 完�
   - 点击二维码卡片或按返回键收起；点击「搜索」开始搜索时自动收起；收到手机投送文字后填入搜索框并立即搜索，同时收起二维码；
   - `LanAddress.find()` 增加兜底：优先 wlan/eth/en/ap 的局域网 IPv4，其次 site-local 地址，再其次任意非回环 IPv4，避免个别电视网卡命名/私网段判断导致取不到地址（取不到时提示「未检测到局域网地址，请先连接网络」）。
 - **实测**：Android 5.1.1 模拟器 + 本地 mock：进入搜索页二维码自动弹出（地址 `http://10.0.2.15:8787/`）；点击卡片关闭后点击搜索框，二维码再次出现在软键盘上方且完整无裁切；通过扫码页面接口投送「长剧测试」→ 电视弹出「已接收手机输入：长剧测试」、自动填入并搜索出结果、二维码自动收起；`GET /` 页面与 `POST /send` 均返回 200。
-- 版本号升至 `T2.4.1`（`versionCode 13`，tag `T2.4.1`，安装包 `gytv-tv-T2.4.1.apk` 178,120 字节 / SHA256 `5c6590c68658bfb75452b9ff2ea7888f41f5aca692e81df67ca58945041e04a0`，minSdk 14 / targetSdk 35 不变，固定签名 `CN=GYTV TV`）。服务端保持 `v2.3.4` 不变；手机端正式版 `V1.5.7`、本地测试版 `V1.5.12-beta` 均未改动。
+- 版本号升至 `T2.4.1`（`versionCode 13`，tag `T2.4.1`，安装包 `gytv-tv-T2.4.1.apk` 178,122 字节 / SHA256 `fc8b7e8e89d7b738a3fce99803f0da5f43579425337cf1008e3ecc6e08a0dc3b`，minSdk 14 / targetSdk 35 不变，固定签名 `CN=GYTV TV`）。服务端保持 `v2.3.4` 不变；手机端正式版 `V1.5.7`、本地测试版 `V1.5.12-beta` 均未改动。
 - **回滚点**：新版本发布前已建立 `T2.4.0` 回滚点（本地标签 `rollback-T2.4.0-official` + `/workspace/rollback/T2.4.0-official/` 快照：APK 177,952 字节 + 源码 tar.gz + ROLLBACK.txt）。
 
 ## 版本 T2.4.0（同步手机端 V1.5.8~V1.5.12-beta 全部 UI 与功能）
