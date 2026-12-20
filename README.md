@@ -8,16 +8,16 @@ GYTV 的 **Android TV 独立客户端**。与手机端仓库 `GYTV-Mobile` 完�
 
 > 直接点击下方链接即可下载安装包（进入 GitHub Release 后点击 Assets 里的 `.apk`）：
 >
-> ### 👉 [下载最新 TV 端 `gytv-tv-T2.4.8.apk`（188,211 字节）](https://github.com/1240882294/GYTV-TV/releases/download/T2.4.8/gytv-tv-T2.4.8.apk)
+> ### 👉 [下载最新 TV 端 `gytv-tv-T2.4.10.apk`（201,885 字节）](https://github.com/1240882294/GYTV-TV/releases/download/T2.4.10/gytv-tv-T2.4.10.apk)
 >
 > 全部版本列表：[Releases 页面](https://github.com/1240882294/GYTV-TV/releases)
 >
-> ⚠️ 发布状态：T2.4.9 / T2.4.10 已完成本地正式签名构建与模拟器实测，但当前 GitHub 连接器令牌只有只读权限（`git push` 403 / API `Resource not accessible by integration`），尚未推送 main/tag 与 GitHub Release；下方下载入口仍为线上最新已发布版 T2.4.8。本地包位于 `/workspace/APK/gytv-tv-T2.4.10.apk`（上一构建 T2.4.9：`gytv-tv-T2.4.9.apk`）。
+> ✅ 发布状态：T2.4.10（含 T2.4.9 海报优化与本地运行日志）已推送 main / tag `T2.4.10`，GitHub Actions 构建并发布 Release（main 运行 `50591925560`、tag 运行 `50591925363` 均 success；Release 非草稿、非预发布）；安装包 201,885 字节 / SHA256 `8acabf314bc67c4c76d19092c1dad8a4dc965b106149c94ec88bbaa900f284c2`，固定发布签名 `CN=GYTV TV`。T2.4.9 未单独发布，改动随 T2.4.10 交付；回滚标签 `rollback-T2.4.9-official` / `rollback-T2.4.8-official` 已推送。
 
 | 版本 | 安装包 | 说明 |
 | --- | --- | --- |
-| **T2.4.10（本地构建，待发布）** | `gytv-tv-T2.4.10.apk` | 自动下一集/选集沿用当前线路 + 最近播放/继续播放优先沿用上次线路 + 线路面板测速按钮移到右侧；含 T2.4.9 冷启动/首次切账号主界面海报黑屏优化与本地运行日志；固定发布签名 `CN=GYTV TV` |
-| **T2.4.8（线上最新）** | [gytv-tv-T2.4.8.apk](https://github.com/1240882294/GYTV-TV/releases/download/T2.4.8/gytv-tv-T2.4.8.apk) | 修复从热门电影/热门剧集海报进入详情页卡死、闪退及显示大段原始 JSON「乱码」：JSON 响应上限 2MB→16MB、超限不再静默截断而抛简短错误；解析异常不再携带原始响应体，错误提示统一清洗并限制显示行数；固定发布签名 `CN=GYTV TV` |
+| **T2.4.10（线上最新）** | [gytv-tv-T2.4.10.apk](https://github.com/1240882294/GYTV-TV/releases/download/T2.4.10/gytv-tv-T2.4.10.apk) | 自动下一集/选集沿用当前线路 + 最近播放/继续播放优先沿用上次线路 + 线路面板测速按钮移到右侧；含 T2.4.9 冷启动/首次切账号主界面海报黑屏优化与本地运行日志；固定发布签名 `CN=GYTV TV` |
+| T2.4.8 | [gytv-tv-T2.4.8.apk](https://github.com/1240882294/GYTV-TV/releases/download/T2.4.8/gytv-tv-T2.4.8.apk) | 修复从热门电影/热门剧集海报进入详情页卡死、闪退及显示大段原始 JSON「乱码」：JSON 响应上限 2MB→16MB、超限不再静默截断而抛简短错误；解析异常不再携带原始响应体，错误提示统一清洗并限制显示行数；固定发布签名 `CN=GYTV TV` |
 | T2.4.7 | [gytv-tv-T2.4.7.apk](https://github.com/1240882294/GYTV-TV/releases/download/T2.4.7/gytv-tv-T2.4.7.apk) | 公共/用户分层本地海报固化 + 首页公共数据本地快照，修复切换账号后栏目切换海报不刷新（公共海报落公共目录全账号共用，最近播放海报按用户隔离目录固化，内存位图缓存 + 会话代次防串号）；固定发布签名 `CN=GYTV TV` |
 | T2.4.6 | [gytv-tv-T2.4.6.apk](https://github.com/1240882294/GYTV-TV/releases/download/T2.4.6/gytv-tv-T2.4.6.apk) | 最近播放海报优先从服务端持久化地址加载（解析 `cover_server`，`/api/playrecords/poster` 服务端已保存海报直接命中，失败自动回退原始 `cover`）；固定发布签名 `CN=GYTV TV` |
 | T2.4.5 | [gytv-tv-T2.4.5.apk](https://github.com/1240882294/GYTV-TV/releases/download/T2.4.5/gytv-tv-T2.4.5.apk) | 首页「最近播放」长按海报（遥控器长按确认键约 600ms / 触屏长按）弹出确认框删除观看记录（`DELETE /api/playrecords?key=`，成功即时移除并刷新网格计数）；固定发布签名 `CN=GYTV TV` |
@@ -35,9 +35,9 @@ GYTV 的 **Android TV 独立客户端**。与手机端仓库 `GYTV-Mobile` 完�
 | T1.3.1 | [gytv-tv-T1.3.1.apk](https://github.com/1240882294/GYTV-TV/releases/download/T1.3.1/gytv-tv-T1.3.1.apk) | 更早版本（固定签名）；可直接覆盖升级到 `T2.4.0` |
 | v1.0.0 ~ v1.3.0 | 历史归档（旧调试签名，请勿安装） | 与手机端历史 tag 重号，已标记预发布不再参与 OTA，仅仓库留档 |
 
-> ⚠️ 已装 `T1.3.1` / `T2.0.0` / `T2.1.0` / `T2.2.0` / `T2.3.0` / `T2.3.1` / `T2.3.2` / `T2.4.0` / `T2.4.1` / `T2.4.2` / `T2.4.3` / `T2.4.4` / `T2.4.5` / `T2.4.6` / `T2.4.7`（固定签名 `CN=GYTV TV`）可直接 OTA 或覆盖安装 `T2.4.8`；已装 v1.3.0 及更早（旧调试签名）的电视盒子，请先**卸载旧版**再安装 `T2.4.8`。
+> ⚠️ 已装 `T1.3.1` / `T2.0.0` / `T2.1.0` / `T2.2.0` / `T2.3.0` / `T2.3.1` / `T2.3.2` / `T2.4.0` / `T2.4.1` / `T2.4.2` / `T2.4.3` / `T2.4.4` / `T2.4.5` / `T2.4.6` / `T2.4.7`（固定签名 `CN=GYTV TV`）可直接 OTA 或覆盖安装 `T2.4.10`；已装 v1.3.0 及更早（旧调试签名）的电视盒子，请先**卸载旧版**再安装 `T2.4.10`。
 
-## 版本 T2.4.10（自动下一集/选集沿用当前线路 + 最近播放优先沿用上次线路 + 测速按钮居右；含 T2.4.9 海报优化与本地运行日志，本地构建待发布）
+## 版本 T2.4.10（自动下一集/选集沿用当前线路 + 最近播放优先沿用上次线路 + 测速按钮居右；含 T2.4.9 海报优化与本地运行日志，已发布 GitHub Release）
 
 - **需求**：视频播放结束自动下一集时继续沿用之前的线路；从「最近播放」界面观看影片时也优先使用上一次线路；TV 端播放页切换线路面板的测速按钮移到右侧（对齐手机端）。
 - **实现**：
@@ -47,7 +47,7 @@ GYTV 的 **Android TV 独立客户端**。与手机端仓库 `GYTV-Mobile` 完�
   - `res/layout/activity_player.xml`：线路面板顶部改为左侧提示文字（`layout_weight=1`）、右侧「搜索所有源并测速」按钮，保持遥控器上键从网格聚焦按钮、确认键触发全源测速不变。
 - **实测**（Android 5.1.1 模拟器 + 本地 mock，账号 alice）：从最近播放打开《三体》时按记录源 gamma 优先矩阵（日志「打开播放 … 沿用上次线路=true」「优先沿用上次线路 -> gamma」）；第 2 集播完自动下一集日志「自动播放下一集 第3集 沿用线路=gamma/gamma源」→ 第 3 集仍以 `source=gamma&id=4001` 请求详情/探测并起播 gamma；线路面板截图确认提示在左、测速按钮在右且无遮挡，遥控器上移确认按钮触发全源测速（7 条线路按测速排序）；`gytv_route_memory.xml` 已落盘 gamma 记录。
 - **同时包含 T2.4.9（未单独发布，随本版交付）**：`ImageLoader/PosterCache` 分层线程池（磁盘命中 / 网络下载 / 后台预取隔离）+ 冷启动首页快照后立即预热公共海报 + HTTP 成功读完响应保留连接复用，修复冷启动/首次切换账号主界面海报约 30 秒黑屏；新增本地运行日志 `files/logs/gytv.log`（512KB 轮转 `.1`、崩溃捕获、设置弹窗第 5 项「查看运行日志」查看/复制/清空）。
-- **版本与构建**：`T2.4.10`（`versionCode 22`，本地 tag `T2.4.10`，提交 `2b14c82`，安装包 `gytv-tv-T2.4.10.apk` 201,885 字节 / SHA256 `ec3e26e44b0a4932e47ea6cf72c1dc8c94940d0a681bc0a1ee24f35ada80b0bc`，固定发布签名 `CN=GYTV TV`）；T2.4.9 快照 `/workspace/rollback/T2.4.9-official/`，T2.4.10 快照 `/workspace/rollback/T2.4.10-official/`；**GitHub 推送与 Release 尚未完成（连接器令牌只读），待写入权限恢复后补推 main / tag / Release。**
+- **版本与发布**：`T2.4.10`（`versionCode 22`，tag `T2.4.10`，提交 `2b14c82`）已推送 GitHub，Actions 运行 main `50591925560`、tag `50591925363` 均 success，Release `T2.4.10` 已发布（非草稿、非预发布），资产 `gytv-tv-T2.4.10.apk` 201,885 字节 / SHA256 `8acabf314bc67c4c76d19092c1dad8a4dc965b106149c94ec88bbaa900f284c2`（`apksigner` 校验 `CN=GYTV TV`，`aapt` 校验包名 `com.gytv.tv`、versionCode 22、versionName `T2.4.10`、minSdk 14 / targetSdk 35）；本地同源码构建 201,885 字节 / SHA256 `ec3e26e44b0a4932e47ea6cf72c1dc8c94940d0a681bc0a1ee24f35ada80b0bc`，仅签名块/构建元数据差异，交付包与 Release 资产一致；发布前回滚标签 `rollback-T2.4.9-official` / `rollback-T2.4.8-official` 已推送，快照 `/workspace/rollback/T2.4.9-official/`、`/workspace/rollback/T2.4.10-official/` 保留。
 
 ## 版本 T2.4.8（修复海报进入详情页卡死/闪退/原始 JSON 乱码）
 
@@ -293,10 +293,10 @@ GYTV 的 **Android TV 独立客户端**。与手机端仓库 `GYTV-Mobile` 完�
 | 位置 | 当前值 |
 | --- | --- |
 | 应用名 | `GYTV-T` |
-| `app/build.gradle` → `versionName` | `T2.4.8`（TV 端固定 `T2.x.y`） |
-| `app/build.gradle` → `versionCode` | `20` |
-| Git tag | `T2.4.8` |
-| 安装包命名 | `gytv-tv-T2.4.8.apk` |
+| `app/build.gradle` → `versionName` | `T2.4.10`（TV 端固定 `T2.x.y`） |
+| `app/build.gradle` → `versionCode` | `22` |
+| Git tag | `T2.4.10` |
+| 安装包命名 | `gytv-tv-T2.4.10.apk` |
 | 发布签名证书 | `CN=GYTV TV`（SHA-256 `79:6B:5E:22:D3:DE:05:D3:7C:A5:CB:CA:24:F4:D0:C3:FD:D1:BE:57:2B:2A:CD:77:3A:FF:8A:F3:57:D0:1F:4C`） |
 
 手机端在 `GYTV-Mobile` 仓库独立维护自己的应用名（`GYTV-V`）/ `versionName`（固定 `V1.x.y`）/ `versionCode` / tag / 签名密钥；**两端主版本数字段互斥（TV `2.x`、手机 `1.x`），任何一端升级都不得复用另一端的数字段或前缀**。
