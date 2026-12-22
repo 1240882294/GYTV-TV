@@ -122,6 +122,11 @@ public class DetailActivity extends Activity {
 
                 setContentView(R.layout.activity_detail);
         LiquidBackdropDrawable.apply(findViewById(R.id.root_detail));
+        LiquidGlass.circle(findViewById(R.id.btn_back), LiquidGlassDrawable.STYLE_GLASS, 3f, true);
+        LiquidGlass.apply(findViewById(R.id.btn_play_main), 14f, LiquidGlassDrawable.STYLE_GOLD, 5f, true);
+        LiquidGlass.apply(findViewById(R.id.btn_restart), 14f, LiquidGlassDrawable.STYLE_GLASS, 3f, false);
+        LiquidGlass.apply(findViewById(R.id.btn_favorite), 14f, LiquidGlassDrawable.STYLE_GLASS, 3f, false);
+        LiquidGlass.apply((View) findViewById(R.id.iv_poster_card).getParent(), 13f, LiquidGlassDrawable.STYLE_GLASS, 6f, true);
         TvAnim.fadeIn(findViewById(R.id.root_detail), 0L, 260L);
 
         tvTitle = (TextView) findViewById(R.id.tv_title);
@@ -659,7 +664,7 @@ public class DetailActivity extends Activity {
             LinearLayout box = new LinearLayout(this);
             box.setOrientation(LinearLayout.VERTICAL);
             box.setPadding(dp(16), dp(12), dp(16), dp(12));
-            box.setBackgroundResource(R.drawable.tv_detail_card_bg);
+            LiquidGlass.apply(box, 18f, LiquidGlassDrawable.STYLE_GLASS, 4f, false);
 
             TextView header = new TextView(this);
             StringBuilder hs = new StringBuilder();
@@ -808,8 +813,8 @@ public class DetailActivity extends Activity {
         boolean fav = key.length() > 0 && favoriteKeys.contains(key);
         tvBtnFavorite.setText(fav ? "已收藏" : "收藏");
         tvBtnFavorite.setTextColor(fav ? 0xFFF5C451 : 0xFFFFFFFF);
-        tvBtnFavorite.setBackgroundResource(fav
-                ? R.drawable.tv_detail_btn_fav_active_bg : R.drawable.tv_detail_btn_dark_bg);
+        LiquidGlass.apply(tvBtnFavorite, 14f,
+                fav ? LiquidGlassDrawable.STYLE_GOLD : LiquidGlassDrawable.STYLE_GLASS, 3f, false);
     }
 
     private void onFavoriteClicked() {
@@ -1110,7 +1115,7 @@ public class DetailActivity extends Activity {
                 cell.setSingleLine(true);
                 cell.setText("第" + ep + "集");
                 cell.setTextSize(14);
-                cell.setBackgroundResource(R.drawable.tv_detail_ep_bg);
+                LiquidGlass.apply(cell, 14f, LiquidGlassDrawable.STYLE_GOLD_SOFT, 2f, false);
                 boolean selected = ep == watchedIndex;
                 cell.setSelected(selected);
                 cell.setTextColor(selected ? 0xFF1A1200 : 0xFFE5EAF2);
