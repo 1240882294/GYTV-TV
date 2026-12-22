@@ -814,7 +814,7 @@ public class MainActivity extends Activity {
         return Math.max(dp(80), h);
     }
 
-    /** T2.4.13-beta：液态悬浮玻璃 — 顶栏搜索胶囊、圆形按钮、分区 Tab、登录面板与主按钮 */
+    /** T2.4.13：液态悬浮玻璃 — 顶栏搜索胶囊、圆形按钮、分区 Tab、登录面板与主按钮 */
     private void applyLiquidGlass() {
         LiquidGlass.apply(findViewById(R.id.btn_search), 24f, LiquidGlassDrawable.STYLE_GLASS, 5f, true);
         LiquidGlass.circle(findViewById(R.id.btn_refresh), LiquidGlassDrawable.STYLE_GLASS, 4f, true);

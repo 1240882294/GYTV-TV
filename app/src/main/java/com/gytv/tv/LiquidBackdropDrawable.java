@@ -16,7 +16,7 @@ import android.os.SystemClock;
 import android.view.View;
 
 /**
- * 液态毛玻璃动态底图（V1.5.22-beta / T2.4.12-beta）：
+ * 液态毛玻璃动态底图（V1.5.22 / T2.4.12）：
  *  - 深空蓝黑底 + 多团青/蓝/紫/绿/粉极光光斑缓慢漂移、呼吸缩放；
  *  - 纯 Canvas + RadialGradient 实现（无 RenderScript / 第三方库），API 14+ 可用；
  *  - 通过 setVisible 随 View 挂载/脱离自动启停，约 25fps，走硬件加速绘制。

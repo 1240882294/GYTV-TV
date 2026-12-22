@@ -82,9 +82,9 @@ final class ServerClient {
     static String versionName(Context context) {
         try {
             PackageInfo info = context.getPackageManager().getPackageInfo(context.getPackageName(), 0);
-            return info.versionName == null ? "T2.4.13-beta" : info.versionName;
+            return info.versionName == null ? "T2.4.13" : info.versionName;
         } catch (Exception e) {
-            return "T2.4.12-beta";
+            return "T2.4.13";
         }
     }
 

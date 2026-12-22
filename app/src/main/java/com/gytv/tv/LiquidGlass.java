@@ -4,7 +4,7 @@ import android.os.Build;
 import android.view.View;
 
 /**
- * 液态悬浮玻璃统一入口（T2.4.13-beta）：一行代码把任意 View 的背景换成液态悬浮玻璃面板。
+ * 液态悬浮玻璃统一入口（T2.4.13）：一行代码把任意 View 的背景换成液态悬浮玻璃面板。
  *  - radiusDp：圆角；传 999 即按高度自适应成胶囊/圆形
  *  - style：LiquidGlassDrawable.STYLE_GLASS / TEAL / BLUE / GOLD
  *  - liftDp：悬浮高度（决定投影与 elevation）；0 表示贴面卡片
