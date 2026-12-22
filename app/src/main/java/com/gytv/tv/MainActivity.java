@@ -126,7 +126,8 @@ public class MainActivity extends Activity {
         super.onCreate(savedInstanceState);
         AppLog.init(this, ServerClient.versionName(this));
         client = new ServerClient(this);
-        setContentView(R.layout.activity_main);
+                setContentView(R.layout.activity_main);
+        LiquidBackdropDrawable.apply(findViewById(R.id.root_main));
 
         setupPanel = findViewById(R.id.setup_panel);
         mainPanel = findViewById(R.id.main_panel);

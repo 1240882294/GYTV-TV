@@ -4,7 +4,7 @@
     android:id="@+id/root_detail"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#0B1118"
+    android:background="@drawable/tv_liquid_bg"
     android:orientation="vertical">
 
     <ScrollView
@@ -67,7 +67,7 @@
                             android:id="@+id/iv_poster_card"
                             android:layout_width="match_parent"
                             android:layout_height="match_parent"
-                            android:background="#1B232D"
+                            android:background="#400D1826"
                             android:contentDescription="@null"
                             android:scaleType="fitCenter" />
                     </FrameLayout>

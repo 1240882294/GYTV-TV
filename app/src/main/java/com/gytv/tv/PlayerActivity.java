@@ -403,7 +403,8 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback {
                 + " 沿用上次线路=" + preferAnchorRoute
                 + (remembered != null ? "(" + remembered.sourceName + ")" : ""));
 
-        setContentView(R.layout.activity_player);
+                setContentView(R.layout.activity_player);
+        LiquidBackdropDrawable.apply(findViewById(R.id.loading_overlay));
         bindViews();
         setupUi();
         updateTitleText();

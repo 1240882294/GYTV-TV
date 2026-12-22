@@ -120,7 +120,8 @@ public class DetailActivity extends Activity {
         AppLog.i("Detail", "打开详情 title=" + fallbackTitle + " year=" + fallbackYear
                 + " source=" + source + " id=" + id + " douban=" + doubanId + " tmdb=" + tmdbId);
 
-        setContentView(R.layout.activity_detail);
+                setContentView(R.layout.activity_detail);
+        LiquidBackdropDrawable.apply(findViewById(R.id.root_detail));
         TvAnim.fadeIn(findViewById(R.id.root_detail), 0L, 260L);
 
         tvTitle = (TextView) findViewById(R.id.tv_title);

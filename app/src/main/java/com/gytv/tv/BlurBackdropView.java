@@ -3,8 +3,12 @@ package com.gytv.tv;
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
+import android.graphics.LinearGradient;
 import android.graphics.Paint;
+import android.graphics.PorterDuff;
+import android.graphics.PorterDuffXfermode;
 import android.graphics.RectF;
+import android.graphics.Shader;
 import android.util.AttributeSet;
 import android.view.View;
 
@@ -18,17 +22,25 @@ public class BlurBackdropView extends View {
     private Bitmap blurred;
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
     private final RectF dst = new RectF();
+    private final Paint fadePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
 
     public BlurBackdropView(Context context) {
         super(context);
+        init();
+    }
+
+    private void init() {
+        fadePaint.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.DST_IN));
     }
 
     public BlurBackdropView(Context context, AttributeSet attrs) {
         super(context, attrs);
+        init();
     }
 
     public BlurBackdropView(Context context, AttributeSet attrs, int defStyleAttr) {
         super(context, attrs, defStyleAttr);
+        init();
     }
 
     /** 设置原始海报图（内部会生成小尺寸模糊图，不持有原图引用）。 */
@@ -67,7 +79,14 @@ public class BlurBackdropView extends View {
         float dx = (w - dw) / 2f;
         float dy = (h - dh) / 2f;
         dst.set(dx, dy, dx + dw, dy + dh);
+        // 液态毛玻璃：头图底部 44% 渐隐到透明，透出下面的动态液态背景，形成柔和过渡
+        float fadeStart = h * 0.56f;
+        int save = canvas.saveLayer(null, null);
         canvas.drawBitmap(blurred, null, dst, paint);
+        fadePaint.setShader(new LinearGradient(0f, fadeStart, 0f, h,
+                0xFFFFFFFF, 0x00FFFFFF, Shader.TileMode.CLAMP));
+        canvas.drawRect(0f, fadeStart, w, h, fadePaint);
+        canvas.restoreToCount(save);
     }
 
     /** 缩小 + 两次 3×3 盒式模糊（横竖各一遍），得到柔和色块。 */

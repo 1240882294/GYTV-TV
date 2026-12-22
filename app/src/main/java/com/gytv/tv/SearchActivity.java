@@ -117,7 +117,8 @@ public class SearchActivity extends Activity {
         AppLog.init(this, ServerClient.versionName(this));
         AppLog.i("Search", "打开搜索页");
         client = new ServerClient(this);
-        setContentView(R.layout.activity_search);
+                setContentView(R.layout.activity_search);
+        LiquidBackdropDrawable.apply(findViewById(R.id.root_search));
         TvAnim.fadeIn(findViewById(R.id.root_search), 0L, 240L);
 
         etQuery = (EditText) findViewById(R.id.et_query);
