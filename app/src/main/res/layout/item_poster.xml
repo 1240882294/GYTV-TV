@@ -13,7 +13,7 @@
         android:id="@+id/iv_poster"
         android:layout_width="112dp"
         android:layout_height="158dp"
-        android:background="#400D1826"
+        android:background="#162030"
         android:contentDescription="@string/app_name"
         android:scaleType="centerCrop" />
 
