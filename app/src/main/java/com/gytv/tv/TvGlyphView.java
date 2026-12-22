@@ -32,6 +32,7 @@ public class TvGlyphView extends View {
     public static final int ICON_REW = 19;
     public static final int ICON_SEARCH = 20;
     public static final int ICON_USER = 21;
+    public static final int ICON_TRASH = 22;
 
     private int icon = ICON_PLAY;
     private int iconColor = Color.WHITE;
@@ -249,6 +250,16 @@ public class TvGlyphView extends View {
                 paint.setStrokeWidth(s * 0.28f);
                 canvas.drawCircle(cx - s * 0.14f, cy - s * 0.14f, s * 0.58f, paint);
                 canvas.drawLine(cx + s * 0.28f, cy + s * 0.28f, cx + s * 0.85f, cy + s * 0.85f, paint);
+                break;
+            case ICON_TRASH:
+                paint.setStyle(Paint.Style.STROKE);
+                paint.setStrokeWidth(s * 0.24f);
+                canvas.drawLine(cx - s * 0.82f, cy - s * 0.55f, cx + s * 0.82f, cy - s * 0.55f, paint);
+                canvas.drawLine(cx - s * 0.26f, cy - s * 0.82f, cx + s * 0.26f, cy - s * 0.82f, paint);
+                rect.set(cx - s * 0.58f, cy - s * 0.34f, cx + s * 0.58f, cy + s * 1.0f);
+                canvas.drawRoundRect(rect, s * 0.16f, s * 0.16f, paint);
+                canvas.drawLine(cx - s * 0.2f, cy - s * 0.02f, cx - s * 0.2f, cy + s * 0.64f, paint);
+                canvas.drawLine(cx + s * 0.2f, cy - s * 0.02f, cx + s * 0.2f, cy + s * 0.64f, paint);
                 break;
             case ICON_USER:
                 paint.setStyle(Paint.Style.FILL);

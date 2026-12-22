@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Apple TV 风格极简桌面底色：深空黑 + 顶部极淡冷蓝环境光 -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="#05070B" />
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:centerX="0.22"
+                android:centerY="0.0"
+                android:endColor="#0005070B"
+                android:gradientRadius="620dp"
+                android:startColor="#1F2E5E9E"
+                android:type="radial" />
+        </shape>
+    </item>
+</layer-list>

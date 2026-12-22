@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="tv_bg">#FF05070B</color>
+    <color name="tv_accent">#FF3FE0A0</color>
+    <color name="tv_gold">#FFFFD27A</color>
+</resources>

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 首页 Hero 背景遮罩：左侧压暗承载文字 + 底部渐隐 -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="0"
+                android:endColor="#1405070B"
+                android:startColor="#FA05070B"
+                android:type="linear" />
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="90"
+                android:endColor="#0005070B"
+                android:startColor="#F205070B"
+                android:type="linear" />
+        </shape>
+    </item>
+</layer-list>

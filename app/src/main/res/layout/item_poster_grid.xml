@@ -1,17 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- TV 首页海报卡片 T2.4.2（对齐手机端 V1.5.13）：内缩留边完整比例封面不被圆角裁切 + 右上评分徽章 + 底部观看进度条 + 标题/副信息 -->
+<!-- Apple TV 风格极简海报卡：圆角海报 + 下方左对齐片名与金色评分，无边框无角标，焦点/选中时白色描边放大 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="@drawable/tv_poster_card_bg"
+    android:background="@android:color/transparent"
+    android:clipChildren="false"
+    android:clipToPadding="false"
     android:descendantFocusability="blocksDescendants"
     android:orientation="vertical"
-    android:padding="6dp">
+    android:padding="3dp">
 
     <FrameLayout
         android:id="@+id/poster_wrap"
         android:layout_width="match_parent"
-        android:layout_height="150dp">
+        android:layout_height="150dp"
+        android:background="@drawable/tv_poster_frame_bg"
+        android:duplicateParentState="true">
 
         <ImageView
             android:id="@+id/iv_poster"
@@ -19,80 +23,48 @@
             android:layout_height="match_parent"
             android:background="@android:color/transparent"
             android:contentDescription="@null"
-            android:scaleType="fitCenter" />
-
-        <TextView
-            android:id="@+id/tv_poster_rating"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_gravity="top|right"
-            android:layout_marginTop="6dp"
-            android:layout_marginRight="6dp"
-            android:background="@drawable/tv_poster_badge_bg"
-            android:paddingLeft="6dp"
-            android:paddingTop="2dp"
-            android:paddingRight="6dp"
-            android:paddingBottom="2dp"
-            android:singleLine="true"
-            android:textColor="#F5C451"
-            android:textSize="11sp"
-            android:textStyle="bold"
-            android:visibility="gone" />
-
-        <LinearLayout
-            android:id="@+id/poster_progress_track"
-            android:layout_width="match_parent"
-            android:layout_height="4dp"
-            android:layout_gravity="bottom"
-            android:background="#26384A"
-            android:orientation="horizontal"
-            android:visibility="gone">
-
-            <View
-                android:id="@+id/poster_progress_fill"
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="0"
-                android:background="@drawable/tv_poster_progress_fill" />
-
-            <View
-                android:id="@+id/poster_progress_rest"
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1" />
-        </LinearLayout>
+            android:scaleType="centerCrop" />
     </FrameLayout>
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:paddingLeft="2dp"
-        android:paddingTop="5dp"
-        android:paddingRight="2dp"
-        android:paddingBottom="2dp">
+        android:layout_marginTop="5dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingLeft="1dp"
+        android:paddingRight="1dp">
 
         <TextView
             android:id="@+id/tv_poster_title"
-            android:layout_width="match_parent"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
+            android:layout_weight="1"
             android:ellipsize="end"
-            android:gravity="center"
-            android:maxLines="1"
-            android:textColor="#FFFFFF"
-            android:textSize="13sp"
-            android:textStyle="bold" />
+            android:gravity="left"
+            android:singleLine="true"
+            android:textColor="#E6FFFFFF"
+            android:textSize="11sp" />
 
         <TextView
-            android:id="@+id/tv_poster_meta"
-            android:layout_width="match_parent"
+            android:id="@+id/tv_poster_rating"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
-            android:ellipsize="end"
-            android:gravity="center"
+            android:layout_marginLeft="4dp"
             android:singleLine="true"
-            android:textColor="#8B98A8"
-            android:textSize="10sp"
+            android:textColor="#A6FFD27A"
+            android:textSize="9sp"
             android:visibility="gone" />
     </LinearLayout>
+
+    <TextView
+        android:id="@+id/tv_poster_meta"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="1dp"
+        android:ellipsize="end"
+        android:singleLine="true"
+        android:textColor="#66FFFFFF"
+        android:textSize="9sp"
+        android:visibility="gone" />
 </LinearLayout>
