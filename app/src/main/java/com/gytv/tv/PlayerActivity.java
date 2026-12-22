@@ -35,11 +35,14 @@ import android.widget.TextView;
 
 import org.json.JSONObject;
 
+import java.io.BufferedReader;
+import java.io.FileReader;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import java.util.StringTokenizer;
 
 /**
  * TV 端播放页（T2.4.11：详情返回即探测当前源并并行搜索（流水线）、沿用线路不可用自动补搜其它片源、补全起播/失败/重试日志；
@@ -188,8 +191,10 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback {
     private String routeSearchMessage = "";
     private int routeSearchSeq = 0;
 
-    // 右上角实时网速
-    private long lastRxBytes = -1L;
+    // 右上角实时网速（T2.4.14：MediaPlayer 拉流走系统媒体服务，UID 统计恒为 0，改为整机接收字节）
+    private static final long NET_SPEED_MIN_INTERVAL_MS = 900L;
+    private static final long NET_SPEED_UNKNOWN = -1L;
+    private long lastRxBytes = NET_SPEED_UNKNOWN;
     private long lastSpeedElapsed = 0L;
 
     // UI 状态
@@ -2296,14 +2301,21 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback {
             return;
         }
         long now = SystemClock.elapsedRealtime();
-        long rx = currentRxBytes();
-        if (lastRxBytes < 0 || lastSpeedElapsed == 0 || now < lastSpeedElapsed) {
+        long rx = currentPlaybackRxBytes();
+        if (rx == NET_SPEED_UNKNOWN) {
+            // 系统完全不提供流量统计时明确提示，避免一直误显示 0KB/s
+            tvNetSpeed.setText("--KB/s");
+            lastRxBytes = NET_SPEED_UNKNOWN;
+            lastSpeedElapsed = 0L;
+            return;
+        }
+        if (lastRxBytes == NET_SPEED_UNKNOWN || lastSpeedElapsed == 0L || now < lastSpeedElapsed) {
             lastRxBytes = rx;
             lastSpeedElapsed = now;
             return;
         }
         long dt = now - lastSpeedElapsed;
-        if (dt < 1000L) {
+        if (dt < NET_SPEED_MIN_INTERVAL_MS) {
             return;
         }
         long delta = rx - lastRxBytes;
@@ -2316,19 +2328,76 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback {
         lastSpeedElapsed = now;
     }
 
-    private static long currentRxBytes() {
-        long rx = TrafficStats.UNSUPPORTED;
+    /**
+     * T2.4.14：TV 端 MediaPlayer 的 HTTP 拉流由系统媒体服务进程完成，接收字节不会计入
+     * 本应用 UID 的 TrafficStats.getUidRxBytes()（恒为 0，导致右上角一直显示 0KB/s）。
+     * 电视盒子场景下播放流量几乎全部来自本应用，改为优先取整机接收字节；
+     * 整机统计不可用时依次回退 /proc/net/dev 直读、本应用 UID 统计。
+     */
+    private static long currentPlaybackRxBytes() {
+        long total = TrafficStats.UNSUPPORTED;
         try {
-            rx = TrafficStats.getUidRxBytes(android.os.Process.myUid());
+            total = TrafficStats.getTotalRxBytes();
         } catch (Throwable ignored) {
         }
-        if (rx == TrafficStats.UNSUPPORTED || rx < 0) {
-            try {
-                rx = TrafficStats.getTotalRxBytes();
-            } catch (Throwable ignored) {
+        if (total != TrafficStats.UNSUPPORTED && total >= 0) {
+            return total;
+        }
+        long proc = readProcNetDevRxBytes();
+        if (proc >= 0) {
+            return proc;
+        }
+        long uid = TrafficStats.UNSUPPORTED;
+        try {
+            uid = TrafficStats.getUidRxBytes(android.os.Process.myUid());
+        } catch (Throwable ignored) {
+        }
+        if (uid != TrafficStats.UNSUPPORTED && uid >= 0) {
+            return uid;
+        }
+        return NET_SPEED_UNKNOWN;
+    }
+
+    private static long readProcNetDevRxBytes() {
+        BufferedReader reader = null;
+        try {
+            reader = new BufferedReader(new FileReader("/proc/net/dev"));
+            String line;
+            long sum = 0L;
+            boolean any = false;
+            while ((line = reader.readLine()) != null) {
+                int colon = line.indexOf(':');
+                if (colon <= 0) {
+                    continue;
+                }
+                String iface = line.substring(0, colon).trim();
+                if ("lo".equals(iface)) {
+                    continue;
+                }
+                StringTokenizer st = new StringTokenizer(line.substring(colon + 1));
+                if (!st.hasMoreTokens()) {
+                    continue;
+                }
+                try {
+                    long rx = Long.parseLong(st.nextToken());
+                    if (rx >= 0) {
+                        sum += rx;
+                        any = true;
+                    }
+                } catch (NumberFormatException ignored) {
+                }
+            }
+            return any ? sum : -1L;
+        } catch (Throwable ignored) {
+            return -1L;
+        } finally {
+            if (reader != null) {
+                try {
+                    reader.close();
+                } catch (Throwable ignored) {
+                }
             }
         }
-        return rx < 0 ? 0 : rx;
     }
 
     private static String formatNetSpeed(double bytesPerSec) {
