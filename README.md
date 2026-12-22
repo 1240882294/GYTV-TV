@@ -8,15 +8,16 @@ GYTV 的 **Android TV 独立客户端**。与手机端仓库 `GYTV-Mobile` 完�
 
 > 直接点击下方链接即可下载安装包（进入 GitHub Release 后点击 Assets 里的 `.apk`）：
 >
-> ### 👉 [下载最新 TV 端 `gytv-tv-T2.4.14.apk`（239,404 字节，已发布 GitHub Release）](https://github.com/1240882294/GYTV-TV/releases/download/T2.4.14/gytv-tv-T2.4.14.apk)
+> ### 👉 [下载最新 TV 端 `gytv-tv-T2.4.15.apk`（231,967 字节，已发布 GitHub Release）](https://github.com/1240882294/GYTV-TV/releases/download/T2.4.15/gytv-tv-T2.4.15.apk)
 >
 > 全部版本列表：[Releases 页面](https://github.com/1240882294/GYTV-TV/releases)
 >
-> ✅ 发布状态：T2.4.14（修复播放页右上角实时网速恒为 `0KB/s`：改用整机接收字节统计并加 /proc/net/dev 与 UID 兜底，仅网速统计改动）已推送 main / tag `T2.4.14`，GitHub Actions 构建并发布 Release（main 运行 `51050972515`、tag 运行 `51050972446` 均 success；Release 非草稿、非预发布）；GitHub Release 资产 239,404 字节 / SHA256 `28e723cbb56bfa817084a2986f3392bcdd10458a102c8276d19ce5df0bbb4a04`（本地正式签名构建 239,406 字节 / SHA256 `55e9fc5793a4fb348d217cc49204ed1b00f75ce0caa93063c8241340b94aca26`，仅构建元数据差异，版本与签名一致），固定发布签名 `CN=GYTV TV`（versionCode 26 / versionName T2.4.14，Android 5.1.1 模拟器端到端实测通过）。T2.4.13 已归档为上一版本；回滚标签 `rollback-T2.4.13-official` 已推送。
+> ✅ 发布状态：T2.4.15（电视端桌面取消毛玻璃/液态悬浮效果并恢复成添加前 T2.4.11 旧样式：首页、热门网格、Tab、搜索胶囊、海报卡与设置/账号等桌面弹窗全部还原；详情/搜索/播放页的液态悬浮玻璃保持不变，仅界面改动）已推送 main / tag `T2.4.15`，GitHub Actions 构建并发布 Release（main 运行 `51076228199`、tag 运行 `51076228173` 均 success；Release 非草稿、非预发布）；GitHub Release 资产 231,967 字节 / SHA256 `4b1a82a266444ee33a4495556853b69a926199627a9570cf122d1d900bde00ca`（本地正式签名构建 231,958 字节 / SHA256 `c0583ec810be25426d9ca6cc27d343b5606419d0f49ac400744bb7ef30e7c294`，仅构建元数据差异，版本与签名一致），固定发布签名 `CN=GYTV TV`（versionCode 27 / versionName T2.4.15，Android 5.1.1 模拟器端到端实测通过）。T2.4.14 已归档为上一版本；回滚标签 `rollback-T2.4.14-official` 已推送。
 
 | 版本 | 安装包 | 说明 |
 | --- | --- | --- |
-| **T2.4.14（线上最新）** | [gytv-tv-T2.4.14.apk](https://github.com/1240882294/GYTV-TV/releases/download/T2.4.14/gytv-tv-T2.4.14.apk) | 修复播放页右上角实时网速恒为 `0KB/s`：MediaPlayer 拉流由系统媒体服务完成，UID 流量统计恒为 0；改为整机接收字节并加 /proc/net/dev 直读与 UID 兜底，无可用源时显示 `--KB/s`；仅网速统计改动，业务逻辑与播放链路不变；固定发布签名 `CN=GYTV TV` |
+| **T2.4.15（线上最新）** | [gytv-tv-T2.4.15.apk](https://github.com/1240882294/GYTV-TV/releases/download/T2.4.15/gytv-tv-T2.4.15.apk) | 电视端桌面（主界面与桌面弹窗）取消毛玻璃/液态悬浮效果，恢复成添加毛玻璃前 T2.4.11 旧样式：首页极光背景改回 tv_main_bg，搜索胶囊/圆形按钮/Tab/登录面板/海报卡片/网格/设置·账号·OTA 等桌面弹窗全部还原旧深色样式；详情页、搜索页、播放页的液态悬浮玻璃效果保留不变；仅界面改动，业务逻辑与播放链路不变；固定发布签名 `CN=GYTV TV` |
+| T2.4.14（上一版本） | [gytv-tv-T2.4.14.apk](https://github.com/1240882294/GYTV-TV/releases/download/T2.4.14/gytv-tv-T2.4.14.apk) | 修复播放页右上角实时网速恒为 `0KB/s`：MediaPlayer 拉流由系统媒体服务完成，UID 流量统计恒为 0；改为整机接收字节并加 /proc/net/dev 直读与 UID 兜底，无可用源时显示 `--KB/s`；仅网速统计改动，业务逻辑与播放链路不变；固定发布签名 `CN=GYTV TV` |
 | T2.4.13（上一版本） | [gytv-tv-T2.4.13.apk](https://github.com/1240882294/GYTV-TV/releases/download/T2.4.13/gytv-tv-T2.4.13.apk) | 液态悬浮玻璃 UI：动态极光背景 + 带悬浮投影/镜面高光/流动光带/折射亮环的玻璃面板与圆角玻璃弹窗，覆盖首页/详情/搜索/播放页/设置与账号弹窗/登录/更新弹窗；仅界面改动，业务逻辑与播放链路不变；固定发布签名 `CN=GYTV TV` |
 | T2.4.11 | [gytv-tv-T2.4.11.apk](https://github.com/1240882294/GYTV-TV/releases/download/T2.4.11/gytv-tv-T2.4.11.apk) | 起播流水线化（detail 返回即探测当前源、搜索并行）；沿用上次线路可用提前结束、不可用自动等待其它候选并回退；已知线路全失败自动补搜其它片源；补齐失败路径日志；主界面配置变化不重建防重复请求；固定发布签名 `CN=GYTV TV` |
 | T2.4.10（上一版本） | [gytv-tv-T2.4.10.apk](https://github.com/1240882294/GYTV-TV/releases/download/T2.4.10/gytv-tv-T2.4.10.apk) | 自动下一集/选集沿用当前线路 + 最近播放/继续播放优先沿用上次线路 + 线路面板测速按钮移到右侧；含 T2.4.9 冷启动/首次切账号主界面海报黑屏优化与本地运行日志；固定发布签名 `CN=GYTV TV` |
@@ -38,7 +39,18 @@ GYTV 的 **Android TV 独立客户端**。与手机端仓库 `GYTV-Mobile` 完�
 | T1.3.1 | [gytv-tv-T1.3.1.apk](https://github.com/1240882294/GYTV-TV/releases/download/T1.3.1/gytv-tv-T1.3.1.apk) | 更早版本（固定签名）；可直接覆盖升级到 `T2.4.0` |
 | v1.0.0 ~ v1.3.0 | 历史归档（旧调试签名，请勿安装） | 与手机端历史 tag 重号，已标记预发布不再参与 OTA，仅仓库留档 |
 
-> ⚠️ 已装 `T1.3.1` / `T2.0.0` / `T2.1.0` / `T2.2.0` / `T2.3.0` / `T2.3.1` / `T2.3.2` / `T2.4.0` / `T2.4.1` / `T2.4.2` / `T2.4.3` / `T2.4.4` / `T2.4.5` / `T2.4.6` / `T2.4.7` / `T2.4.8` / `T2.4.9` / `T2.4.10` / `T2.4.11` / `T2.4.13`（固定签名 `CN=GYTV TV`）可直接 OTA 或覆盖安装 `T2.4.14`；已装 v1.3.0 及更早（旧调试签名）的电视盒子，请先**卸载旧版**再安装 `T2.4.14`。
+> ⚠️ 已装 `T1.3.1` / `T2.0.0` / `T2.1.0` / `T2.2.0` / `T2.3.0` / `T2.3.1` / `T2.3.2` / `T2.4.0` / `T2.4.1` / `T2.4.2` / `T2.4.3` / `T2.4.4` / `T2.4.5` / `T2.4.6` / `T2.4.7` / `T2.4.8` / `T2.4.9` / `T2.4.10` / `T2.4.11` / `T2.4.13` / `T2.4.14`（固定签名 `CN=GYTV TV`）可直接 OTA 或覆盖安装 `T2.4.15`；已装 v1.3.0 及更早（旧调试签名）的电视盒子，请先**卸载旧版**再安装 `T2.4.15`。
+
+## 版本 T2.4.15（电视端桌面取消毛玻璃效果并恢复成添加前旧样式；已发布 GitHub Release）
+
+- **需求**：电视端桌面取消毛玻璃/液态悬浮效果，并恢复成添加毛玻璃效果之前（T2.4.11）的样式；详情/搜索/播放页的液态悬浮玻璃保持不变，仅界面改动。
+- **实现**（从 T2.4.11 提交 `8470d63` 精确还原桌面相关文件）：
+  - `MainActivity`：移除 `LiquidBackdropDrawable` 动态极光背景与 `applyLiquidGlass()`（搜索胶囊/圆形按钮/Tab/登录面板/主按钮不再使用 `LiquidGlass`），Tab 背景恢复 `setBackgroundResource`，网格海报不再套 `LiquidGlass`；`setContentView` 前设置窗口背景回 `R.drawable.tv_main_bg`；
+  - 首页 drawable 恢复 T2.4.11：`tv_main_bg`、`tv_search_pill_bg`、`tv_icon_circle_btn_bg`、`tv_tab_bg`、`tv_tab_selected_bg`、`tv_poster_card_bg`、`tv_poster_badge_bg`、`tv_poster_progress_fill`、`tv_section_accent_bg`、`tv_section_count_bg`、`tv_dialog_btn_primary_bg`、`tv_dialog_btn_secondary_bg`、`tv_dialog_input_bg`、`tv_dialog_panel_bg`；布局 `item_poster_grid.xml`、`item_poster.xml` 恢复；
+  - `styles.xml`：`AppTheme` 保留窗口背景 `tv_liquid_bg`，移除 `alertDialogTheme` 项与 `LiquidAlertDialog` 样式（设置/退出/线路/清缓存/OTA 更新弹窗恢复系统默认深色弹窗）；
+  - 详情页、搜索页、播放页的 `LiquidGlass` / `LiquidBackdropDrawable` 及被其他页引用的 `tv_liquid_bg.xml` 全部保留。
+- **实测**：Android 5.1.1（API 22）模拟器 + 本地 HTTPS Mock，正式签名包首页、热门网格、设置弹窗、账号弹窗均恢复旧版深色样式，详情页/播放页仍为液态悬浮玻璃；播放正常，无 FATAL（截屏 `/workspace/APK/gytv-tv-T2.4.15-桌面旧样式-首页.png`、`gytv-tv-T2.4.15-桌面旧样式-热门网格.png`、`gytv-tv-T2.4.15-桌面旧样式-设置弹窗.png`、`gytv-tv-T2.4.15-桌面旧样式-账号弹窗.png`、`gytv-tv-T2.4.15-详情页保留玻璃效果.png`）。
+- **版本与发布**：`T2.4.15`（`versionCode 27`，tag `T2.4.15`，提交 `677b6b8`）已推送 main / tag 并发布 Release（Actions main `51076228199`、tag `51076228173` 均 success；Release 非草稿、非预发布，资产 `gytv-tv-T2.4.15.apk` 231,967 字节 / SHA256 `4b1a82a266444ee33a4495556853b69a926199627a9570cf122d1d900bde00ca`；本地正式签名构建 231,958 字节 / SHA256 `c0583ec810be25426d9ca6cc27d343b5606419d0f49ac400744bb7ef30e7c294`，仅构建元数据差异）；`apksigner` 校验 `CN=GYTV TV`，`aapt2` 校验包名 `com.gytv.tv`、versionCode 27、versionName `T2.4.15`；快照 `/workspace/rollback/T2.4.15-official/`，回滚标签 `rollback-T2.4.14-official` 已推送。
 
 ## 版本 T2.4.14（修复播放页右上角实时网速恒为 0KB/s；已发布 GitHub Release）
 
