@@ -8,15 +8,16 @@ GYTV 的 **Android TV 独立客户端**。与手机端仓库 `GYTV-Mobile` 完�
 
 > 直接点击下方链接即可下载安装包（进入 GitHub Release 后点击 Assets 里的 `.apk`）：
 >
-> ### 👉 [下载最新 TV 端 `gytv-tv-T2.4.15.apk`（231,967 字节，已发布 GitHub Release）](https://github.com/1240882294/GYTV-TV/releases/download/T2.4.15/gytv-tv-T2.4.15.apk)
+> ### 👉 [下载最新 TV 端 `gytv-tv-T2.4.16.apk`（249,400 字节，已发布 GitHub Release）](https://github.com/1240882294/GYTV-TV/releases/download/T2.4.16/gytv-tv-T2.4.16.apk)
 >
 > 全部版本列表：[Releases 页面](https://github.com/1240882294/GYTV-TV/releases)
 >
-> ✅ 发布状态：T2.4.15（电视端桌面取消毛玻璃/液态悬浮效果并恢复成添加前 T2.4.11 旧样式：首页、热门网格、Tab、搜索胶囊、海报卡与设置/账号等桌面弹窗全部还原；详情/搜索/播放页的液态悬浮玻璃保持不变，仅界面改动）已推送 main / tag `T2.4.15`，GitHub Actions 构建并发布 Release（main 运行 `51076228199`、tag 运行 `51076228173` 均 success；Release 非草稿、非预发布）；GitHub Release 资产 231,967 字节 / SHA256 `4b1a82a266444ee33a4495556853b69a926199627a9570cf122d1d900bde00ca`（本地正式签名构建 231,958 字节 / SHA256 `c0583ec810be25426d9ca6cc27d343b5606419d0f49ac400744bb7ef30e7c294`，仅构建元数据差异，版本与签名一致），固定发布签名 `CN=GYTV TV`（versionCode 27 / versionName T2.4.15，Android 5.1.1 模拟器端到端实测通过）。T2.4.14 已归档为上一版本；回滚标签 `rollback-T2.4.14-official` 已推送。
+> ✅ 发布状态：T2.4.16（电视端桌面改为 Apple TV 风格极简桌面：深空底 + 顶部淡光、隐藏系统状态栏并自绘时钟、GYTV 品牌标 + 极简文字导航、搜索/刷新/设置/账号圆形图标与字母头像、首页 Top Shelf 全屏封面主视觉 + 白色胶囊「继续播放」+ 垃圾桶删除按钮、继续观看 16:9 横滑卡片联动 Hero、四栏目 7 列 × 2 行圆角海报墙）已推送 main / tag `T2.4.16`，GitHub Actions 构建并发布 Release（main 运行 `51187030213`、tag 运行 `51187030148` 均 success；Release 非草稿、非预发布）；GitHub Release 资产 249,400 字节 / SHA256 `0aaa7c62acc9be1ca6396225ddb15a8bf790db3e25a78b91ec452ee69c5cb68c`（本地正式签名构建 249,404 字节 / SHA256 `958479d4acdb40c10d1f2a06a226b851f62ec911f0db32a06391940938b11b46`，仅构建元数据差异，版本与签名一致），固定发布签名 `CN=GYTV TV`（versionCode 28 / versionName T2.4.16，Android 5.1.1 模拟器端到端实测通过）。T2.4.15 已归档为上一版本；回滚标签 `rollback-T2.4.15-official` 已推送。
 
 | 版本 | 安装包 | 说明 |
 | --- | --- | --- |
-| **T2.4.15（线上最新）** | [gytv-tv-T2.4.15.apk](https://github.com/1240882294/GYTV-TV/releases/download/T2.4.15/gytv-tv-T2.4.15.apk) | 电视端桌面（主界面与桌面弹窗）取消毛玻璃/液态悬浮效果，恢复成添加毛玻璃前 T2.4.11 旧样式：首页极光背景改回 tv_main_bg，搜索胶囊/圆形按钮/Tab/登录面板/海报卡片/网格/设置·账号·OTA 等桌面弹窗全部还原旧深色样式；详情页、搜索页、播放页的液态悬浮玻璃效果保留不变；仅界面改动，业务逻辑与播放链路不变；固定发布签名 `CN=GYTV TV` |
+| **T2.4.16（线上最新）** | [gytv-tv-T2.4.16.apk](https://github.com/1240882294/GYTV-TV/releases/download/T2.4.16/gytv-tv-T2.4.16.apk) | TV 端桌面改为 Apple TV 风格极简桌面：深空底 `#05070B` + 顶部淡光；隐藏系统状态栏并自绘时钟；顶栏 GYTV 品牌标 + 极简文字导航（首页/电影/剧集/综艺/动漫，选中白字+小圆点、焦点半透明胶囊）+ 搜索/刷新/设置/账号圆形图标按钮 + 字母头像；首页 Top Shelf 全屏封面主视觉（青绿眉标/64sp 标题/进度信息）+ 白色胶囊「继续播放」+ 圆形玻璃垃圾桶删除按钮；「继续观看」16:9 横滑卡片（2dp 细进度条，焦点白描边放大并联切 Hero 封面/标题/按钮）；四栏目 7 列 × 2 行 2:3 圆角海报墙（片名左对齐+金色评分，焦点白描边放大）；仅界面改动，详情/搜索/播放页与桌面弹窗保持现状，业务逻辑与播放链路不变；固定发布签名 `CN=GYTV TV` |
+| T2.4.15（上一版本） | [gytv-tv-T2.4.15.apk](https://github.com/1240882294/GYTV-TV/releases/download/T2.4.15/gytv-tv-T2.4.15.apk) | 电视端桌面（主界面与桌面弹窗）取消毛玻璃/液态悬浮效果，恢复成添加毛玻璃前 T2.4.11 旧样式：首页极光背景改回 tv_main_bg，搜索胶囊/圆形按钮/Tab/登录面板/海报卡片/网格/设置·账号·OTA 等桌面弹窗全部还原旧深色样式；详情页、搜索页、播放页的液态悬浮玻璃效果保留不变；仅界面改动，业务逻辑与播放链路不变；固定发布签名 `CN=GYTV TV` |
 | T2.4.14（上一版本） | [gytv-tv-T2.4.14.apk](https://github.com/1240882294/GYTV-TV/releases/download/T2.4.14/gytv-tv-T2.4.14.apk) | 修复播放页右上角实时网速恒为 `0KB/s`：MediaPlayer 拉流由系统媒体服务完成，UID 流量统计恒为 0；改为整机接收字节并加 /proc/net/dev 直读与 UID 兜底，无可用源时显示 `--KB/s`；仅网速统计改动，业务逻辑与播放链路不变；固定发布签名 `CN=GYTV TV` |
 | T2.4.13（上一版本） | [gytv-tv-T2.4.13.apk](https://github.com/1240882294/GYTV-TV/releases/download/T2.4.13/gytv-tv-T2.4.13.apk) | 液态悬浮玻璃 UI：动态极光背景 + 带悬浮投影/镜面高光/流动光带/折射亮环的玻璃面板与圆角玻璃弹窗，覆盖首页/详情/搜索/播放页/设置与账号弹窗/登录/更新弹窗；仅界面改动，业务逻辑与播放链路不变；固定发布签名 `CN=GYTV TV` |
 | T2.4.11 | [gytv-tv-T2.4.11.apk](https://github.com/1240882294/GYTV-TV/releases/download/T2.4.11/gytv-tv-T2.4.11.apk) | 起播流水线化（detail 返回即探测当前源、搜索并行）；沿用上次线路可用提前结束、不可用自动等待其它候选并回退；已知线路全失败自动补搜其它片源；补齐失败路径日志；主界面配置变化不重建防重复请求；固定发布签名 `CN=GYTV TV` |
@@ -39,7 +40,20 @@ GYTV 的 **Android TV 独立客户端**。与手机端仓库 `GYTV-Mobile` 完�
 | T1.3.1 | [gytv-tv-T1.3.1.apk](https://github.com/1240882294/GYTV-TV/releases/download/T1.3.1/gytv-tv-T1.3.1.apk) | 更早版本（固定签名）；可直接覆盖升级到 `T2.4.0` |
 | v1.0.0 ~ v1.3.0 | 历史归档（旧调试签名，请勿安装） | 与手机端历史 tag 重号，已标记预发布不再参与 OTA，仅仓库留档 |
 
-> ⚠️ 已装 `T1.3.1` / `T2.0.0` / `T2.1.0` / `T2.2.0` / `T2.3.0` / `T2.3.1` / `T2.3.2` / `T2.4.0` / `T2.4.1` / `T2.4.2` / `T2.4.3` / `T2.4.4` / `T2.4.5` / `T2.4.6` / `T2.4.7` / `T2.4.8` / `T2.4.9` / `T2.4.10` / `T2.4.11` / `T2.4.13` / `T2.4.14`（固定签名 `CN=GYTV TV`）可直接 OTA 或覆盖安装 `T2.4.15`；已装 v1.3.0 及更早（旧调试签名）的电视盒子，请先**卸载旧版**再安装 `T2.4.15`。
+> ⚠️ 已装 `T1.3.1` / `T2.0.0` / `T2.1.0` / `T2.2.0` / `T2.3.0` / `T2.3.1` / `T2.3.2` / `T2.4.0` / `T2.4.1` / `T2.4.2` / `T2.4.3` / `T2.4.4` / `T2.4.5` / `T2.4.6` / `T2.4.7` / `T2.4.8` / `T2.4.9` / `T2.4.10` / `T2.4.11` / `T2.4.13` / `T2.4.14` / `T2.4.15`（固定签名 `CN=GYTV TV`）可直接 OTA 或覆盖安装 `T2.4.16`；已装 v1.3.0 及更早（旧调试签名）的电视盒子，请先**卸载旧版**再安装 `T2.4.16`。
+
+## 版本 T2.4.16（Apple TV 风格极简桌面；已发布 GitHub Release）
+
+- **需求**：用户确认 Apple TV 风格极简桌面方案（先出渲染图 `/workspace/UI方案-AppleTV极简风/01-TV首页-极简桌面.png`、`02-电影页-极简海报墙.png` 后回复「好的，按照这个」）。
+- **实现**（仅 TV 端界面，详情页/搜索页/播放页/桌面弹窗保持 T2.4.15 现状）：
+  - 首页桌面：深空底 `#05070B` + 顶部径向淡蓝光；隐藏系统状态栏并自绘时钟（每 30 秒刷新）；顶栏 GYTV 品牌标 + 青绿点 + 极简文字导航（首页/电影/剧集/综艺/动漫，选中白字+下方小圆点，焦点半透明胶囊 `tv_nav_bg`）+ 搜索/刷新/设置/账号圆形图标按钮（`tv_topbtn_bg`）+ 字母头像（`tv_avatar_bg`）；
+  - Top Shelf 主视觉：全屏封面 + `tv_hero_scrim` / `tv_hero_scrim_top` 压暗遮罩、青绿眉标「GYTV 精选 · 第 N 集」、64sp 大标题、集数/已看百分比/源信息、白色胶囊「继续播放｜第 N 集」（`tv_pill_white_bg`）+ 圆形玻璃垃圾桶按钮（`tv_circle_glass_bg` + `TvGlyphView.ICON_TRASH`）；
+  - 继续观看横向卡片（新增 `item_record_card.xml` + `tv_record_*`）：16:9 圆角封面 + 2dp 细进度条 + 片名/进度；焦点白描边 + 放大，并联动切换 Hero 封面/标题/按钮文案；焦点卡片自动滚入视野；
+  - 栏目页海报墙：标题 + 「共 N 部」+ 提示语，7 列 × 2 行 2:3 圆角海报（`item_poster_grid.xml` 极简卡：片名左对齐 + 金色评分，`tv_poster_frame_bg` 提供白描边），`computePosterHeight()` 按 7 列与两行高度自适应；
+  - 焦点交互：移除导航/顶栏/卡片/主按钮的 `focusableInTouchMode`（触摸单击即触发），统一焦点高亮；切换栏目后焦点交给内容区；`restoreContentFocus()` 在弹窗关闭/删除记录后恢复内容焦点；网格底行按下键停留；
+  - 版本 `T2.4.16`（`versionCode 28`，`app/build.gradle`、`ServerClient` 兜底版本串）。
+- **实测**：Android 5.1.1（API 22）模拟器 + 本地 HTTPS Mock，正式签名包首页/Elevated Hero 与继续观看联动、电影/剧集/综艺/动漫四栏目 7×2 海报墙（各海报图片正确区分）、顶栏触摸与遥控器焦点高亮、设置弹窗（版本 T2.4.16）、账号弹窗、删除确认弹窗（Hero 垃圾桶）、搜索页、详情页、播放页均正常，无崩溃；截屏 `/workspace/APK/gytv-tv-T2.4.16-极简首页.png`、`-极简电影海报墙.png`、`-极简设置弹窗.png`。
+- **版本与发布**：`T2.4.16`（`versionCode 28`，tag `T2.4.16`，提交 `55d8c06`）已推送 main / tag 并发布 Release（Actions main `51187030213`、tag `51187030148` 均 success；Release 非草稿、非预发布，资产 `gytv-tv-T2.4.16.apk` 249,400 字节 / SHA256 `0aaa7c62acc9be1ca6396225ddb15a8bf790db3e25a78b91ec452ee69c5cb68c`；本地正式签名构建 249,404 字节 / SHA256 `958479d4acdb40c10d1f2a06a226b851f62ec911f0db32a06391940938b11b46`，仅构建元数据差异）；`apksigner` 校验 `CN=GYTV TV`，`aapt2` 校验包名 `com.gytv.tv`、versionCode 28、versionName `T2.4.16`；快照 `/workspace/rollback/T2.4.16-official/`，回滚标签 `rollback-T2.4.15-official` 已推送。
 
 ## 版本 T2.4.15（电视端桌面取消毛玻璃效果并恢复成添加前旧样式；已发布 GitHub Release）
 
