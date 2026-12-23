@@ -41,6 +41,7 @@
     <string name="nav_tv">剧集</string>
     <string name="nav_variety">综艺</string>
     <string name="nav_bangumi">动漫</string>
+    <string name="nav_recent">最近播放</string>
     <string name="home_continue">继续观看</string>
     <string name="home_empty">暂无播放记录，去「电影」里挑一部吧</string>
     <string name="action_play_continue">继续播放</string>

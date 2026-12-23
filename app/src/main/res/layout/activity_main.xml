@@ -238,6 +238,38 @@
                     android:duplicateParentState="true" />
             </LinearLayout>
 
+            <LinearLayout
+                android:id="@+id/nav_recent"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginLeft="5dp"
+                android:background="@drawable/tv_nav_bg"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center_horizontal"
+                android:orientation="vertical"
+                android:paddingLeft="8dp"
+                android:paddingTop="5dp"
+                android:paddingRight="8dp"
+                android:paddingBottom="1dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:duplicateParentState="true"
+                    android:singleLine="true"
+                    android:text="@string/nav_recent"
+                    android:textColor="@color/tv_nav_text"
+                    android:textSize="12sp" />
+
+                <View
+                    android:layout_width="2.5dp"
+                    android:layout_height="2.5dp"
+                    android:layout_marginTop="3dp"
+                    android:background="@drawable/tv_nav_dot"
+                    android:duplicateParentState="true" />
+            </LinearLayout>
+
             <View
                 android:layout_width="0dp"
                 android:layout_height="1dp"
@@ -304,25 +336,10 @@
             </FrameLayout>
 
             <TextView
-                android:id="@+id/tv_avatar"
-                android:layout_width="21dp"
-                android:layout_height="21dp"
-                android:layout_marginLeft="8dp"
-                android:background="@drawable/tv_avatar_bg"
-                android:clickable="true"
-                android:focusable="true"
-                android:gravity="center"
-                android:singleLine="true"
-                android:text="G"
-                android:textColor="#FFFFFFFF"
-                android:textSize="10sp"
-                android:textStyle="bold" />
-
-            <TextView
                 android:id="@+id/tv_clock"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginLeft="7dp"
+                android:layout_marginLeft="10dp"
                 android:singleLine="true"
                 android:textColor="#EBFFFFFF"
                 android:textSize="13sp" />

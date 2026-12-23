@@ -65,6 +65,8 @@ public class MainActivity extends Activity {
     private static final int TAB_TV = 2;
     private static final int TAB_VARIETY = 3;
     private static final int TAB_BANGUMI = 4;
+    /** T2.4.17：最近播放独立栏目（同电影/剧集一样铺开海报墙） */
+    private static final int TAB_RECENT = 5;
 
     private ServerClient client;
     private View setupPanel;
@@ -92,7 +94,6 @@ public class MainActivity extends Activity {
     private HorizontalScrollView svRecords;
     private LinearLayout llRecords;
     private TextView tvClock;
-    private TextView tvAvatar;
     private HistoryRecord heroRecord;
     private String heroBgKey = "";
     private int sectionTotal = 0;
@@ -119,7 +120,7 @@ public class MainActivity extends Activity {
     private final Runnable longPressRunnable = new Runnable() {
         @Override
         public void run() {
-            if (longPressFired || activeTab != TAB_RECORDS || gvContent == null) {
+            if (longPressFired || (activeTab != TAB_RECORDS && activeTab != TAB_RECENT) || gvContent == null) {
                 return;
             }
             int pos = gvContent.getSelectedItemPosition();
@@ -158,7 +159,7 @@ public class MainActivity extends Activity {
         super.onCreate(savedInstanceState);
         AppLog.init(this, ServerClient.versionName(this));
         client = new ServerClient(this);
-        // T2.4.16：Apple TV 风格极简桌面（深空底 + Top Shelf 主视觉 + 继续观看横向卡片 + 极简海报墙）
+        // T2.4.17：Apple TV 风格极简桌面（深空底 + Top Shelf 主视觉 + 继续观看横向卡片 + 极简海报墙）
         getWindow().setBackgroundDrawableResource(R.drawable.tv_home_bg);
         // 极简桌面隐藏系统状态栏，由右上角自绘时钟承担时间显示
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
@@ -188,7 +189,6 @@ public class MainActivity extends Activity {
         svRecords = (HorizontalScrollView) findViewById(R.id.sv_records);
         llRecords = (LinearLayout) findViewById(R.id.ll_records);
         tvClock = (TextView) findViewById(R.id.tv_clock);
-        tvAvatar = (TextView) findViewById(R.id.tv_avatar);
 
         gridAdapter = new PosterGridAdapter();
         gvContent.setAdapter(gridAdapter);
@@ -197,7 +197,10 @@ public class MainActivity extends Activity {
         gvContent.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
             @Override
             public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
-                applyCardFocus(view);
+                // 焦点在导航上自动切栏目时 GridView 尚未聚焦，不提前高亮选中卡片
+                if (gvContent.isFocused()) {
+                    applyCardFocus(view);
+                }
             }
 
             @Override
@@ -209,11 +212,21 @@ public class MainActivity extends Activity {
             @Override
             public void onFocusChange(View v, boolean hasFocus) {
                 if (hasFocus) {
-                    View selected = gvContent.getSelectedView();
-                    if (selected == null && gvContent.getChildCount() > 0) {
-                        selected = gvContent.getChildAt(0);
-                    }
-                    applyCardFocus(selected);
+                    // 进入海报墙默认从第 1 张开始；post 到焦点事件处理完后再定位，避免被 GridView 按导航水平位置选中中间列
+                    gvContent.post(new Runnable() {
+                        @Override
+                        public void run() {
+                            if (!gvContent.isFocused()) {
+                                return;
+                            }
+                            gvContent.setSelection(0);
+                            View selected = gvContent.getSelectedView();
+                            if (selected == null && gvContent.getChildCount() > 0) {
+                                selected = gvContent.getChildAt(0);
+                            }
+                            applyCardFocus(selected);
+                        }
+                    });
                 } else {
                     clearCardFocus();
                 }
@@ -241,20 +254,30 @@ public class MainActivity extends Activity {
             }
         });
 
-        // 顶部极简文字导航：首页 / 电影 / 剧集 / 综艺 / 动漫
+        // 顶部极简文字导航：首页 / 电影 / 剧集 / 综艺 / 动漫 / 最近播放
         navButtons = new View[] {
                 findViewById(R.id.nav_home),
                 findViewById(R.id.nav_movies),
                 findViewById(R.id.nav_tv),
                 findViewById(R.id.nav_variety),
-                findViewById(R.id.nav_bangumi)
+                findViewById(R.id.nav_bangumi),
+                findViewById(R.id.nav_recent)
         };
         for (int i = 0; i < navButtons.length; i++) {
             final int index = i;
             navButtons[i].setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {
-                    selectTab(index);
+                    selectTab(index, true);
+                }
+            });
+            // T2.4.17：遥控器光标移到导航标签即自动切换栏目，无需按确认键
+            navButtons[i].setOnFocusChangeListener(new View.OnFocusChangeListener() {
+                @Override
+                public void onFocusChange(View v, boolean hasFocus) {
+                    if (hasFocus && !v.isInTouchMode() && index != activeTab) {
+                        selectTab(index, false);
+                    }
                 }
             });
         }
@@ -264,8 +287,6 @@ public class MainActivity extends Activity {
             TvAnim.focusScale(b);
             TvAnim.pressScale(b);
         }
-        TvAnim.focusScale(tvAvatar);
-        TvAnim.pressScale(tvAvatar);
         TvAnim.focusScale(btnHeroPlay);
         TvAnim.focusScale(btnHeroDelete);
         TvAnim.pressScale(btnHeroPlay);
@@ -298,12 +319,6 @@ public class MainActivity extends Activity {
             }
         });
         findViewById(R.id.btn_users).setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                showAccountsDialog();
-            }
-        });
-        tvAvatar.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 showAccountsDialog();
@@ -390,7 +405,6 @@ public class MainActivity extends Activity {
                 + (mainPanel != null && mainPanel.getVisibility() == View.VISIBLE) + " tab=" + tabName(activeTab));
         OtaUpdater.retryPendingInstall(this);
         updateClock();
-        updateAvatar();
         main.removeCallbacks(clockRunnable);
         main.postDelayed(clockRunnable, 30000L);
         if (client.hasSession() && mainPanel.getVisibility() == View.VISIBLE) {
@@ -449,8 +463,8 @@ public class MainActivity extends Activity {
                     return true;
                 }
                 // 部分遥控器长按只发送重复 DOWN，不依赖定时器也能触发一次
-                if (!longPressFired && activeTab == TAB_RECORDS && pos < gridItems.size()
-                        && gridItems.get(pos).record != null) {
+                if (!longPressFired && (activeTab == TAB_RECORDS || activeTab == TAB_RECENT)
+                        && pos < gridItems.size() && gridItems.get(pos).record != null) {
                     main.removeCallbacks(longPressRunnable);
                     longPressFired = true;
                     confirmDeleteRecord(gridItems.get(pos).record);
@@ -512,7 +526,6 @@ public class MainActivity extends Activity {
     private void showMain() {
         setupPanel.setVisibility(View.GONE);
         mainPanel.setVisibility(View.VISIBLE);
-        updateAvatar();
         updateClock();
         renderActiveTab();
         TvAnim.fadeIn(mainPanel, 0L, 240L);
@@ -520,7 +533,6 @@ public class MainActivity extends Activity {
         if (activeTab == TAB_RECORDS && llRecords != null && llRecords.getChildCount() > 0) {
             llRecords.getChildAt(0).requestFocus();
         } else if (navButtons != null && activeTab >= 0 && activeTab < navButtons.length) {
-            navButtons[activeTab].setFocusableInTouchMode(true);
             navButtons[activeTab].requestFocus();
         }
     }
@@ -614,6 +626,8 @@ public class MainActivity extends Activity {
                 return "综艺";
             case TAB_BANGUMI:
                 return "动漫";
+            case TAB_RECENT:
+                return "最近播放";
             default:
                 return "首页";
         }
@@ -653,7 +667,7 @@ public class MainActivity extends Activity {
                             loadingRecords = false;
                             records.clear();
                             records.addAll(parsed);
-                            if (activeTab == TAB_RECORDS) {
+                            if (activeTab == TAB_RECORDS || activeTab == TAB_RECENT) {
                                 renderActiveTab();
                             }
                             prefetchRecordPosters();
@@ -737,18 +751,6 @@ public class MainActivity extends Activity {
         }
     }
 
-    private void updateAvatar() {
-        if (tvAvatar == null) {
-            return;
-        }
-        String user = client != null ? client.getSavedUsername() : "";
-        String ch = "G";
-        if (user != null && user.trim().length() > 0) {
-            ch = user.trim().substring(0, 1).toUpperCase(Locale.getDefault());
-        }
-        tvAvatar.setText(ch);
-    }
-
     private void updateNavSelection() {
         if (navButtons == null) {
             return;
@@ -778,7 +780,11 @@ public class MainActivity extends Activity {
         }
     }
 
-    private void selectTab(int index) {
+    /**
+     * 切换栏目。
+     * @param takeContentFocus true：点击/确认切换，焦点交给内容区；false：遥控器光标移动自动切换，焦点留在导航标签上
+     */
+    private void selectTab(int index, boolean takeContentFocus) {
         if (index < 0 || navButtons == null || index >= navButtons.length) {
             return;
         }
@@ -786,9 +792,9 @@ public class MainActivity extends Activity {
             return;
         }
         activeTab = index;
-        AppLog.i("Main", "切换栏目 -> " + tabName(index));
+        AppLog.i("Main", "切换栏目 -> " + tabName(index) + (takeContentFocus ? "" : "（焦点自动）"));
         updateNavSelection();
-        if (index != TAB_RECORDS) {
+        if (index != TAB_RECORDS && index != TAB_RECENT) {
             if (homePage == null) {
                 homePage = HomeFeed.loadLocal(this);
             }
@@ -796,9 +802,19 @@ public class MainActivity extends Activity {
                 loadHome(true);
             }
         }
+        if (index == TAB_RECENT && records.isEmpty() && !loadingRecords) {
+            loadRecords(true);
+        }
         renderActiveTab();
-        TvAnim.fadeIn(index == TAB_RECORDS ? homePanel : sectionPanel, 0L, 200L);
-        // 切换栏目后把焦点交给内容区（非触摸模式下生效），遥控器可直接继续操作
+        TvAnim.fadeIn(index == TAB_RECORDS ? homePanel : sectionPanel, 0L, 160L);
+        if (!takeContentFocus) {
+            // 光标移到导航即自动切换：不抢焦点，保持在导航上继续左右移动
+            if (index != TAB_RECORDS && gvContent != null) {
+                gvContent.setSelection(0);
+            }
+            return;
+        }
+        // 点击/确认切换栏目后把焦点交给内容区（非触摸模式下生效），遥控器可直接继续操作
         if (index == TAB_RECORDS) {
             if (llRecords != null && llRecords.getChildCount() > 0) {
                 llRecords.getChildAt(0).requestFocus();
@@ -1035,7 +1051,20 @@ public class MainActivity extends Activity {
         gridItems.clear();
         sectionTotal = 0;
         List<HomeFeed.Item> list = null;
-        if (homePage != null) {
+        if (activeTab == TAB_RECENT) {
+            // 最近播放：与电影/剧集相同的 7 列 2 行海报墙，数据来自观看记录
+            sectionTotal = records.size();
+            for (int i = 0; i < records.size() && i < GRID_PAGE_SIZE; i++) {
+                HistoryRecord r = records.get(i);
+                GridEntry entry = new GridEntry();
+                entry.title = r.title == null ? "" : r.title;
+                entry.meta = "";
+                entry.poster = r.preferredCover();
+                entry.fallbackPoster = r.cover;
+                entry.record = r;
+                gridItems.add(entry);
+            }
+        } else if (homePage != null) {
             if (activeTab == TAB_MOVIES) {
                 list = homePage.hotMovies;
             } else if (activeTab == TAB_TV) {
@@ -1059,7 +1088,12 @@ public class MainActivity extends Activity {
                 gridItems.add(entry);
             }
         }
-        String tip = (homePage == null && loadingHome) ? "正在加载…" : "暂无数据";
+        String tip;
+        if (activeTab == TAB_RECENT) {
+            tip = (records.isEmpty() && loadingRecords) ? "正在加载…" : "暂无播放记录";
+        } else {
+            tip = (homePage == null && loadingHome) ? "正在加载…" : "暂无数据";
+        }
         showEmpty(gridItems.isEmpty(), tip);
         updateSectionHeader();
         AppLog.i("Main", "渲染栏目 " + tabName(activeTab) + " " + gridItems.size() + " 项");
@@ -1117,6 +1151,10 @@ public class MainActivity extends Activity {
             case TAB_BANGUMI:
                 title = getString(R.string.nav_bangumi);
                 tip = "新番速递 · 追番不迷路";
+                break;
+            case TAB_RECENT:
+                title = getString(R.string.nav_recent);
+                tip = "看到哪 · 接着播";
                 break;
             default:
                 title = getString(R.string.nav_home);
@@ -1382,7 +1420,7 @@ public class MainActivity extends Activity {
                                     records.remove(i);
                                 }
                             }
-                            if (activeTab == TAB_RECORDS) {
+                            if (activeTab == TAB_RECORDS || activeTab == TAB_RECENT) {
                                 renderActiveTab();
                             }
                             Toast.makeText(MainActivity.this, "已删除观看记录", Toast.LENGTH_SHORT).show();
