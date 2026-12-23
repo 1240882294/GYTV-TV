@@ -18,10 +18,14 @@ import java.util.List;
  *
  * T2.4.7：公共首页数据（所有账号/终端共用同一份）拉取成功后固化到本地
  * files/home_snapshot_v1.json，启动或切换账号时先读本地快照秒开，再向服务器刷新。
+ *
+ * T2.4.18：与手机端 V1.5.28 一致，请求带 region=cn，热门电影 / 热门剧集只取豆瓣
+ * 地区含「中国大陆」的条目（排除美剧、韩剧等）；本地快照升级为 home_snapshot_v2.json，
+ * 旧快照不再读取，避免展示升级前的非大陆数据。
  */
 final class HomeFeed {
 
-    private static final String SNAPSHOT_FILE = "home_snapshot_v1.json";
+    private static final String SNAPSHOT_FILE = "home_snapshot_v2.json";
 
     static final class Item {
         String id = "";
@@ -59,7 +63,7 @@ final class HomeFeed {
 
     /** 从服务器获取公共首页数据；成功后把原始 JSON 固化到本地快照。 */
     static Page fetch(Context context, ServerClient client, int limit) throws Exception {
-        JSONObject root = client.getJson("/api/home?limit=" + limit);
+        JSONObject root = client.getJson("/api/home?limit=" + limit + "&region=cn");
         if (context != null) {
             saveLocal(context, root);
         }
