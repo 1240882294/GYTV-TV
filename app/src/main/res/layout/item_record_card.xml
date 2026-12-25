@@ -65,8 +65,8 @@
         android:layout_marginTop="6dp"
         android:ellipsize="end"
         android:singleLine="true"
-        android:textColor="#E6FFFFFF"
-        android:textSize="11sp" />
+        android:textColor="#F2FFFFFF"
+        android:textSize="13sp" />
 
     <TextView
         android:id="@+id/tv_card_sub"
@@ -75,6 +75,6 @@
         android:layout_marginTop="2dp"
         android:ellipsize="end"
         android:singleLine="true"
-        android:textColor="#66FFFFFF"
-        android:textSize="9sp" />
+        android:textColor="#8CFFFFFF"
+        android:textSize="10sp" />
 </LinearLayout>

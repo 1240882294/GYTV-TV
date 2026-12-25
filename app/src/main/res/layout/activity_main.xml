@@ -45,37 +45,37 @@
             android:gravity="center_vertical"
             android:orientation="horizontal"
             android:paddingLeft="42dp"
-            android:paddingTop="14dp"
-            android:paddingRight="36dp"
-            android:paddingBottom="4dp">
+            android:paddingTop="12dp"
+            android:paddingRight="34dp"
+            android:paddingBottom="2dp">
 
             <FrameLayout
-                android:layout_width="19dp"
-                android:layout_height="19dp"
+                android:layout_width="26dp"
+                android:layout_height="26dp"
                 android:background="@drawable/tv_brand_mark_bg"
                 android:clipChildren="false">
 
                 <com.gytv.tv.TvGlyphView
                     android:id="@+id/brand_glyph"
-                    android:layout_width="27dp"
-                    android:layout_height="27dp"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
                     android:layout_gravity="center" />
             </FrameLayout>
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginLeft="6dp"
+                android:layout_marginLeft="7dp"
                 android:text="GYTV"
                 android:textColor="#FFFFFFFF"
-                android:textSize="13sp"
+                android:textSize="17sp"
                 android:textStyle="bold" />
 
             <View
-                android:layout_width="3.5dp"
-                android:layout_height="3.5dp"
+                android:layout_width="4.5dp"
+                android:layout_height="4.5dp"
                 android:layout_marginLeft="1dp"
-                android:layout_marginBottom="9dp"
+                android:layout_marginBottom="11dp"
                 android:background="@drawable/tv_dot_accent" />
 
             <LinearLayout
@@ -88,10 +88,10 @@
                 android:focusable="true"
                 android:gravity="center_horizontal"
                 android:orientation="vertical"
-                android:paddingLeft="8dp"
-                android:paddingTop="5dp"
-                android:paddingRight="8dp"
-                android:paddingBottom="1dp">
+                android:paddingLeft="10dp"
+                android:paddingTop="6dp"
+                android:paddingRight="10dp"
+                android:paddingBottom="2dp">
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -100,12 +100,12 @@
                     android:singleLine="true"
                     android:text="@string/nav_home"
                     android:textColor="@color/tv_nav_text"
-                    android:textSize="12sp" />
+                    android:textSize="15sp" />
 
                 <View
-                    android:layout_width="2.5dp"
-                    android:layout_height="2.5dp"
-                    android:layout_marginTop="3dp"
+                    android:layout_width="3.5dp"
+                    android:layout_height="3.5dp"
+                    android:layout_marginTop="4dp"
                     android:background="@drawable/tv_nav_dot"
                     android:duplicateParentState="true" />
             </LinearLayout>
@@ -120,10 +120,10 @@
                 android:focusable="true"
                 android:gravity="center_horizontal"
                 android:orientation="vertical"
-                android:paddingLeft="8dp"
-                android:paddingTop="5dp"
-                android:paddingRight="8dp"
-                android:paddingBottom="1dp">
+                android:paddingLeft="10dp"
+                android:paddingTop="6dp"
+                android:paddingRight="10dp"
+                android:paddingBottom="2dp">
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -132,12 +132,12 @@
                     android:singleLine="true"
                     android:text="@string/nav_movies"
                     android:textColor="@color/tv_nav_text"
-                    android:textSize="12sp" />
+                    android:textSize="15sp" />
 
                 <View
-                    android:layout_width="2.5dp"
-                    android:layout_height="2.5dp"
-                    android:layout_marginTop="3dp"
+                    android:layout_width="3.5dp"
+                    android:layout_height="3.5dp"
+                    android:layout_marginTop="4dp"
                     android:background="@drawable/tv_nav_dot"
                     android:duplicateParentState="true" />
             </LinearLayout>
@@ -152,10 +152,10 @@
                 android:focusable="true"
                 android:gravity="center_horizontal"
                 android:orientation="vertical"
-                android:paddingLeft="8dp"
-                android:paddingTop="5dp"
-                android:paddingRight="8dp"
-                android:paddingBottom="1dp">
+                android:paddingLeft="10dp"
+                android:paddingTop="6dp"
+                android:paddingRight="10dp"
+                android:paddingBottom="2dp">
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -164,12 +164,12 @@
                     android:singleLine="true"
                     android:text="@string/nav_tv"
                     android:textColor="@color/tv_nav_text"
-                    android:textSize="12sp" />
+                    android:textSize="15sp" />
 
                 <View
-                    android:layout_width="2.5dp"
-                    android:layout_height="2.5dp"
-                    android:layout_marginTop="3dp"
+                    android:layout_width="3.5dp"
+                    android:layout_height="3.5dp"
+                    android:layout_marginTop="4dp"
                     android:background="@drawable/tv_nav_dot"
                     android:duplicateParentState="true" />
             </LinearLayout>
@@ -184,10 +184,10 @@
                 android:focusable="true"
                 android:gravity="center_horizontal"
                 android:orientation="vertical"
-                android:paddingLeft="8dp"
-                android:paddingTop="5dp"
-                android:paddingRight="8dp"
-                android:paddingBottom="1dp">
+                android:paddingLeft="10dp"
+                android:paddingTop="6dp"
+                android:paddingRight="10dp"
+                android:paddingBottom="2dp">
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -196,12 +196,12 @@
                     android:singleLine="true"
                     android:text="@string/nav_variety"
                     android:textColor="@color/tv_nav_text"
-                    android:textSize="12sp" />
+                    android:textSize="15sp" />
 
                 <View
-                    android:layout_width="2.5dp"
-                    android:layout_height="2.5dp"
-                    android:layout_marginTop="3dp"
+                    android:layout_width="3.5dp"
+                    android:layout_height="3.5dp"
+                    android:layout_marginTop="4dp"
                     android:background="@drawable/tv_nav_dot"
                     android:duplicateParentState="true" />
             </LinearLayout>
@@ -216,10 +216,10 @@
                 android:focusable="true"
                 android:gravity="center_horizontal"
                 android:orientation="vertical"
-                android:paddingLeft="8dp"
-                android:paddingTop="5dp"
-                android:paddingRight="8dp"
-                android:paddingBottom="1dp">
+                android:paddingLeft="10dp"
+                android:paddingTop="6dp"
+                android:paddingRight="10dp"
+                android:paddingBottom="2dp">
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -228,12 +228,12 @@
                     android:singleLine="true"
                     android:text="@string/nav_recent"
                     android:textColor="@color/tv_nav_text"
-                    android:textSize="12sp" />
+                    android:textSize="15sp" />
 
                 <View
-                    android:layout_width="2.5dp"
-                    android:layout_height="2.5dp"
-                    android:layout_marginTop="3dp"
+                    android:layout_width="3.5dp"
+                    android:layout_height="3.5dp"
+                    android:layout_marginTop="4dp"
                     android:background="@drawable/tv_nav_dot"
                     android:duplicateParentState="true" />
             </LinearLayout>
@@ -245,61 +245,61 @@
 
             <FrameLayout
                 android:id="@+id/btn_search"
-                android:layout_width="36dp"
-                android:layout_height="36dp"
+                android:layout_width="46dp"
+                android:layout_height="46dp"
                 android:background="@drawable/tv_topbtn_bg"
                 android:clickable="true"
                 android:focusable="true">
 
                 <com.gytv.tv.TvGlyphView
                     android:id="@+id/iv_search_glyph"
-                    android:layout_width="40dp"
-                    android:layout_height="40dp"
+                    android:layout_width="50dp"
+                    android:layout_height="50dp"
                     android:layout_gravity="center" />
             </FrameLayout>
 
             <FrameLayout
                 android:id="@+id/btn_refresh"
-                android:layout_width="36dp"
-                android:layout_height="36dp"
+                android:layout_width="46dp"
+                android:layout_height="46dp"
                 android:background="@drawable/tv_topbtn_bg"
                 android:clickable="true"
                 android:focusable="true">
 
                 <com.gytv.tv.TvGlyphView
                     android:id="@+id/iv_refresh_glyph"
-                    android:layout_width="29dp"
-                    android:layout_height="29dp"
+                    android:layout_width="46dp"
+                    android:layout_height="46dp"
                     android:layout_gravity="center" />
             </FrameLayout>
 
             <FrameLayout
                 android:id="@+id/btn_settings"
-                android:layout_width="36dp"
-                android:layout_height="36dp"
+                android:layout_width="46dp"
+                android:layout_height="46dp"
                 android:background="@drawable/tv_topbtn_bg"
                 android:clickable="true"
                 android:focusable="true">
 
                 <com.gytv.tv.TvGlyphView
                     android:id="@+id/iv_settings_glyph"
-                    android:layout_width="25dp"
-                    android:layout_height="25dp"
+                    android:layout_width="44dp"
+                    android:layout_height="44dp"
                     android:layout_gravity="center" />
             </FrameLayout>
 
             <FrameLayout
                 android:id="@+id/btn_users"
-                android:layout_width="36dp"
-                android:layout_height="36dp"
+                android:layout_width="46dp"
+                android:layout_height="46dp"
                 android:background="@drawable/tv_topbtn_bg"
                 android:clickable="true"
                 android:focusable="true">
 
                 <com.gytv.tv.TvGlyphView
                     android:id="@+id/iv_users_glyph"
-                    android:layout_width="25dp"
-                    android:layout_height="25dp"
+                    android:layout_width="44dp"
+                    android:layout_height="44dp"
                     android:layout_gravity="center" />
             </FrameLayout>
 
@@ -307,10 +307,10 @@
                 android:id="@+id/tv_clock"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginLeft="10dp"
+                android:layout_marginLeft="12dp"
                 android:singleLine="true"
-                android:textColor="#EBFFFFFF"
-                android:textSize="13sp" />
+                android:textColor="#F2FFFFFF"
+                android:textSize="16sp" />
         </LinearLayout>
 
         <!-- 登录面板（未登录 / 登录过期时显示） -->
@@ -471,7 +471,7 @@
                         android:layout_marginTop="8dp"
                         android:singleLine="true"
                         android:textColor="#A6FFFFFF"
-                        android:textSize="12sp" />
+                        android:textSize="14sp" />
 
                     <LinearLayout
                         android:layout_width="wrap_content"
@@ -505,7 +505,7 @@
                                 android:singleLine="true"
                                 android:text="@string/action_play_continue"
                                 android:textColor="#FF05070B"
-                                android:textSize="13sp"
+                                android:textSize="15sp"
                                 android:textStyle="bold" />
 
                             <View
@@ -521,7 +521,7 @@
                                 android:layout_height="wrap_content"
                                 android:singleLine="true"
                                 android:textColor="#9905070B"
-                                android:textSize="12sp" />
+                                android:textSize="14sp" />
                         </LinearLayout>
 
                         <FrameLayout
@@ -563,7 +563,7 @@
                             android:singleLine="true"
                             android:text="@string/home_continue"
                             android:textColor="#FFFFFFFF"
-                            android:textSize="14sp"
+                            android:textSize="17sp"
                             android:textStyle="bold" />
 
                         <TextView
@@ -572,8 +572,8 @@
                             android:layout_height="wrap_content"
                             android:layout_marginLeft="8dp"
                             android:singleLine="true"
-                            android:textColor="#66FFFFFF"
-                            android:textSize="10sp" />
+                            android:textColor="#8CFFFFFF"
+                            android:textSize="12sp" />
                     </LinearLayout>
 
                     <HorizontalScrollView
@@ -608,7 +608,7 @@
                     android:gravity="center"
                     android:text="@string/home_empty"
                     android:textColor="#8CFFFFFF"
-                    android:textSize="13sp"
+                    android:textSize="15sp"
                     android:visibility="gone" />
             </FrameLayout>
 
@@ -625,7 +625,7 @@
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="20dp"
+                    android:layout_marginTop="4dp"
                     android:gravity="bottom"
                     android:orientation="horizontal">
 
@@ -645,8 +645,8 @@
                         android:layout_marginLeft="8dp"
                         android:layout_marginBottom="3dp"
                         android:singleLine="true"
-                        android:textColor="#59FFFFFF"
-                        android:textSize="10sp"
+                        android:textColor="#8CFFFFFF"
+                        android:textSize="12sp"
                         android:visibility="gone" />
 
                     <View
@@ -660,14 +660,14 @@
                         android:layout_height="wrap_content"
                         android:layout_marginBottom="4dp"
                         android:singleLine="true"
-                        android:textColor="#59FFFFFF"
-                        android:textSize="10sp" />
+                        android:textColor="#8CFFFFFF"
+                        android:textSize="12sp" />
                 </LinearLayout>
 
                 <FrameLayout
                     android:layout_width="match_parent"
                     android:layout_height="0dp"
-                    android:layout_marginTop="10dp"
+                    android:layout_marginTop="4dp"
                     android:layout_weight="1"
                     android:clipChildren="false"
                     android:clipToPadding="false">
@@ -681,11 +681,11 @@
                         android:horizontalSpacing="9dp"
                         android:listSelector="@android:color/transparent"
                         android:numColumns="7"
-                        android:paddingTop="2dp"
-                        android:paddingBottom="2dp"
+                        android:paddingTop="0dp"
+                        android:paddingBottom="0dp"
                         android:scrollbars="none"
                         android:stretchMode="columnWidth"
-                        android:verticalSpacing="6dp" />
+                        android:verticalSpacing="3dp" />
 
                     <TextView
                         android:id="@+id/tv_empty"
@@ -694,7 +694,7 @@
                         android:layout_gravity="center"
                         android:gravity="center"
                         android:textColor="#8CFFFFFF"
-                        android:textSize="13sp"
+                        android:textSize="15sp"
                         android:visibility="gone" />
                 </FrameLayout>
             </LinearLayout>

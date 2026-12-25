@@ -8,7 +8,10 @@
     android:clipToPadding="false"
     android:descendantFocusability="blocksDescendants"
     android:orientation="vertical"
-    android:padding="3dp">
+    android:paddingLeft="3dp"
+    android:paddingTop="2dp"
+    android:paddingRight="3dp"
+    android:paddingBottom="2dp">
 
     <FrameLayout
         android:id="@+id/poster_wrap"
@@ -27,7 +30,7 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="5dp"
+        android:layout_marginTop="4dp"
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:paddingLeft="1dp"
@@ -41,8 +44,8 @@
             android:ellipsize="end"
             android:gravity="left"
             android:singleLine="true"
-            android:textColor="#E6FFFFFF"
-            android:textSize="11sp" />
+            android:textColor="#F2FFFFFF"
+            android:textSize="12sp" />
 
         <TextView
             android:id="@+id/tv_poster_rating"
@@ -51,7 +54,7 @@
             android:layout_marginLeft="4dp"
             android:singleLine="true"
             android:textColor="#A6FFD27A"
-            android:textSize="9sp"
+            android:textSize="10sp"
             android:visibility="gone" />
     </LinearLayout>
 
@@ -62,7 +65,7 @@
         android:layout_marginTop="1dp"
         android:ellipsize="end"
         android:singleLine="true"
-        android:textColor="#66FFFFFF"
-        android:textSize="9sp"
+        android:textColor="#8CFFFFFF"
+        android:textSize="10sp"
         android:visibility="gone" />
 </LinearLayout>
