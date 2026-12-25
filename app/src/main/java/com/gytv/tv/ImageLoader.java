@@ -34,7 +34,7 @@ final class ImageLoader {
 
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
     private static final LruCache<String, Bitmap> MEMORY = createMemoryCache();
-    /** V2.4.22：海报卡按原图比例自适应高度，加载中用占位画笔给出固定比例，避免高度先塌成 0 */
+    /** V2.4.24：卡片统一 1.72:1 固定高度，加载中用同比例透明占位避免闪烁 */
     private static final ColorDrawable PLACEHOLDER = new ColorDrawable(0x00000000) {
         @Override
         public int getIntrinsicWidth() {
@@ -43,7 +43,7 @@ final class ImageLoader {
 
         @Override
         public int getIntrinsicHeight() {
-            return 1700;
+            return 1858;
         }
     };
 

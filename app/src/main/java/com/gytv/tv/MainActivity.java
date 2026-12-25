@@ -1266,9 +1266,12 @@ public class MainActivity extends Activity {
             int spacing = dp(9);
             int colW = gridW > 0 ? (gridW - spacing * (GRID_COLS - 1)) / GRID_COLS : dp(110);
             int posterW = Math.max(dp(40), colW - dp(6));
-            // V2.4.23：去掉外框与内边距，海报铺满整列；高度跟随海报原始比例（adjustViewBounds），无黑边、无裁切
-            int posterInnerH = Math.max(1, Math.round(posterW * 1.7f));
+            // V2.4.24：卡片统一 1.72:1 竖版比例，整墙等高齐平（cover 铺满，9:16 主流剧集海报仅上下微裁，文字完整）
+            int posterInnerH = Math.max(1, Math.round(posterW * 1.72f));
             lastPosterHeight = posterInnerH;
+            ViewGroup.LayoutParams wrapLp = posterWrap.getLayoutParams();
+            wrapLp.height = posterInnerH;
+            posterWrap.setLayoutParams(wrapLp);
             final float corner = dp(8);
             ivPoster.setOutlineProvider(new ViewOutlineProvider() {
                 @Override
