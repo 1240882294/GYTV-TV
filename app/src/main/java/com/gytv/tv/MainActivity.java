@@ -1208,19 +1208,17 @@ public class MainActivity extends Activity {
         }
         int spacing = dp(9);
         int colW = (gridW - spacing * (GRID_COLS - 1)) / GRID_COLS;
-        // V2.4.21：海报框左右各 10dp 内边距，图片可用宽度需扣除；返回值为海报框高度（含上下各 14dp 内边距）
-        int posterW = Math.max(dp(40), colW - dp(6) - dp(20));
+        // V2.4.22：海报铺满卡片（仅 1dp 描边留白），按 2:3 原始比例计算框高，不再扣除大内边距
+        int posterW = Math.max(dp(40), colW - dp(6) - dp(2));
         int h = posterW * 3 / 2;
         int gridH = gvContent != null ? gvContent.getHeight() : 0;
         if (gridH > 0) {
-            // 扣除海报框上下内边距 dp(28) 后再比较可用高度
-            int maxH = (gridH - dp(4) - dp(6) * (GRID_ROWS - 1) - dp(28) * GRID_ROWS) / GRID_ROWS
-                    - dp(28);
+            int maxH = (gridH - dp(4) - dp(6) * (GRID_ROWS - 1) - dp(28) * GRID_ROWS) / GRID_ROWS;
             if (maxH > dp(50) && h > maxH) {
                 h = maxH;
             }
         }
-        return Math.max(dp(60), h) + dp(28);
+        return Math.max(dp(60), h);
     }
 
     private class PosterGridAdapter extends BaseAdapter {
@@ -1267,17 +1265,18 @@ public class MainActivity extends Activity {
             int gridW = gvContent.getWidth();
             int spacing = dp(9);
             int colW = gridW > 0 ? (gridW - spacing * (GRID_COLS - 1)) / GRID_COLS : dp(110);
-            int posterW = Math.max(dp(40), colW - dp(6) - dp(20));
-            int posterH = computePosterHeight();
-            int posterInnerH = Math.max(1, posterH - dp(28));
-            lastPosterHeight = posterH;
-            ViewGroup.LayoutParams wrapLp = posterWrap.getLayoutParams();
-            if (wrapLp != null && (wrapLp.height != posterH || wrapLp.width != ViewGroup.LayoutParams.MATCH_PARENT)) {
-                wrapLp.width = ViewGroup.LayoutParams.MATCH_PARENT;
-                wrapLp.height = posterH;
-                posterWrap.setLayoutParams(wrapLp);
-            }
-            // V2.4.21：不对海报做圆角裁剪（海报已内缩留白），避免圆角切掉海报四角与自带文字
+            int posterW = Math.max(dp(40), colW - dp(6) - dp(2));
+            // V2.4.22：卡片高度跟随海报原始比例（adjustViewBounds），宽铺满、无黑边、无裁切
+            int posterInnerH = Math.max(1, Math.round(posterW * 1.7f));
+            lastPosterHeight = posterInnerH;
+            final float corner = dp(8);
+            ivPoster.setOutlineProvider(new ViewOutlineProvider() {
+                @Override
+                public void getOutline(View view, Outline outline) {
+                    outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), corner);
+                }
+            });
+            ivPoster.setClipToOutline(true);
             // 最近播放海报按当前账号读取本地固化目录；公共海报共用公共目录
             ImageLoader.load(MainActivity.this, client, client.getSavedUsername(),
                     entry.poster, entry.fallbackPoster, ivPoster, Math.max(1, posterW), posterInnerH);

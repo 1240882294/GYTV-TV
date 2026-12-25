@@ -71,9 +71,21 @@ final class PosterCache {
         return normalizedUrl != null && normalizedUrl.contains(RECORD_POSTER_PATH);
     }
 
+    /**
+     * V2.4.22：豆瓣的 s/m/l_ratio_poster 是 2:3 裁剪版，竖版海报（9:16、3:4 等）
+     * 顶部/底部的出品方、播出信息等自带文字会被切掉。统一改写为原始比例大图
+     * `/view/photo/l/...`，海报内容完整呈现（明文与 image-proxy 的 %2F 编码均可命中）。
+     */
+    static String uncropPosterUrl(String url) {
+        if (url == null || url.length() == 0) {
+            return "";
+        }
+        return url.replaceAll("(?i)[sml]_ratio_poster", "l");
+    }
+
     /** 把相对地址（/api/...）补全为服务器地址；// 开头补 https: */
     static String normalizeUrl(ServerClient client, String url) {
-        String u = url == null ? "" : url.trim();
+        String u = uncropPosterUrl(url == null ? "" : url.trim());
         if (u.length() == 0) {
             return "";
         }

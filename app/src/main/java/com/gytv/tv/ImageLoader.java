@@ -2,6 +2,7 @@ package com.gytv.tv;
 
 import android.content.Context;
 import android.graphics.Bitmap;
+import android.graphics.drawable.ColorDrawable;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.LruCache;
@@ -33,6 +34,18 @@ final class ImageLoader {
 
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
     private static final LruCache<String, Bitmap> MEMORY = createMemoryCache();
+    /** V2.4.22：海报卡按原图比例自适应高度，加载中用占位画笔给出固定比例，避免高度先塌成 0 */
+    private static final ColorDrawable PLACEHOLDER = new ColorDrawable(0x00000000) {
+        @Override
+        public int getIntrinsicWidth() {
+            return 1080;
+        }
+
+        @Override
+        public int getIntrinsicHeight() {
+            return 1700;
+        }
+    };
 
     private ImageLoader() {
     }
@@ -104,7 +117,7 @@ final class ImageLoader {
             target.setImageBitmap(cached);
             return;
         }
-        target.setImageDrawable(null);
+        target.setImageDrawable(PLACEHOLDER);
         final long queuedAt = System.currentTimeMillis();
         DISK_POOL.execute(new Runnable() {
             @Override
