@@ -1265,8 +1265,8 @@ public class MainActivity extends Activity {
             int gridW = gvContent.getWidth();
             int spacing = dp(9);
             int colW = gridW > 0 ? (gridW - spacing * (GRID_COLS - 1)) / GRID_COLS : dp(110);
-            int posterW = Math.max(dp(40), colW - dp(6) - dp(2));
-            // V2.4.22：卡片高度跟随海报原始比例（adjustViewBounds），宽铺满、无黑边、无裁切
+            int posterW = Math.max(dp(40), colW - dp(6));
+            // V2.4.23：去掉外框与内边距，海报铺满整列；高度跟随海报原始比例（adjustViewBounds），无黑边、无裁切
             int posterInnerH = Math.max(1, Math.round(posterW * 1.7f));
             lastPosterHeight = posterInnerH;
             final float corner = dp(8);
