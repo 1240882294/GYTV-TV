@@ -1200,7 +1200,7 @@ public class MainActivity extends Activity {
 
     private int lastPosterHeight = 0;
 
-    /** 按 7 列海报墙计算海报高度：2:3 竖版，两行完整显示不裁切。 */
+    /** 按 7 列海报墙计算海报高度：2:3 竖版，两行完整显示不裁切（配合 fitCenter 完整缩小显示海报，不裁掉海报自带文字）。 */
     private int computePosterHeight() {
         int gridW = gvContent != null ? gvContent.getWidth() : 0;
         if (gridW <= 0) {

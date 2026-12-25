@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Apple TV 风格极简海报卡：圆角海报 + 下方左对齐片名与金色评分，无边框无角标，焦点/选中时白色描边放大 -->
+<!-- Apple TV 风格极简海报卡 V2.4.19：圆角海报完整显示（fitCenter，缩小适配不裁切/不遮挡海报自带文字）+ 下方左对齐片名与金色评分 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
@@ -23,7 +23,7 @@
             android:layout_height="match_parent"
             android:background="@android:color/transparent"
             android:contentDescription="@null"
-            android:scaleType="centerCrop" />
+            android:scaleType="fitCenter" />
     </FrameLayout>
 
     <LinearLayout
