@@ -92,7 +92,7 @@
         </LinearLayout>
     </LinearLayout>
 
-    <!-- 底部控制栏：Web 风格玻璃拟态 dock（进度条 + 遥控器可聚焦按钮） -->
+    <!-- 底部控制栏：极简深色 dock（进度条 + 遥控器可聚焦按钮，无设置按钮） -->
     <LinearLayout
         android:id="@+id/bottom_dock"
         android:layout_width="match_parent"
@@ -239,16 +239,7 @@
                     android:textColor="#FFFFFF"
                     android:textSize="15sp" />
 
-                <com.gytv.tv.TvGlyphView
-                    android:id="@+id/btn_settings"
-                    android:layout_width="56dp"
-                    android:layout_height="56dp"
-                    android:layout_marginLeft="6dp"
-                    android:background="@drawable/tv_player_icon_bg"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:nextFocusUp="@id/seek_bar" />
-            </LinearLayout>
+                </LinearLayout>
         </LinearLayout>
     </LinearLayout>
 

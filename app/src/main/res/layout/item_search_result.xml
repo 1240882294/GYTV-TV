@@ -3,12 +3,13 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
+    android:background="@drawable/tv_search_result_bg"
     android:gravity="center_vertical"
     android:orientation="horizontal"
-    android:paddingBottom="10dp"
-    android:paddingLeft="8dp"
-    android:paddingRight="10dp"
-    android:paddingTop="10dp">
+    android:paddingBottom="9dp"
+    android:paddingLeft="10dp"
+    android:paddingRight="12dp"
+    android:paddingTop="9dp">
 
     <ImageView
         android:id="@+id/iv_search_poster"
@@ -42,7 +43,7 @@
             android:layout_marginTop="5dp"
             android:ellipsize="end"
             android:maxLines="1"
-            android:textColor="#9AA4B2"
+            android:textColor="#8A94A6"
             android:textSize="13sp" />
 
         <TextView
@@ -52,7 +53,7 @@
             android:layout_marginTop="4dp"
             android:ellipsize="end"
             android:maxLines="2"
-            android:textColor="#7DD3FC"
+            android:textColor="#C7D2DE"
             android:textSize="12sp"
             android:visibility="gone" />
     </LinearLayout>

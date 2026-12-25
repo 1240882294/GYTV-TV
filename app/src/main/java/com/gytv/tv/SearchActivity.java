@@ -118,11 +118,7 @@ public class SearchActivity extends Activity {
         AppLog.i("Search", "打开搜索页");
         client = new ServerClient(this);
                 setContentView(R.layout.activity_search);
-        LiquidBackdropDrawable.apply(findViewById(R.id.root_search));
-        LiquidGlass.apply(findViewById(R.id.btn_back), 20f, LiquidGlassDrawable.STYLE_GLASS, 3f, true);
-        LiquidGlass.apply(findViewById(R.id.et_query), 22f, LiquidGlassDrawable.STYLE_GLASS, 4f, true);
-        LiquidGlass.apply(findViewById(R.id.btn_do_search), 20f, LiquidGlassDrawable.STYLE_BLUE, 3f, true);
-        LiquidGlass.apply(findViewById(R.id.btn_aggregate), 20f, LiquidGlassDrawable.STYLE_TEAL, 3f, false);
+        // T2.4.25：搜索页统一极简深空风格，去掉液态玻璃/毛玻璃与径向渐变背景
         TvAnim.fadeIn(findViewById(R.id.root_search), 0L, 240L);
 
         etQuery = (EditText) findViewById(R.id.et_query);

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Apple TV 风格极简桌面底色：深空黑 + 顶部极淡冷蓝环境光 -->
+<!-- 极简深空底：近黑 + 顶部极淡冷蓝环境光（纯线性，不用径向渐变，避免个别电视 GPU 渲染出方块） -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item>
         <shape android:shape="rectangle">
@@ -9,12 +9,11 @@
     <item>
         <shape android:shape="rectangle">
             <gradient
-                android:centerX="0.22"
-                android:centerY="0.0"
-                android:endColor="#0005070B"
-                android:gradientRadius="620dp"
+                android:angle="270"
                 android:startColor="#1F2E5E9E"
-                android:type="radial" />
+                android:centerColor="#0A0E1A2E"
+                android:endColor="#0005070B"
+                android:type="linear" />
         </shape>
     </item>
 </layer-list>

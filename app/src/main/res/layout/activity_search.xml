@@ -1,19 +1,43 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- TV 端聚合搜索 T2.4.25：极简深空风格（对齐主页：深黑底 + 1dp 细描边 + 白色胶囊主按钮，去毛玻璃/液态玻璃） -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/root_search"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/tv_liquid_bg">
+    android:background="@drawable/tv_home_bg">
 
     <LinearLayout
         android:id="@+id/search_content"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:orientation="vertical"
-        android:paddingLeft="56dp"
-        android:paddingTop="24dp"
-        android:paddingRight="56dp"
-        android:paddingBottom="16dp">
+        android:paddingLeft="48dp"
+        android:paddingTop="22dp"
+        android:paddingRight="48dp"
+        android:paddingBottom="14dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="12dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <View
+                android:layout_width="12dp"
+                android:layout_height="2dp"
+                android:background="@color/tv_accent" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginLeft="8dp"
+                android:singleLine="true"
+                android:text="搜索"
+                android:textColor="#FFFFFF"
+                android:textSize="22sp"
+                android:textStyle="bold" />
+        </LinearLayout>
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -24,38 +48,50 @@
             <EditText
                 android:id="@+id/et_query"
                 android:layout_width="0dp"
-                android:layout_height="wrap_content"
+                android:layout_height="46dp"
                 android:layout_weight="1"
                 android:background="@drawable/input_bg"
                 android:hint="@string/hint_search"
                 android:inputType="text"
-                android:padding="12dp"
+                android:paddingLeft="16dp"
+                android:paddingRight="16dp"
                 android:singleLine="true"
                 android:textColor="#FFFFFF"
-                android:textColorHint="#6B7280"
-                android:textSize="20sp" />
+                android:textColorHint="#6B7585"
+                android:textSize="18sp" />
 
             <Button
                 android:id="@+id/btn_do_search"
                 android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginLeft="12dp"
+                android:layout_height="44dp"
+                android:layout_marginLeft="10dp"
                 android:background="@drawable/btn_primary_bg"
-                android:paddingLeft="20dp"
-                android:paddingRight="20dp"
+                android:minWidth="0dp"
+                android:minHeight="0dp"
+                android:paddingLeft="22dp"
+                android:paddingRight="22dp"
+                android:stateListAnimator="@null"
                 android:text="@string/action_search"
-                android:textColor="#FFFFFF" />
+                android:textAllCaps="false"
+                android:textColor="#FF05070B"
+                android:textSize="15sp"
+                android:textStyle="bold" />
 
             <Button
                 android:id="@+id/btn_back"
                 android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
+                android:layout_height="44dp"
                 android:layout_marginLeft="10dp"
                 android:background="@drawable/btn_ghost_bg"
-                android:paddingLeft="18dp"
-                android:paddingRight="18dp"
+                android:minWidth="0dp"
+                android:minHeight="0dp"
+                android:paddingLeft="20dp"
+                android:paddingRight="20dp"
+                android:stateListAnimator="@null"
                 android:text="@string/action_back"
-                android:textColor="#FFFFFF" />
+                android:textAllCaps="false"
+                android:textColor="#FFFFFF"
+                android:textSize="15sp" />
         </LinearLayout>
 
         <LinearLayout
@@ -70,20 +106,25 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:textColor="#B0B8C8"
-                android:textSize="16sp" />
+                android:textColor="#8A94A6"
+                android:textSize="14sp" />
 
             <Button
                 android:id="@+id/btn_aggregate"
                 android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
+                android:layout_height="36dp"
                 android:layout_marginLeft="12dp"
                 android:background="@drawable/btn_primary_bg"
+                android:minWidth="0dp"
+                android:minHeight="0dp"
                 android:paddingLeft="16dp"
                 android:paddingRight="16dp"
+                android:stateListAnimator="@null"
                 android:text="聚合：开"
-                android:textColor="#FFFFFF"
-                android:textSize="16sp" />
+                android:textAllCaps="false"
+                android:textColor="#FF05070B"
+                android:textSize="14sp"
+                android:textStyle="bold" />
         </LinearLayout>
 
         <TextView
@@ -92,8 +133,8 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
             android:text="@string/title_search_suggestions"
-            android:textColor="#60A5FA"
-            android:textSize="15sp"
+            android:textColor="#8A94A6"
+            android:textSize="13sp"
             android:visibility="gone" />
 
         <ListView
@@ -102,20 +143,20 @@
             android:layout_height="0dp"
             android:layout_marginTop="4dp"
             android:layout_weight="1"
-            android:divider="#1F2937"
+            android:divider="#14202B"
             android:dividerHeight="1dp"
-            android:listSelector="#1D4ED8"
+            android:listSelector="@android:color/transparent"
             android:visibility="gone" />
 
         <ListView
             android:id="@+id/lv_results"
             android:layout_width="match_parent"
             android:layout_height="0dp"
-            android:layout_marginTop="8dp"
+            android:layout_marginTop="4dp"
             android:layout_weight="1"
-            android:divider="#1F2937"
+            android:divider="#14202B"
             android:dividerHeight="1dp"
-            android:listSelector="#1D4ED8" />
+            android:listSelector="@android:color/transparent" />
     </LinearLayout>
 
     <!-- 微信扫码投屏输入二维码：点击搜索框后在软键盘上方弹出 -->
@@ -173,7 +214,7 @@
                     android:layout_marginTop="8dp"
                     android:ellipsize="end"
                     android:singleLine="true"
-                    android:textColor="#38BDF8"
+                    android:textColor="#34D399"
                     android:textSize="12sp" />
 
                 <TextView

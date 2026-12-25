@@ -64,9 +64,8 @@ public class MainActivity extends Activity {
     private static final int TAB_MOVIES = 1;
     private static final int TAB_TV = 2;
     private static final int TAB_VARIETY = 3;
-    private static final int TAB_BANGUMI = 4;
-    /** T2.4.17：最近播放独立栏目（同电影/剧集一样铺开海报墙） */
-    private static final int TAB_RECENT = 5;
+    /** T2.4.17：最近播放独立栏目（同电影/剧集一样铺开海报墙）；T2.4.25 移除动漫标签 */
+    private static final int TAB_RECENT = 4;
 
     private ServerClient client;
     private View setupPanel;
@@ -254,13 +253,12 @@ public class MainActivity extends Activity {
             }
         });
 
-        // 顶部极简文字导航：首页 / 电影 / 剧集 / 综艺 / 动漫 / 最近播放
+        // 顶部极简文字导航：首页 / 电影 / 剧集 / 综艺 / 最近播放（T2.4.25 移除动漫）
         navButtons = new View[] {
                 findViewById(R.id.nav_home),
                 findViewById(R.id.nav_movies),
                 findViewById(R.id.nav_tv),
                 findViewById(R.id.nav_variety),
-                findViewById(R.id.nav_bangumi),
                 findViewById(R.id.nav_recent)
         };
         for (int i = 0; i < navButtons.length; i++) {
@@ -624,8 +622,6 @@ public class MainActivity extends Activity {
                 return "剧集";
             case TAB_VARIETY:
                 return "综艺";
-            case TAB_BANGUMI:
-                return "动漫";
             case TAB_RECENT:
                 return "最近播放";
             default:
@@ -1071,8 +1067,6 @@ public class MainActivity extends Activity {
                 list = homePage.hotTvShows;
             } else if (activeTab == TAB_VARIETY) {
                 list = homePage.hotVarietyShows;
-            } else if (activeTab == TAB_BANGUMI) {
-                list = homePage.bangumiToday;
             }
         }
         if (list != null) {
@@ -1147,10 +1141,6 @@ public class MainActivity extends Activity {
             case TAB_VARIETY:
                 title = getString(R.string.nav_variety);
                 tip = "下饭综艺 · 实时热播";
-                break;
-            case TAB_BANGUMI:
-                title = getString(R.string.nav_bangumi);
-                tip = "新番速递 · 追番不迷路";
                 break;
             case TAB_RECENT:
                 title = getString(R.string.nav_recent);

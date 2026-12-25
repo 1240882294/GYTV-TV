@@ -38,7 +38,7 @@
         android:layout_height="match_parent"
         android:orientation="vertical">
 
-        <!-- 顶部极简导航：品牌 + 文字导航 + 搜索/刷新/设置/账号 + 时间 -->
+        <!-- 顶部极简导航：品牌 + 文字导航（首页/电影/剧集/综艺/最近播放） + 搜索/刷新/设置/账号 + 时间 -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -195,38 +195,6 @@
                     android:duplicateParentState="true"
                     android:singleLine="true"
                     android:text="@string/nav_variety"
-                    android:textColor="@color/tv_nav_text"
-                    android:textSize="12sp" />
-
-                <View
-                    android:layout_width="2.5dp"
-                    android:layout_height="2.5dp"
-                    android:layout_marginTop="3dp"
-                    android:background="@drawable/tv_nav_dot"
-                    android:duplicateParentState="true" />
-            </LinearLayout>
-
-            <LinearLayout
-                android:id="@+id/nav_bangumi"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginLeft="5dp"
-                android:background="@drawable/tv_nav_bg"
-                android:clickable="true"
-                android:focusable="true"
-                android:gravity="center_horizontal"
-                android:orientation="vertical"
-                android:paddingLeft="8dp"
-                android:paddingTop="5dp"
-                android:paddingRight="8dp"
-                android:paddingBottom="1dp">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:duplicateParentState="true"
-                    android:singleLine="true"
-                    android:text="@string/nav_bangumi"
                     android:textColor="@color/tv_nav_text"
                     android:textSize="12sp" />
 

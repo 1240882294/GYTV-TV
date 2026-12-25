@@ -4,7 +4,6 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.DialogInterface;
 import android.content.Intent;
-import android.graphics.Bitmap;
 import android.graphics.Outline;
 import android.os.Build;
 import android.os.Bundle;
@@ -63,9 +62,7 @@ public class DetailActivity extends Activity {
     private TextView tvTitle;
     private TextView tvMeta;
     private TextView tvRating;
-    private BlurBackdropView heroBackdrop;
     private ImageView ivPosterCard;
-    private String lastBackdropUrl = "";
     private TextView tvSummary;
     private TextView tvSummaryToggle;
     private TextView tvStatus;
@@ -121,18 +118,12 @@ public class DetailActivity extends Activity {
                 + " source=" + source + " id=" + id + " douban=" + doubanId + " tmdb=" + tmdbId);
 
                 setContentView(R.layout.activity_detail);
-        LiquidBackdropDrawable.apply(findViewById(R.id.root_detail));
-        LiquidGlass.circle(findViewById(R.id.btn_back), LiquidGlassDrawable.STYLE_GLASS, 3f, true);
-        LiquidGlass.apply(findViewById(R.id.btn_play_main), 14f, LiquidGlassDrawable.STYLE_GOLD, 5f, true);
-        LiquidGlass.apply(findViewById(R.id.btn_restart), 14f, LiquidGlassDrawable.STYLE_GLASS, 3f, false);
-        LiquidGlass.apply(findViewById(R.id.btn_favorite), 14f, LiquidGlassDrawable.STYLE_GLASS, 3f, false);
-        LiquidGlass.apply((View) findViewById(R.id.iv_poster_card).getParent(), 13f, LiquidGlassDrawable.STYLE_GLASS, 6f, true);
+        // T2.4.25：去掉毛玻璃/液态玻璃，统一极简深空风格（布局自带纯色描边背景）
         TvAnim.fadeIn(findViewById(R.id.root_detail), 0L, 260L);
 
         tvTitle = (TextView) findViewById(R.id.tv_title);
         tvMeta = (TextView) findViewById(R.id.tv_meta);
         tvRating = (TextView) findViewById(R.id.tv_rating);
-        heroBackdrop = (BlurBackdropView) findViewById(R.id.hero_backdrop);
         ivPosterCard = (ImageView) findViewById(R.id.iv_poster_card);
         tvSummary = (TextView) findViewById(R.id.tv_summary);
         tvSummaryToggle = (TextView) findViewById(R.id.tv_summary_toggle);
@@ -486,21 +477,6 @@ public class DetailActivity extends Activity {
         if (ivPosterCard != null) {
             ImageLoader.load(this, client, poster, ivPosterCard, dp(260), dp(360));
         }
-        if (heroBackdrop != null && !poster.equals(lastBackdropUrl)) {
-            lastBackdropUrl = poster;
-            final String requestUrl = poster;
-            ImageLoader.loadBitmap(this, client, requestUrl, dp(160), dp(240), new ImageLoader.BitmapCallback() {
-                @Override
-                public void onBitmap(final Bitmap bitmap) {
-                    if (bitmap == null || isFinishing() || heroBackdrop == null) {
-                        return;
-                    }
-                    if (requestUrl.equals(lastBackdropUrl)) {
-                        heroBackdrop.setBitmap(bitmap);
-                    }
-                }
-            });
-        }
     }
 
     private void updateSummaryText(String text) {
@@ -664,7 +640,7 @@ public class DetailActivity extends Activity {
             LinearLayout box = new LinearLayout(this);
             box.setOrientation(LinearLayout.VERTICAL);
             box.setPadding(dp(16), dp(12), dp(16), dp(12));
-            LiquidGlass.apply(box, 18f, LiquidGlassDrawable.STYLE_GLASS, 4f, false);
+            box.setBackgroundResource(R.drawable.tv_detail_card_bg);
 
             TextView header = new TextView(this);
             StringBuilder hs = new StringBuilder();
@@ -813,8 +789,7 @@ public class DetailActivity extends Activity {
         boolean fav = key.length() > 0 && favoriteKeys.contains(key);
         tvBtnFavorite.setText(fav ? "已收藏" : "收藏");
         tvBtnFavorite.setTextColor(fav ? 0xFFF5C451 : 0xFFFFFFFF);
-        LiquidGlass.apply(tvBtnFavorite, 14f,
-                fav ? LiquidGlassDrawable.STYLE_GOLD : LiquidGlassDrawable.STYLE_GLASS, 3f, false);
+        tvBtnFavorite.setSelected(fav);
     }
 
     private void onFavoriteClicked() {
@@ -1061,7 +1036,7 @@ public class DetailActivity extends Activity {
             tab.setSingleLine(true);
             tab.setBackgroundResource(R.drawable.tv_detail_tab_bg);
             tab.setSelected(i == episodeGroup);
-            tab.setTextColor(i == episodeGroup ? 0xFFF5C451 : 0xFFC7D2DE);
+            tab.setTextColor(i == episodeGroup ? 0xFF05070B : 0xFFC7D2DE);
             tab.setTypeface(null, i == episodeGroup
                     ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL);
             tab.setClickable(true);
@@ -1115,10 +1090,10 @@ public class DetailActivity extends Activity {
                 cell.setSingleLine(true);
                 cell.setText("第" + ep + "集");
                 cell.setTextSize(14);
-                LiquidGlass.apply(cell, 14f, LiquidGlassDrawable.STYLE_GOLD_SOFT, 2f, false);
+                cell.setBackgroundResource(R.drawable.tv_detail_ep_bg);
                 boolean selected = ep == watchedIndex;
                 cell.setSelected(selected);
-                cell.setTextColor(selected ? 0xFF1A1200 : 0xFFE5EAF2);
+                cell.setTextColor(selected ? 0xFF05070B : 0xFFE5EAF2);
                 cell.setTypeface(null, selected
                         ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL);
                 cell.setClickable(true);

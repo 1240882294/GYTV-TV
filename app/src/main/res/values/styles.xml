@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <style name="AppTheme" parent="@android:style/Theme.DeviceDefault.NoActionBar">
-        <item name="android:windowBackground">@drawable/tv_liquid_bg</item>
+        <item name="android:windowBackground">@drawable/tv_home_bg</item>
     </style>
 
     <!-- TV 端深色圆角弹窗 T2.4.0（账号管理 / 账号表单 / 确认，对齐手机端 V1.5.11） -->

@@ -1,10 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- TV 端影片详情页 T2.4.0（对齐手机端 V1.5.8~V1.5.9）：整页滚动，顶部模糊海报 + 小海报/片名/评分随页面滚走；下方简介折叠 → 演员横滑 → 继续播放/收藏 → 选集分段折叠 → 短评 -->
+<!-- TV 端影片详情页 T2.4.25：极简深空风格（对齐主页：深黑底 + 1dp 细描边 + 纯白/金色强调，去毛玻璃/液态玻璃）
+     整页滚动：顶部海报信息区 → 简介折叠 → 演员横滑 → 播放/从头播放/收藏 → 选集分段 → 短评 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/root_detail"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/tv_liquid_bg"
+    android:background="@drawable/tv_home_bg"
     android:orientation="vertical">
 
     <ScrollView
@@ -19,30 +20,19 @@
             android:layout_height="wrap_content"
             android:orientation="vertical">
 
-            <!-- 顶部海报头图区：模糊海报背景 + 暗化渐变 + 返回 + 竖版小海报 + 标题/信息/评分 -->
+            <!-- 顶部海报信息区：纯深色底 + 返回 + 竖版小海报 + 标题/信息/评分（无模糊背景） -->
             <FrameLayout
                 android:id="@+id/hero_box"
                 android:layout_width="match_parent"
-                android:layout_height="236dp">
-
-                <com.gytv.tv.BlurBackdropView
-                    android:id="@+id/hero_backdrop"
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:background="@drawable/tv_detail_hero_fallback" />
-
-                <View
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:background="@drawable/tv_detail_hero_scrim" />
+                android:layout_height="216dp">
 
                 <com.gytv.tv.TvGlyphView
                     android:id="@+id/btn_back"
                     android:layout_width="42dp"
                     android:layout_height="42dp"
                     android:layout_gravity="top|left"
-                    android:layout_marginLeft="20dp"
-                    android:layout_marginTop="14dp"
+                    android:layout_marginLeft="24dp"
+                    android:layout_marginTop="16dp"
                     android:background="@drawable/tv_detail_hero_btn_bg"
                     android:clickable="true"
                     android:focusable="true" />
@@ -55,7 +45,7 @@
                     android:orientation="horizontal"
                     android:paddingLeft="32dp"
                     android:paddingRight="32dp"
-                    android:paddingBottom="16dp">
+                    android:paddingBottom="18dp">
 
                     <FrameLayout
                         android:layout_width="104dp"
@@ -67,9 +57,9 @@
                             android:id="@+id/iv_poster_card"
                             android:layout_width="match_parent"
                             android:layout_height="match_parent"
-                            android:background="#400D1826"
+                            android:background="#0E1621"
                             android:contentDescription="@null"
-                            android:scaleType="fitCenter" />
+                            android:scaleType="centerCrop" />
                     </FrameLayout>
 
                     <LinearLayout
@@ -85,9 +75,6 @@
                             android:layout_height="wrap_content"
                             android:ellipsize="end"
                             android:maxLines="2"
-                            android:shadowColor="#99000000"
-                            android:shadowDy="1"
-                            android:shadowRadius="4"
                             android:textColor="#FFFFFF"
                             android:textSize="28sp"
                             android:textStyle="bold" />
@@ -100,7 +87,7 @@
                             android:ellipsize="end"
                             android:lineSpacingExtra="2dp"
                             android:maxLines="2"
-                            android:textColor="#C7D2DE"
+                            android:textColor="#9AA7B8"
                             android:textSize="15sp" />
 
                         <TextView
@@ -108,9 +95,6 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="8dp"
-                            android:shadowColor="#99000000"
-                            android:shadowDy="1"
-                            android:shadowRadius="3"
                             android:textColor="#F5C451"
                             android:textSize="19sp"
                             android:textStyle="bold"
@@ -124,9 +108,9 @@
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
                 android:paddingLeft="32dp"
-                android:paddingTop="16dp"
+                android:paddingTop="10dp"
                 android:paddingRight="32dp"
-                android:paddingBottom="20dp">
+                android:paddingBottom="22dp">
 
                 <!-- 1. 详细介绍（默认折叠 4 行，可展开全文 / 收起） -->
                 <TextView
@@ -144,8 +128,8 @@
                     android:id="@+id/tv_summary_toggle"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
-                    android:background="@drawable/tv_detail_tab_bg"
+                    android:layout_marginTop="8dp"
+                    android:background="@drawable/tv_detail_chip_bg"
                     android:clickable="true"
                     android:focusable="true"
                     android:paddingLeft="14dp"
@@ -154,7 +138,7 @@
                     android:paddingBottom="6dp"
                     android:text="展开全文"
                     android:textColor="#F5C451"
-                    android:textSize="14sp"
+                    android:textSize="13sp"
                     android:textStyle="bold"
                     android:visibility="gone" />
 
@@ -163,7 +147,7 @@
                     android:id="@+id/hs_cast"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
+                    android:layout_marginTop="8dp"
                     android:scrollbars="none"
                     android:visibility="gone">
 
@@ -174,51 +158,52 @@
                         android:orientation="horizontal" />
                 </HorizontalScrollView>
 
-                <!-- 3. 播放按钮 + 从头播放 + 收藏 -->
+                <!-- 3. 播放按钮（缩小为与主页同款白色胶囊）+ 从头播放 + 收藏 -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="16dp"
+                    android:layout_marginTop="14dp"
                     android:gravity="center_vertical"
                     android:orientation="horizontal">
 
                     <TextView
                         android:id="@+id/btn_play_main"
-                        android:layout_width="0dp"
-                        android:layout_height="50dp"
-                        android:layout_weight="1"
-                        android:background="@drawable/tv_detail_btn_gold_bg"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:gravity="center"
-                        android:singleLine="true"
-                        android:text="▶ 从第 1 集择优播放"
-                        android:textColor="#1A1200"
-                        android:textSize="17sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:id="@+id/btn_restart"
                         android:layout_width="wrap_content"
-                        android:layout_height="50dp"
-                        android:layout_marginLeft="12dp"
-                        android:background="@drawable/tv_detail_btn_dark_bg"
+                        android:layout_height="42dp"
+                        android:background="@drawable/tv_detail_btn_gold_bg"
                         android:clickable="true"
                         android:focusable="true"
                         android:gravity="center"
                         android:paddingLeft="20dp"
                         android:paddingRight="20dp"
                         android:singleLine="true"
+                        android:text="▶ 从第 1 集择优播放"
+                        android:textColor="#FF05070B"
+                        android:textSize="15sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/btn_restart"
+                        android:layout_width="wrap_content"
+                        android:layout_height="42dp"
+                        android:layout_marginLeft="10dp"
+                        android:background="@drawable/tv_detail_btn_dark_bg"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center"
+                        android:paddingLeft="18dp"
+                        android:paddingRight="18dp"
+                        android:singleLine="true"
                         android:text="从头播放"
                         android:textColor="#FFFFFF"
-                        android:textSize="15sp"
+                        android:textSize="14sp"
                         android:visibility="gone" />
 
                     <TextView
                         android:id="@+id/btn_favorite"
                         android:layout_width="wrap_content"
-                        android:layout_height="50dp"
-                        android:layout_marginLeft="12dp"
+                        android:layout_height="42dp"
+                        android:layout_marginLeft="10dp"
                         android:background="@drawable/tv_detail_btn_dark_bg"
                         android:clickable="true"
                         android:focusable="true"
@@ -228,7 +213,7 @@
                         android:singleLine="true"
                         android:text="收藏"
                         android:textColor="#FFFFFF"
-                        android:textSize="15sp" />
+                        android:textSize="14sp" />
                 </LinearLayout>
 
                 <!-- 4. 上次观看记录（来自 /api/playrecords） -->
@@ -239,16 +224,16 @@
                     android:layout_marginTop="10dp"
                     android:lineSpacingExtra="2dp"
                     android:textColor="#F5C451"
-                    android:textSize="14sp"
+                    android:textSize="13sp"
                     android:visibility="gone" />
 
                 <TextView
                     android:id="@+id/tv_status"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:maxLines="4"
-                    android:ellipsize="end"
                     android:layout_marginTop="8dp"
+                    android:ellipsize="end"
+                    android:maxLines="4"
                     android:textColor="#8A94A6"
                     android:textSize="14sp" />
 
@@ -260,7 +245,7 @@
                     android:layout_marginTop="18dp"
                     android:text="选集"
                     android:textColor="#FFFFFF"
-                    android:textSize="19sp"
+                    android:textSize="17sp"
                     android:textStyle="bold"
                     android:visibility="gone" />
 
@@ -294,7 +279,7 @@
                     android:layout_marginTop="20dp"
                     android:text="@string/title_reviews"
                     android:textColor="#FFFFFF"
-                    android:textSize="19sp"
+                    android:textSize="17sp"
                     android:textStyle="bold"
                     android:visibility="gone" />
 

@@ -103,7 +103,6 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback {
     private TvGlyphView btnPrev;
     private TvGlyphView btnNext;
     private TvGlyphView btnVolume;
-    private TvGlyphView btnSettings;
     private TvGlyphView btnPanelClose;
     private TvGlyphView hudIcon;
     private TextView tvTitle;
@@ -409,13 +408,7 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback {
                 + (remembered != null ? "(" + remembered.sourceName + ")" : ""));
 
                 setContentView(R.layout.activity_player);
-        LiquidBackdropDrawable.apply(findViewById(R.id.loading_overlay));
-        View glassDock = findViewById(R.id.bottom_dock);
-        if (glassDock instanceof ViewGroup && ((ViewGroup) glassDock).getChildCount() > 0) {
-            LiquidGlass.apply(((ViewGroup) glassDock).getChildAt(0), 24f, LiquidGlassDrawable.STYLE_GLASS, 8f, true);
-        }
-        LiquidGlass.apply(findViewById(R.id.panel_sheet), 26f, LiquidGlassDrawable.STYLE_GLASS, 10f, true);
-        LiquidGlass.apply(findViewById(R.id.top_bar), 24f, LiquidGlassDrawable.STYLE_GLASS, 4f, true);
+        // T2.4.25：去掉毛玻璃/液态玻璃，统一极简深色 dock / 面板 / 顶部栏（布局自带纯色描边背景）
         bindViews();
         setupUi();
         updateTitleText();
@@ -464,7 +457,6 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback {
         btnPrev = (TvGlyphView) findViewById(R.id.btn_prev);
         btnNext = (TvGlyphView) findViewById(R.id.btn_next);
         btnVolume = (TvGlyphView) findViewById(R.id.btn_volume);
-        btnSettings = (TvGlyphView) findViewById(R.id.btn_settings);
         btnSpeed = (TextView) findViewById(R.id.btn_speed);
         btnEpisodes = (TextView) findViewById(R.id.btn_episodes);
         btnSource = (TextView) findViewById(R.id.btn_source);
@@ -501,7 +493,6 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback {
         btnPrev.setIcon(TvGlyphView.ICON_PREV);
         btnNext.setIcon(TvGlyphView.ICON_NEXT);
         btnVolume.setIcon(TvGlyphView.ICON_VOLUME);
-        btnSettings.setIcon(TvGlyphView.ICON_GEAR);
         btnPanelClose.setIcon(TvGlyphView.ICON_CLOSE);
         bufferingSpinner.setIcon(TvGlyphView.ICON_LOADING);
         bufferingSpinner.setIconColor(0xFF06B6D4);
@@ -555,12 +546,6 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback {
             @Override
             public void onClick(View v) {
                 showPanel(PANEL_ROUTES);
-            }
-        });
-        btnSettings.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                showPanel(PANEL_SETTINGS);
             }
         });
         btnPanelClose.setOnClickListener(new View.OnClickListener() {
@@ -641,16 +626,13 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback {
         btnEpisodes.setNextFocusLeftId(R.id.btn_speed);
         btnEpisodes.setNextFocusRightId(R.id.btn_source);
         btnSource.setNextFocusLeftId(R.id.btn_episodes);
-        btnSource.setNextFocusRightId(R.id.btn_settings);
-        btnSettings.setNextFocusLeftId(R.id.btn_source);
-        btnSettings.setNextFocusRightId(R.id.btn_settings);
+        btnSource.setNextFocusRightId(R.id.btn_source);
 
         TvAnim.focusScale(btnBack);
         TvAnim.focusScale(btnPlay);
         TvAnim.focusScale(btnPrev);
         TvAnim.focusScale(btnNext);
         TvAnim.focusScale(btnVolume);
-        TvAnim.focusScale(btnSettings);
         TvAnim.focusScale(btnSpeed);
         TvAnim.focusScale(btnEpisodes);
         TvAnim.focusScale(btnSource);
@@ -911,8 +893,7 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback {
         }
         int id = v.getId();
         return id == R.id.btn_play || id == R.id.btn_prev || id == R.id.btn_next || id == R.id.btn_volume
-                || id == R.id.btn_speed || id == R.id.btn_episodes || id == R.id.btn_source
-                || id == R.id.btn_settings;
+                || id == R.id.btn_speed || id == R.id.btn_episodes || id == R.id.btn_source;
     }
 
     private static int digitForKeyCode(int keyCode) {
@@ -1701,7 +1682,7 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback {
             TextView tv = new TextView(this);
             tv.setText(formatSpeedLabel(speed));
             tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
-            tv.setTextColor(0xFFFFFFFF);
+            tv.setTextColor(getResources().getColorStateList(R.color.tv_pill_text));
             tv.setGravity(Gravity.CENTER);
             tv.setPadding(dp(14), dp(9), dp(14), dp(9));
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
@@ -1738,6 +1719,7 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback {
         for (int i = 0; i < llSpeeds.getChildCount() && i < SPEED_VALUES.length; i++) {
             View child = llSpeeds.getChildAt(i);
             boolean active = Math.abs(SPEED_VALUES[i] - currentSpeed) < 0.01f;
+            child.setSelected(active);
             child.setBackgroundResource(active ? R.drawable.tv_player_pill_active_bg : R.drawable.tv_player_pill_bg);
             if (active) {
                 speedFocusTarget = child;
@@ -1916,8 +1898,9 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback {
             TextView tv = new TextView(this);
             tv.setText(start + "-" + end);
             tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
-            tv.setTextColor(0xFFFFFFFF);
+            tv.setTextColor(getResources().getColorStateList(R.color.tv_pill_text));
             tv.setGravity(Gravity.CENTER);
+            tv.setSelected(i == activeGroup);
             tv.setPadding(dp(12), dp(6), dp(12), dp(6));
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
@@ -1953,6 +1936,7 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback {
         }
         for (int i = 0; i < llEpisodeGroups.getChildCount(); i++) {
             View child = llEpisodeGroups.getChildAt(i);
+            child.setSelected(i == activeGroup);
             child.setBackgroundResource(i == activeGroup ? R.drawable.tv_player_pill_active_bg : R.drawable.tv_player_pill_bg);
         }
     }
@@ -1983,13 +1967,15 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback {
                 tv.setLayoutParams(new GridView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(40)));
                 tv.setGravity(Gravity.CENTER);
                 tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
-                tv.setTextColor(0xFFFFFFFF);
+                tv.setTextColor(getResources().getColorStateList(R.color.tv_pill_text));
                 tv.setClickable(true);
                 tv.setFocusable(true);
+                tv.setBackgroundResource(R.drawable.tv_player_ep_bg);
             }
             final int ep = position + 1;
             tv.setText(String.valueOf(ep));
-            LiquidGlass.apply(tv, 12f, LiquidGlassDrawable.STYLE_GOLD_SOFT, 2f, false);
+            tv.setBackgroundResource(R.drawable.tv_player_ep_bg);
+            tv.setTextColor(getResources().getColorStateList(R.color.tv_pill_text));
             tv.setSelected(ep == episodeIndex);
             tv.setOnClickListener(new View.OnClickListener() {
                 @Override
@@ -2264,7 +2250,6 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback {
             View v = convertView;
             if (v == null) {
                 v = getLayoutInflater().inflate(R.layout.item_route_bubble, parent, false);
-                LiquidGlass.apply(v, 16f, LiquidGlassDrawable.STYLE_GLASS, 2f, false);
                 TvAnim.pressScale(v);
             }
             ViewGroup.LayoutParams lp = v.getLayoutParams();
@@ -2285,7 +2270,7 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback {
             TextView tvInfo = (TextView) v.findViewById(R.id.bubble_info);
             String name = displaySourceName(route);
             tvName.setText(current ? name + " · 当前" : name);
-            tvName.setTextColor(current ? 0xFF06B6D4 : 0xFFFFFFFF);
+            tvName.setTextColor(current ? 0xFFF5C451 : 0xFFFFFFFF);
             tvSpeed.setText(routeSpeedText(route));
             tvSpeed.setTextColor(routeSpeedColor(route));
             tvInfo.setText(routeInfoText(route, routesMeasured));
