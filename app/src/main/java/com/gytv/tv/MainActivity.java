@@ -787,6 +787,11 @@ public class MainActivity extends Activity {
         if (!client.hasSession()) {
             return;
         }
+        if (index != activeTab) {
+            // T2.4.26：切换栏目前先复位上一栏目可能残留的焦点放大（网格海报与继续观看卡片）
+            clearCardFocus();
+            resetRecordVisuals();
+        }
         activeTab = index;
         AppLog.i("Main", "切换栏目 -> " + tabName(index) + (takeContentFocus ? "" : "（焦点自动）"));
         updateNavSelection();
@@ -938,14 +943,14 @@ public class MainActivity extends Activity {
                     return true;
                 }
             });
+            // T2.4.26：只放大封面图区域（card_frame），片名/进度文字保持原尺寸，不再整卡缩放导致字体裁切
             card.setOnFocusChangeListener(new View.OnFocusChangeListener() {
                 @Override
                 public void onFocusChange(View v, boolean hasFocus) {
                     v.setSelected(hasFocus);
-                    float s = hasFocus ? 1.05f : 1f;
-                    v.animate().scaleX(s).scaleY(s).setDuration(120).start();
+                    TvAnim.applyCardImageFocus(v.findViewById(R.id.card_frame), hasFocus);
                     if (Build.VERSION.SDK_INT >= 21) {
-                        v.setTranslationZ(hasFocus ? dp(10) : 0f);
+                        v.setTranslationZ(0f);
                     }
                     if (hasFocus) {
                         bindHero(r, true);
@@ -953,7 +958,6 @@ public class MainActivity extends Activity {
                     }
                 }
             });
-            TvAnim.pressScale(card);
             llRecords.addView(card);
         }
         bindHero(records.get(0), false);
@@ -1091,12 +1095,21 @@ public class MainActivity extends Activity {
         showEmpty(gridItems.isEmpty(), tip);
         updateSectionHeader();
         AppLog.i("Main", "渲染栏目 " + tabName(activeTab) + " " + gridItems.size() + " 项");
-        scaledCard = null;
+        // T2.4.26：重绘前先复位焦点缩放并清掉所有复用卡片残留（修复切换界面后旧海报仍保持放大）
+        clearCardFocus();
         gridAdapter.notifyDataSetChanged();
         gvContent.post(new Runnable() {
             @Override
             public void run() {
                 gridAdapter.notifyDataSetChanged();
+                // 网格仍持有焦点（数据刷新/重载）时，重绘后给当前选中项重新套用放大
+                if (gvContent.isFocused()) {
+                    View selected = gvContent.getSelectedView();
+                    if (selected == null && gvContent.getChildCount() > 0) {
+                        selected = gvContent.getChildAt(0);
+                    }
+                    applyCardFocus(selected);
+                }
             }
         });
         updateNavFocusTargets();
@@ -1110,14 +1123,66 @@ public class MainActivity extends Activity {
         }
         clearCardFocus();
         scaledCard = view;
-        TvAnim.applyFocusVisual(view, true);
+        view.setSelected(true);
+        // T2.4.26：只放大海报图（poster_wrap），下方片名/评分不缩放，避免放大后字体被裁切
+        TvAnim.applyCardImageFocus(view.findViewById(R.id.poster_wrap), true);
     }
 
     private void clearCardFocus() {
+        View old = null;
         if (scaledCard != null) {
-            final View old = scaledCard;
+            old = scaledCard;
             scaledCard = null;
-            TvAnim.applyFocusVisual(old, false);
+            old.setSelected(false);
+            TvAnim.applyCardImageFocus(old.findViewById(R.id.poster_wrap), false);
+        }
+        resetGridVisuals(old);
+    }
+
+    /** 兜底：复位网格内除当前焦点卡外的所有海报缩放/层级/选中态（视图复用或旧引用丢失时不会残留放大）。 */
+    private void resetGridVisuals(View exclude) {
+        if (gvContent == null) {
+            return;
+        }
+        for (int i = 0; i < gvContent.getChildCount(); i++) {
+            View child = gvContent.getChildAt(i);
+            if (child == exclude) {
+                continue;
+            }
+            View poster = child.findViewById(R.id.poster_wrap);
+            if (poster != null) {
+                poster.animate().cancel();
+                poster.setScaleX(1f);
+                poster.setScaleY(1f);
+            }
+            // 兼容旧版整卡缩放可能留下的状态
+            child.animate().cancel();
+            child.setScaleX(1f);
+            child.setScaleY(1f);
+            if (Build.VERSION.SDK_INT >= 21) {
+                child.setTranslationZ(0f);
+            }
+            child.setSelected(false);
+        }
+    }
+
+    /** 首页「继续观看」横滑卡片焦点放大复位（切换栏目时调用）。 */
+    private void resetRecordVisuals() {
+        if (llRecords == null) {
+            return;
+        }
+        for (int i = 0; i < llRecords.getChildCount(); i++) {
+            View card = llRecords.getChildAt(i);
+            card.animate().cancel();
+            card.setScaleX(1f);
+            card.setScaleY(1f);
+            card.setSelected(false);
+            View frame = card.findViewById(R.id.card_frame);
+            if (frame != null) {
+                frame.animate().cancel();
+                frame.setScaleX(1f);
+                frame.setScaleY(1f);
+            }
         }
     }
 
@@ -1233,6 +1298,8 @@ public class MainActivity extends Activity {
             if (card == null) {
                 card = LayoutInflater.from(MainActivity.this).inflate(R.layout.item_poster_grid, parent, false);
             }
+            // T2.4.26：每次绑定都先把复用卡片复位（取消动画 + 清除缩放/层级/选中），防止残留放大
+            TvAnim.resetCardVisual(card, R.id.poster_wrap);
             final GridEntry entry = gridItems.get(position);
             TextView tvTitle = (TextView) card.findViewById(R.id.tv_poster_title);
             TextView tvMeta = (TextView) card.findViewById(R.id.tv_poster_meta);

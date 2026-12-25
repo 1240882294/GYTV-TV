@@ -105,6 +105,49 @@ final class TvAnim {
         }
     }
 
+    /**
+     * T2.4.26：主界面卡片焦点放大（只放大海报/封面图区域，片名与评分文字保持原尺寸）。
+     * 放大 4% 完全落在卡片自身的 3dp/6dp 内边距里，不会溢出到相邻卡片、也不会裁切文字。
+     */
+    private static final float CARD_IMAGE_SCALE = 1.04f;
+
+    static void applyCardImageFocus(final View image, boolean focused) {
+        if (image == null) {
+            return;
+        }
+        image.animate().cancel();
+        image.animate()
+                .scaleX(focused ? CARD_IMAGE_SCALE : 1f)
+                .scaleY(focused ? CARD_IMAGE_SCALE : 1f)
+                .setDuration(120)
+                .start();
+    }
+
+    /** 卡片视觉复位：取消未完成的缩放/位移动画，恢复常态，防止列表复用或切换界面后残留放大。 */
+    static void resetCardVisual(final View card, int imageId) {
+        if (card == null) {
+            return;
+        }
+        card.animate().cancel();
+        card.setScaleX(1f);
+        card.setScaleY(1f);
+        if (Build.VERSION.SDK_INT >= 21) {
+            try {
+                card.setTranslationZ(0f);
+            } catch (Exception ignored) {
+            }
+        }
+        card.setSelected(false);
+        if (imageId != 0) {
+            View image = card.findViewById(imageId);
+            if (image != null) {
+                image.animate().cancel();
+                image.setScaleX(1f);
+                image.setScaleY(1f);
+            }
+        }
+    }
+
     /** 兼容触屏 TV / 鼠标：按下缩小、松手恢复（不拦截点击）。 */
     static void pressScale(View view) {
         if (view == null) {
