@@ -1212,7 +1212,9 @@ public class MainActivity extends Activity {
         int h = posterW * 3 / 2;
         int gridH = gvContent != null ? gvContent.getHeight() : 0;
         if (gridH > 0) {
-            int maxH = (gridH - dp(4) - dp(6) * (GRID_ROWS - 1) - dp(28) * GRID_ROWS) / GRID_ROWS;
+            // V2.4.20：海报框上下各留 10dp 内边距，可用高度需扣除
+            int maxH = (gridH - dp(4) - dp(6) * (GRID_ROWS - 1) - dp(28) * GRID_ROWS) / GRID_ROWS
+                    - dp(20);
             if (maxH > dp(50) && h > maxH) {
                 h = maxH;
             }
@@ -1273,16 +1275,7 @@ public class MainActivity extends Activity {
                 wrapLp.height = posterH;
                 posterWrap.setLayoutParams(wrapLp);
             }
-            if (Build.VERSION.SDK_INT >= 21) {
-                ivPoster.setOutlineProvider(new ViewOutlineProvider() {
-                    @Override
-                    public void getOutline(View view, Outline outline) {
-                        outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(),
-                                getResources().getDisplayMetrics().density * 8f);
-                    }
-                });
-                ivPoster.setClipToOutline(true);
-            }
+            // V2.4.20：不再对海报做 8dp 圆角裁剪（海报已内缩留白），避免圆角切掉海报四角与自带文字
             // 最近播放海报按当前账号读取本地固化目录；公共海报共用公共目录
             ImageLoader.load(MainActivity.this, client, client.getSavedUsername(),
                     entry.poster, entry.fallbackPoster, ivPoster, Math.max(1, posterW), Math.max(1, posterH));
