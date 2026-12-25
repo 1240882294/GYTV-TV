@@ -8,15 +8,17 @@ GYTV 的 **Android TV 独立客户端**。与手机端仓库 `GYTV-Mobile` 完�
 
 > 直接点击下方链接即可下载安装包（进入 GitHub Release 后点击 Assets 里的 `.apk`）：
 >
-> ### 👉 [下载最新 TV 端 `gytv-tv-T2.4.18.apk`（249,095 字节，已发布 GitHub Release）](https://github.com/1240882294/GYTV-TV/releases/download/T2.4.18/gytv-tv-T2.4.18.apk)
+> ### 👉 [下载最新 TV 端 `gytv-tv-T2.4.19.apk`（249,098 字节，已发布 GitHub Release）](https://github.com/1240882294/GYTV-TV/releases/download/T2.4.19/gytv-tv-T2.4.19.apk)
 >
 > 全部版本列表：[Releases 页面](https://github.com/1240882294/GYTV-TV/releases)
 >
-> ✅ 发布状态：T2.4.18（TV 端热门电影 / 热门剧集请求带 `region=cn`，与手机端 V1.5.28 一致仅取豆瓣中国大陆条目，排除美剧、韩剧等；本地首页快照升级 `home_snapshot_v2.json` 丢弃旧快照）已推送 main / tag `T2.4.18`，GitHub Actions 构建并发布 Release（main 运行 `51325790890`、tag 运行 `51325795369` 均 success；Release 非草稿、非预发布）；GitHub Release 资产 249,095 字节 / SHA256 `8543edbd47e54de7e3040411e62d18b35303787095a4a46a18110f6cbd1cefe9`（本地正式签名构建 249,101 字节 / SHA256 `f11f636d6a9fe5d867e73dc57fefd185c51b6bde505a2619439beb28016fcece`，仅构建元数据差异，版本与签名一致），固定发布签名 `CN=GYTV TV`（versionCode 30 / versionName T2.4.18，Android 5.1.1 模拟器端到端实测通过）。T2.4.17 已归档为上一版本；回滚标签 `rollback-T2.4.17-official` 已推送。
+> ✅ 发布状态：T2.4.19（按截图修复海报裁切/遮挡文字：`item_poster_grid.xml` 的 `iv_poster` 由 `centerCrop` 改为 `fitCenter`，海报按原比例缩小完整显示在框内，上下不再裁切（`computePosterHeight()` 高度钳制时左右仅留极窄暗边）；评分本就在卡片下方不受影响；版本 `T2.4.19`，`versionCode 31`；仅 TV 端，手机端同步 V1.5.32，服务端 v2.3.8 未动）已推送 main / tag `T2.4.19`，GitHub Actions 构建并发布 Release（main 运行 `51732383464`、tag 运行 `51732383377` 均 success；Release 非草稿、非预发布）；GitHub Release 资产 249,098 字节 / SHA256 `0251954bf3e4170912fc5610f851b1ef977de2abc5ab3f7ced30905a27e44dfe`（本地正式签名构建 249,097 字节 / SHA256 `27f1e78b44f2dd6687101f9368ab03a0c782b1d5b5dbef32c84149d1d08b3b23`，仅构建元数据差异，版本与签名一致），固定发布签名 `CN=GYTV TV`（versionCode 31 / versionName T2.4.19，Android 5.1.1 模拟器端到端实测通过）。T2.4.18 归档为上一版本；回滚标签 `rollback-T2.4.18-official`（→ `2ee7dcb`）已推送。
+> 上一版 ✅ 发布状态：T2.4.18（TV 端热门电影 / 热门剧集请求带 `region=cn`，与手机端 V1.5.28 一致仅取豆瓣中国大陆条目，排除美剧、韩剧等；本地首页快照升级 `home_snapshot_v2.json` 丢弃旧快照）已推送 main / tag `T2.4.18`，GitHub Actions 构建并发布 Release（main 运行 `51325790890`、tag 运行 `51325795369` 均 success；Release 非草稿、非预发布）；GitHub Release 资产 249,095 字节 / SHA256 `8543edbd47e54de7e3040411e62d18b35303787095a4a46a18110f6cbd1cefe9`（本地正式签名构建 249,101 字节 / SHA256 `f11f636d6a9fe5d867e73dc57fefd185c51b6bde505a2619439beb28016fcece`，仅构建元数据差异，版本与签名一致），固定发布签名 `CN=GYTV TV`（versionCode 30 / versionName T2.4.18，Android 5.1.1 模拟器端到端实测通过）。T2.4.17 已归档为上一版本；回滚标签 `rollback-T2.4.17-official` 已推送。
 
 | 版本 | 安装包 | 说明 |
 | --- | --- | --- |
-| **T2.4.18（线上最新）** | [gytv-tv-T2.4.18.apk](https://github.com/1240882294/GYTV-TV/releases/download/T2.4.18/gytv-tv-T2.4.18.apk) | TV 端热门电影 / 热门剧集只取豆瓣中国大陆（TV 端请求 `/api/home?limit=20&region=cn`，依赖服务端 v2.3.8 按地区筛选，排除美剧、韩剧、日剧等；热门综艺 / 今日新番不过滤）；本地首页快照升级 `home_snapshot_v2.json`（不再读取旧快照，避免升级后展示非大陆内容）；仅数据请求与快照改动，界面、详情/搜索/播放链路不变；固定发布签名 `CN=GYTV TV` |
+| **T2.4.19（线上最新）** | [gytv-tv-T2.4.19.apk](https://github.com/1240882294/GYTV-TV/releases/download/T2.4.19/gytv-tv-T2.4.19.apk) | 海报完整显示：`iv_poster` 改 `fitCenter`，按原比例缩小完整显示不再裁切海报自带文字（顶部台标/底部播出信息完整可见）；评分位于卡片下方不变；仅 TV 端，手机端同步 V1.5.32，服务端未动；固定发布签名 `CN=GYTV TV` |
+| T2.4.18（上一版本） | [gytv-tv-T2.4.18.apk](https://github.com/1240882294/GYTV-TV/releases/download/T2.4.18/gytv-tv-T2.4.18.apk) | TV 端热门电影 / 热门剧集只取豆瓣中国大陆（TV 端请求 `/api/home?limit=20&region=cn`，依赖服务端 v2.3.8 按地区筛选，排除美剧、韩剧、日剧等；热门综艺 / 今日新番不过滤）；本地首页快照升级 `home_snapshot_v2.json`（不再读取旧快照，避免升级后展示非大陆内容）；仅数据请求与快照改动，界面、详情/搜索/播放链路不变；固定发布签名 `CN=GYTV TV` |
 | T2.4.17（上一版本） | [gytv-tv-T2.4.17.apk](https://github.com/1240882294/GYTV-TV/releases/download/T2.4.17/gytv-tv-T2.4.17.apk) | 顶栏导航随焦点自动切换栏目：首页/电影/剧集/综艺/动漫/最近播放 标签获得遥控器焦点即自动切换（无需确认，焦点留在导航可连续左右切换，点击/确认仍把焦点交给内容区）；动漫后新增「最近播放」栏目：与电影/剧集相同的 7 列 × 2 行 2:3 圆角海报墙（标题 + 「共 N 部」+ 提示语「看到哪 · 接着播」），数据来自观看记录，确认键/点击进入播放，长按弹出删除确认框，加载/删除后自动刷新，从导航下移默认聚焦第 1 张；移除顶栏用户管理图标后的圆形字母头像（`tv_avatar` 及 `tv_avatar_bg` 删除，用户管理图标保留，时钟左移补齐间距）；仅 TV 端界面改动，详情/搜索/播放页与桌面弹窗保持现状，业务逻辑与播放链路不变；固定发布签名 `CN=GYTV TV` |
 | T2.4.16（上一版本） | [gytv-tv-T2.4.16.apk](https://github.com/1240882294/GYTV-TV/releases/download/T2.4.16/gytv-tv-T2.4.16.apk) | TV 端桌面改为 Apple TV 风格极简桌面：深空底 `#05070B` + 顶部淡光；隐藏系统状态栏并自绘时钟；顶栏 GYTV 品牌标 + 极简文字导航（首页/电影/剧集/综艺/动漫，选中白字+小圆点、焦点半透明胶囊）+ 搜索/刷新/设置/账号圆形图标按钮 + 字母头像；首页 Top Shelf 全屏封面主视觉（青绿眉标/64sp 标题/进度信息）+ 白色胶囊「继续播放」+ 圆形玻璃垃圾桶删除按钮；「继续观看」16:9 横滑卡片（2dp 细进度条，焦点白描边放大并联切 Hero 封面/标题/按钮）；四栏目 7 列 × 2 行 2:3 圆角海报墙（片名左对齐+金色评分，焦点白描边放大）；仅界面改动，详情/搜索/播放页与桌面弹窗保持现状，业务逻辑与播放链路不变；固定发布签名 `CN=GYTV TV` |
 | T2.4.15（上一版本） | [gytv-tv-T2.4.15.apk](https://github.com/1240882294/GYTV-TV/releases/download/T2.4.15/gytv-tv-T2.4.15.apk) | 电视端桌面（主界面与桌面弹窗）取消毛玻璃/液态悬浮效果，恢复成添加毛玻璃前 T2.4.11 旧样式：首页极光背景改回 tv_main_bg，搜索胶囊/圆形按钮/Tab/登录面板/海报卡片/网格/设置·账号·OTA 等桌面弹窗全部还原旧深色样式；详情页、搜索页、播放页的液态悬浮玻璃效果保留不变；仅界面改动，业务逻辑与播放链路不变；固定发布签名 `CN=GYTV TV` |
@@ -42,7 +44,17 @@ GYTV 的 **Android TV 独立客户端**。与手机端仓库 `GYTV-Mobile` 完�
 | T1.3.1 | [gytv-tv-T1.3.1.apk](https://github.com/1240882294/GYTV-TV/releases/download/T1.3.1/gytv-tv-T1.3.1.apk) | 更早版本（固定签名）；可直接覆盖升级到 `T2.4.0` |
 | v1.0.0 ~ v1.3.0 | 历史归档（旧调试签名，请勿安装） | 与手机端历史 tag 重号，已标记预发布不再参与 OTA，仅仓库留档 |
 
-> ⚠️ 已装 `T1.3.1` / `T2.0.0` / `T2.1.0` / `T2.2.0` / `T2.3.0` / `T2.3.1` / `T2.3.2` / `T2.4.0` / `T2.4.1` / `T2.4.2` / `T2.4.3` / `T2.4.4` / `T2.4.5` / `T2.4.6` / `T2.4.7` / `T2.4.8` / `T2.4.9` / `T2.4.10` / `T2.4.11` / `T2.4.13` / `T2.4.14` / `T2.4.15` / `T2.4.16` / `T2.4.17`（固定签名 `CN=GYTV TV`）可直接 OTA 或覆盖安装 `T2.4.18`；已装 v1.3.0 及更早（旧调试签名）的电视盒子，请先**卸载旧版**再安装 `T2.4.18`。
+> ⚠️ 已装 `T1.3.1` / `T2.0.0` / `T2.1.0` / `T2.2.0` / `T2.3.0` / `T2.3.1` / `T2.3.2` / `T2.4.0` / `T2.4.1` / `T2.4.2` / `T2.4.3` / `T2.4.4` / `T2.4.5` / `T2.4.6` / `T2.4.7` / `T2.4.8` / `T2.4.9` / `T2.4.10` / `T2.4.11` / `T2.4.13` / `T2.4.14` / `T2.4.15` / `T2.4.16` / `T2.4.17` / `T2.4.18`（固定签名 `CN=GYTV TV`）可直接 OTA 或覆盖安装 `T2.4.19`；已装 v1.3.0 及更早（旧调试签名）的电视盒子，请先**卸载旧版**再安装 `T2.4.19`。
+
+## 版本 T2.4.19（海报完整显示：fitCenter 不裁切海报自带文字；已发布 GitHub Release）
+
+- **需求/问题（截图）**：手机端和电视端海报缩小/被裁切，海报自带的部分文字被遮挡；TV 端根因是 `item_poster_grid.xml` 的 `iv_poster` 使用 `centerCrop`，而 `computePosterHeight()` 为让 2 行 7 列塞进 960×540 会把海报框高度钳制到 `maxH`（比例约 1.41，小于 2:3 的 1.5），`centerCrop` 会上下各裁掉一截，导致海报顶部台标/底部播出信息等自带文字被裁。
+- **实现**（仅 TV 端 GYTV-TV，提交 `e41ac9c`，版本 `T2.4.19` / `versionCode 31`；手机端同步 V1.5.32，服务端 v2.3.8 未动）：
+  - `item_poster_grid.xml`：`iv_poster` 由 `centerCrop` 改为 `fitCenter`，海报在框内按原比例缩小完整显示（上下不裁切；框被钳制时左右留极窄暗边，底色为 `poster_wrap` 的 `#0C1018`）；
+  - 评分本就在卡片下方（`tv_poster_rating`，非浮层），无需调整；`computePosterHeight()` 注释同步说明；
+  - 版本 `T2.4.19`（`app/build.gradle` `versionCode 31` / `versionName 'T2.4.19'`；`ServerClient` 兜底版本串同步）。
+- **实测**（Android 5.1.1 / API 22 模拟器 + 本地 HTTPS Mock，正式签名包 249,097 字节 / SHA256 `27f1e78b44f2dd6687101f9368ab03a0c782b1d5b5dbef32c84149d1d08b3b23`，固定签名 `CN=GYTV TV`，versionCode 31 / T2.4.19）：启动日志「启动 T2.4.19」；点击「电影」栏目「渲染栏目 电影 14 项」，7 列 2 行海报墙海报完整显示、无裁切、标题/评分正常；logcat 无 FATAL；Release 资产安装后复测通过；截图 `/workspace/APK/gytv-tv-T2.4.19-海报完整显示.png`。
+- **版本与发布**：`T2.4.19`（`versionCode 31`，tag `T2.4.19`，提交 `e41ac9c`）已推送 main / tag 并发布 Release（Actions main `51732383464`、tag `51732383377` 均 success；Release 非草稿、非预发布，资产 `gytv-tv-T2.4.19.apk` 249,098 字节 / SHA256 `0251954bf3e4170912fc5610f851b1ef977de2abc5ab3f7ced30905a27e44dfe`；本地正式签名构建 249,097 字节 / `27f1e78b…b3b23`，仅构建元数据差异）；`apksigner` 校验 `CN=GYTV TV`，`aapt` 校验包名 `com.gytv.tv`、versionCode 31、versionName `T2.4.19`；快照 `/workspace/rollback/T2.4.19-official/`，回滚标签 `rollback-T2.4.18-official`（→ `2ee7dcb`）已推送。手机端同步 V1.5.32。
 
 ## 版本 T2.4.18（热门电影/热门剧集仅取豆瓣中国大陆筛选，与手机端一致；已发布 GitHub Release）
 
