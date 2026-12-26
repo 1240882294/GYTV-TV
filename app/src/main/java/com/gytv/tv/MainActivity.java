@@ -145,6 +145,8 @@ public class MainActivity extends Activity {
         String title = "";
         String rating = "";
         String meta = "";
+        /** T2.4.28：右上角标（播放记录显示总集数，如「全 32 集」） */
+        String badge = "";
         String poster = "";
         /** 服务端海报加载失败时回退的原始 cover */
         String fallbackPoster = "";
@@ -835,11 +837,13 @@ public class MainActivity extends Activity {
     private GridEntry entryForRecord(HistoryRecord r) {
         GridEntry entry = new GridEntry();
         entry.title = r.title == null ? "" : r.title;
+        // T2.4.28：角标显示总集数，底部显示看到第几集 + 观看百分比进度
+        entry.badge = "全 " + Math.max(1, r.totalEpisodes) + " 集";
         StringBuilder meta = new StringBuilder();
-        meta.append("看到第 ").append(r.index).append(" 集");
+        meta.append("看到第 ").append(Math.max(1, r.index)).append(" 集");
         if (r.totalTime > 0) {
             int percent = (int) Math.max(0, Math.min(100, r.playTime * 100L / Math.max(1, r.totalTime)));
-            meta.append(" · 已看 ").append(percent).append("%");
+            meta.append(" · ").append(percent).append("%");
         }
         entry.meta = meta.toString();
         if (r.totalTime > 0) {
@@ -899,8 +903,15 @@ public class MainActivity extends Activity {
             cardFrame.setLayoutParams(flp);
             TextView tvTitle = (TextView) card.findViewById(R.id.tv_card_title);
             TextView tvSub = (TextView) card.findViewById(R.id.tv_card_sub);
+            TextView tvBadge = (TextView) card.findViewById(R.id.tv_card_badge);
             tvTitle.setText(entry.title);
             tvSub.setText(entry.meta);
+            if (entry.badge != null && entry.badge.length() > 0) {
+                tvBadge.setText(entry.badge);
+                tvBadge.setVisibility(View.VISIBLE);
+            } else {
+                tvBadge.setVisibility(View.GONE);
+            }
             View track = card.findViewById(R.id.card_progress_track);
             if (entry.progress >= 0) {
                 track.setVisibility(View.VISIBLE);
@@ -1056,13 +1067,8 @@ public class MainActivity extends Activity {
             sectionTotal = records.size();
             for (int i = 0; i < records.size() && i < GRID_PAGE_SIZE; i++) {
                 HistoryRecord r = records.get(i);
-                GridEntry entry = new GridEntry();
-                entry.title = r.title == null ? "" : r.title;
-                entry.meta = "";
-                entry.poster = r.preferredCover();
-                entry.fallbackPoster = r.cover;
-                entry.record = r;
-                gridItems.add(entry);
+                // T2.4.28：最近播放（总播放记录）与继续观看一致：角标总集数 + 底部看到第几集 + 百分比 + 进度条
+                gridItems.add(entryForRecord(r));
             }
         } else if (homePage != null) {
             if (activeTab == TAB_MOVIES) {
@@ -1304,6 +1310,7 @@ public class MainActivity extends Activity {
             TextView tvTitle = (TextView) card.findViewById(R.id.tv_poster_title);
             TextView tvMeta = (TextView) card.findViewById(R.id.tv_poster_meta);
             TextView tvRating = (TextView) card.findViewById(R.id.tv_poster_rating);
+            TextView tvBadge = (TextView) card.findViewById(R.id.tv_poster_badge);
             View posterWrap = card.findViewById(R.id.poster_wrap);
             ImageView ivPoster = (ImageView) card.findViewById(R.id.iv_poster);
             tvTitle.setText(entry.title);
@@ -1312,6 +1319,28 @@ public class MainActivity extends Activity {
                 tvMeta.setVisibility(View.VISIBLE);
             } else {
                 tvMeta.setVisibility(View.GONE);
+            }
+            // T2.4.28：最近播放记录显示总集数角标与底部进度条；电影/剧集/综艺普通海报隐藏
+            if (entry.badge != null && entry.badge.length() > 0) {
+                tvBadge.setText(entry.badge);
+                tvBadge.setVisibility(View.VISIBLE);
+            } else {
+                tvBadge.setVisibility(View.GONE);
+            }
+            View gridTrack = card.findViewById(R.id.poster_progress_track);
+            View gridFill = card.findViewById(R.id.poster_progress_fill);
+            View gridRest = card.findViewById(R.id.poster_progress_rest);
+            if (entry.progress >= 0) {
+                gridTrack.setVisibility(View.VISIBLE);
+                int percent = Math.max(0, Math.min(100, entry.progress));
+                LinearLayout.LayoutParams fillLp = (LinearLayout.LayoutParams) gridFill.getLayoutParams();
+                fillLp.weight = Math.max(1, percent);
+                gridFill.setLayoutParams(fillLp);
+                LinearLayout.LayoutParams restLp = (LinearLayout.LayoutParams) gridRest.getLayoutParams();
+                restLp.weight = Math.max(1, 100 - percent);
+                gridRest.setLayoutParams(restLp);
+            } else {
+                gridTrack.setVisibility(View.GONE);
             }
             if (entry.rating != null && entry.rating.length() > 0) {
                 tvRating.setText("★ " + entry.rating);
